@@ -324,6 +324,65 @@
           "wpn_bow_keeper"
         ]
       }
+    },
+    {
+      "id": "ex_moon",
+      "name": "달무리 선돌 아래",
+      "icon": "🌙",
+      "site": "moon_stones",
+      "requires": "c7_stones",
+      "level": 46,
+      "minutes": 14,
+      "desc": "밀물이 들면 선돌 밑에서 물이 올라온다. 조수에 홀린 것들과 밀물의 여왕이 그곳을 지킨다.",
+      "waves": [
+        {
+          "tide_crab": 3
+        },
+        {
+          "tide_wolf": 2,
+          "moon_wraith": 2
+        },
+        {
+          "tide_wolf": 3,
+          "moon_wraith": 2
+        }
+      ],
+      "boss": "ex_tide_queen",
+      "reward": {
+        "silver": [
+          460,
+          600
+        ],
+        "xp": 6200,
+        "items": [
+          {
+            "item": "shard_mist",
+            "qty": [
+              5,
+              7
+            ]
+          },
+          {
+            "item": "gem_rough",
+            "qty": [
+              3,
+              4
+            ]
+          },
+          {
+            "item": "pearl_raw",
+            "qty": [
+              2,
+              3
+            ]
+          }
+        ],
+        "blueprints": [
+          "bp_sword_mist",
+          "bp_spear_mist"
+        ],
+        "named": []
+      }
     }
   ],
   "firstOfDay": {

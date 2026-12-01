@@ -457,6 +457,12 @@ const MAKERS = { crab, deer, boar, wolf, mist_wolf: mistWolf, mist_wraith: wrait
   storm_wraith: (seed) => tint(wraith(seed), 0x8a90c8, 0x1a2a58, 1.12),
   storm_wolf: (seed) => tint(mistWolf(seed), 0x7a7ca0, 0x101a3a, 1.1),
   gate_warden: (seed) => tint(haetae(seed), 0x9aa4c8, 0x1e3070, 1.2),
+  // 달무리 만(v3.6): 기존 몸에 푸른 달빛 색을 입힌다
+  tide_wolf: (seed) => tint(mistWolf(seed), 0x9fb6c8, 0x0c2a3a, 1.08),
+  moon_wraith: (seed) => tint(wraith(seed), 0xc8d8f0, 0x2a4a78, 1.15),
+  tide_crab: (seed) => tint(crab(seed), 0x6a8aa0, 0x0a1a28, 1.5),
+  moon_stag: (seed) => tint(deer(seed), 0xd8e4f0, 0x1a3a5a, 1.25),
+  ex_tide_queen: (seed) => tint(wraith(seed), 0xe6f0ff, 0x3a6aa8, 1.9),
   first_keeper: (seed) => {
     const q = tint(wraith(seed), 0xf2e2b0, 0x6a5010, 1.7);
     return q;

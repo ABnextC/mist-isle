@@ -338,6 +338,8 @@ export function buildNodeModels() {
     node_fish_trout: [fishSchool(131, 'fishTrout', { n: 3, len: 0.48 })],
     node_fish_glow: [fishSchool(141, 'spirit', { n: 5, len: 0.32 })],
     node_moonherb: [moonherb(151), moonherb(152)],
+    node_salt: [stonePile(161), stonePile(162)],
+    node_pearl: [fishSchool(171, 'spirit', { n: 4, len: 0.28 })],
   };
 }
 
@@ -347,4 +349,5 @@ export const NODE_CHIP = {
   node_reed: 0x9aa860, node_berry: 0xb02838, node_seaweed: 0x4a5a22, node_mushroom: 0x9a7048,
   node_oak: 0x6a4a2c, node_iron: 0x6a4a3a,
   node_fish: 0xdfeff5, node_fish_eel: 0xdfeff5, node_fish_trout: 0xdfeff5, node_fish_glow: 0x9fe6ff, node_moonherb: 0xf3e9b4,
+  node_salt: 0xf0f0ec, node_pearl: 0xeadcf2,
 };

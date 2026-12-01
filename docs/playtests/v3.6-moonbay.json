@@ -1,0 +1,29 @@
+{
+  "note": "v3.6 달무리 만: 점검 원자료",
+  "tests": 138,
+  "audit": {
+    "quests": 166,
+    "npcs": 48,
+    "questFails": 0,
+    "problems": 0
+  },
+  "persona": {
+    "seed": 2026,
+    "days": 5,
+    "members": 7,
+    "visitedMoonBay": false
+  },
+  "terrain": {
+    "oldRegionsHeightHash": -1987942709,
+    "moonLandSamples": "약 1900~2200(7칸 간격, 씨앗별)"
+  },
+  "migration": {
+    "from": 40,
+    "to": 41,
+    "oldGroupsKept": 74,
+    "oldNodesKept": 767,
+    "newGroups": 13,
+    "newNodes": 118
+  },
+  "dataVersion": 41
+}

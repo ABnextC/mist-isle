@@ -475,5 +475,75 @@
     "work": 0.7,
     "anim": "pick_ground",
     "night": true
+  },
+  {
+    "id": "node_salt",
+    "name": "소금 결정 더미",
+    "label": "소금",
+    "skill": "mining",
+    "level": 24,
+    "tier": 3,
+    "item": "salt_crystal",
+    "yield": [
+      1,
+      2
+    ],
+    "charges": [
+      3,
+      6
+    ],
+    "seconds": 5,
+    "respawnSec": 540,
+    "xp": 34,
+    "byproducts": [
+      {
+        "item": "gem_rough",
+        "chance": 0.04
+      }
+    ],
+    "habitat": [
+      3,
+      40
+    ],
+    "solid": 0.95,
+    "work": 1.8,
+    "anim": "mine"
+  },
+  {
+    "id": "node_pearl",
+    "name": "진주조개 밭",
+    "label": "진주조개",
+    "skill": "fishing",
+    "level": 30,
+    "tier": 3,
+    "item": "pearl_raw",
+    "yield": [
+      1,
+      2
+    ],
+    "charges": [
+      3,
+      5
+    ],
+    "seconds": 5,
+    "respawnSec": 600,
+    "xp": 42,
+    "byproducts": [
+      {
+        "item": "gem_rough",
+        "chance": 0.05
+      }
+    ],
+    "habitat": [
+      -0.7,
+      -0.18
+    ],
+    "solid": 0,
+    "shore": [
+      -4,
+      0.5
+    ],
+    "work": 2.6,
+    "anim": "harvest"
   }
 ]

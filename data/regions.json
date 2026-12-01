@@ -3943,6 +3943,17 @@
             "verb": "배 타기",
             "cross": "swamp_shore",
             "ferry": "c6_gate"
+          },
+          {
+            "id": "o_ship_moon",
+            "kind": "door",
+            "dx": 4,
+            "dz": -2.2,
+            "rot": 0,
+            "name": "달무리 만 가는 배",
+            "verb": "배 타기",
+            "cross": "moon_bay",
+            "ferry": "c7_bay"
           }
         ]
       },
@@ -4211,6 +4222,493 @@
             "dz": 0.0,
             "r": 0.7,
             "way": "w_pilgrim_cairn"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "moon_bay",
+    "name": "달무리 만",
+    "island": "안개섬 본섬",
+    "tier": 5,
+    "bounds": [
+      4000,
+      0,
+      4460,
+      460
+    ],
+    "spawn": [
+      4230,
+      3
+    ],
+    "terrain": {
+      "shore": 26,
+      "shoreWobble": 10,
+      "seaFloor": -9,
+      "beach": 1.4,
+      "inland": 9,
+      "hills": 9,
+      "ridge": 0,
+      "townHeight": 2,
+      "wadeDepth": -1.1,
+      "edge": 6,
+      "shape": {
+        "cx": 4230,
+        "cz": 240,
+        "rx": 175,
+        "rz": 172,
+        "p": 2.2,
+        "wob": 0.34,
+        "scale": 62,
+        "seed": 7
+      }
+    },
+    "settlements": [
+      {
+        "id": "s_moon",
+        "name": "달무리 포구",
+        "x": 4230,
+        "z": 110,
+        "radius": 17,
+        "flat": "local",
+        "pop": 9,
+        "cap": 14,
+        "stations": [
+          {
+            "type": "storage",
+            "dx": -1,
+            "dz": -8,
+            "rot": 0
+          },
+          {
+            "type": "kitchen",
+            "dx": 8,
+            "dz": -5,
+            "rot": -2.4
+          },
+          {
+            "type": "loom",
+            "dx": -9,
+            "dz": 3,
+            "rot": 1.5
+          },
+          {
+            "type": "forge",
+            "dx": 9,
+            "dz": 7,
+            "rot": -2.2
+          }
+        ],
+        "structures": [
+          {
+            "kind": "board",
+            "dx": 3,
+            "dz": -3,
+            "r": 0.5,
+            "rot": 0
+          },
+          {
+            "kind": "campfire",
+            "dx": 0,
+            "dz": 2,
+            "r": 0.7,
+            "rot": 0
+          },
+          {
+            "kind": "house",
+            "dx": -13,
+            "dz": -8,
+            "r": 3.2,
+            "rot": 0.8
+          },
+          {
+            "kind": "house",
+            "dx": 12,
+            "dz": -10,
+            "r": 3.2,
+            "rot": -0.6
+          },
+          {
+            "kind": "cabin",
+            "dx": 0,
+            "dz": 14,
+            "r": 2.6,
+            "rot": 3.14
+          },
+          {
+            "kind": "tent",
+            "dx": 14,
+            "dz": 10,
+            "r": 1.9,
+            "rot": -2
+          },
+          {
+            "kind": "crates",
+            "dx": -12,
+            "dz": 11,
+            "r": 0.8,
+            "rot": 0.3
+          },
+          {
+            "kind": "waystone",
+            "dx": 3.1,
+            "dz": 7.4,
+            "r": 0.7,
+            "rot": 0,
+            "way": "w_moon"
+          }
+        ]
+      },
+      {
+        "id": "s_salt",
+        "name": "소금마을",
+        "x": 4150,
+        "z": 232,
+        "radius": 15,
+        "flat": "local",
+        "pop": 7,
+        "cap": 11,
+        "stations": [
+          {
+            "type": "storage",
+            "dx": -1,
+            "dz": -8,
+            "rot": 0
+          },
+          {
+            "type": "kitchen",
+            "dx": 7,
+            "dz": -5,
+            "rot": -2.4
+          },
+          {
+            "type": "smelter",
+            "dx": -9,
+            "dz": 2,
+            "rot": 1.5
+          }
+        ],
+        "structures": [
+          {
+            "kind": "board",
+            "dx": 3,
+            "dz": -3,
+            "r": 0.5,
+            "rot": 0
+          },
+          {
+            "kind": "campfire",
+            "dx": 0,
+            "dz": 2,
+            "r": 0.7,
+            "rot": 0
+          },
+          {
+            "kind": "cabin",
+            "dx": -12,
+            "dz": -9,
+            "r": 2.6,
+            "rot": 0.8
+          },
+          {
+            "kind": "cabin",
+            "dx": 0,
+            "dz": 13,
+            "r": 2.6,
+            "rot": 3.14
+          },
+          {
+            "kind": "tent",
+            "dx": 13,
+            "dz": -9,
+            "r": 1.9,
+            "rot": -0.8
+          },
+          {
+            "kind": "crates",
+            "dx": 12,
+            "dz": 11,
+            "r": 0.8,
+            "rot": 0.2
+          },
+          {
+            "kind": "waystone",
+            "dx": 3.1,
+            "dz": 7.4,
+            "r": 0.7,
+            "rot": 0,
+            "way": "w_salt"
+          }
+        ]
+      }
+    ],
+    "decor": [],
+    "places": [
+      "달무리 여울",
+      "소금 갯벌",
+      "조개 모래톱",
+      "젖은 바위",
+      "밀물 길",
+      "썰물 길",
+      "흰 갈매기 터",
+      "이끼 낀 방파제",
+      "달빛 언덕",
+      "돌고래 바위",
+      "긴 모래톱",
+      "바람 든 절벽"
+    ],
+    "propDist": {
+      "mean": 55,
+      "sd": 15,
+      "luckyChance": 0.06,
+      "luckyBonus": [
+        20,
+        35
+      ],
+      "common": [
+        32,
+        42
+      ]
+    },
+    "veins": [
+      {
+        "node": "node_driftwood",
+        "common": 16,
+        "cluster": [
+          4,
+          10
+        ],
+        "start": 25,
+        "rotating": 0
+      },
+      {
+        "node": "node_stone",
+        "common": 18,
+        "cluster": [
+          4,
+          10
+        ],
+        "start": 30,
+        "rotating": 0
+      },
+      {
+        "node": "node_reed",
+        "common": 12,
+        "cluster": [
+          5,
+          10
+        ],
+        "start": 35,
+        "rotating": 1,
+        "nodes": [
+          8,
+          12
+        ],
+        "radius": [
+          20,
+          35
+        ],
+        "life": [
+          5,
+          9
+        ]
+      },
+      {
+        "node": "node_berry",
+        "common": 10,
+        "cluster": [
+          4,
+          9
+        ],
+        "start": 40,
+        "rotating": 1,
+        "nodes": [
+          6,
+          10
+        ],
+        "radius": [
+          15,
+          30
+        ],
+        "life": [
+          5,
+          9
+        ]
+      },
+      {
+        "node": "node_salt",
+        "common": 12,
+        "cluster": [
+          4,
+          8
+        ],
+        "rotating": 1,
+        "nodes": [
+          6,
+          10
+        ],
+        "radius": [
+          15,
+          30
+        ],
+        "life": [
+          5,
+          9
+        ]
+      },
+      {
+        "node": "node_pearl",
+        "common": 8,
+        "cluster": [
+          3,
+          6
+        ],
+        "rotating": 0
+      },
+      {
+        "node": "node_fish_glow",
+        "common": 8,
+        "cluster": [
+          3,
+          6
+        ],
+        "rotating": 0
+      },
+      {
+        "node": "node_moonherb",
+        "common": 8,
+        "cluster": [
+          3,
+          6
+        ],
+        "rotating": 0
+      }
+    ],
+    "zones": [
+      {
+        "id": "moonlit",
+        "name": "달무리 고원",
+        "tier": 5,
+        "z0": 300,
+        "fade": 22,
+        "icon": "🌙",
+        "paint": [
+          0.5,
+          0.56,
+          0.66,
+          0.6
+        ],
+        "bare": 0.35,
+        "trees": 0.25,
+        "fog": 1.25,
+        "enter": "달무리가 낮에도 걸려 있다. 조수에 밀려온 것들이 고원을 떠돈다"
+      }
+    ],
+    "sites": [
+      {
+        "id": "moon_dock",
+        "name": "달무리 뱃머리",
+        "beach": [
+          4230,
+          0.8
+        ],
+        "r": 5,
+        "structures": [
+          {
+            "kind": "ship_white",
+            "dx": 0,
+            "dz": -7.5,
+            "r": 3.4,
+            "rot": 1.5
+          }
+        ],
+        "objects": [
+          {
+            "id": "o_ship_heart2",
+            "kind": "door",
+            "dx": 0,
+            "dz": -2.2,
+            "rot": 0,
+            "name": "심장 만 가는 배",
+            "verb": "배 타기",
+            "cross": "mist_heart",
+            "ferry": "c7_bay"
+          }
+        ]
+      },
+      {
+        "id": "tide_cairn",
+        "name": "밀물 돌무지",
+        "x": 4310,
+        "z": 180,
+        "r": 12,
+        "flat": "local",
+        "members": [
+          {
+            "type": "tide_crab",
+            "dx": 0,
+            "dz": -5,
+            "yaw": 3.1
+          },
+          {
+            "type": "tide_crab",
+            "dx": -8,
+            "dz": 3,
+            "yaw": 2.4
+          },
+          {
+            "type": "tide_crab",
+            "dx": 8,
+            "dz": 4,
+            "yaw": 3.9
+          }
+        ]
+      },
+      {
+        "id": "salt_pan",
+        "name": "소금 가마터",
+        "x": 4120,
+        "z": 330,
+        "r": 11,
+        "flat": "local"
+      },
+      {
+        "id": "moon_stones",
+        "name": "달무리 선돌",
+        "x": 4260,
+        "z": 392,
+        "r": 14,
+        "flat": "local",
+        "members": [
+          {
+            "type": "moon_stag",
+            "dx": 0,
+            "dz": -5,
+            "yaw": 3.1
+          },
+          {
+            "type": "moon_wraith",
+            "dx": -9,
+            "dz": -8,
+            "yaw": 2.6
+          },
+          {
+            "type": "moon_wraith",
+            "dx": 9,
+            "dz": -8,
+            "yaw": 3.6
+          }
+        ],
+        "objects": [
+          {
+            "id": "o_moon_lamp",
+            "kind": "brazier",
+            "dx": 0,
+            "dz": -1.5,
+            "rot": 0,
+            "name": "달무리 등잔",
+            "verb": "불씨 올리기"
           }
         ]
       }

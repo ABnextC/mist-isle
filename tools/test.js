@@ -10,7 +10,8 @@ import {
   craftScores, convertStats, starOf, masterworkChance, avg, proficiency, refineStep, xpToNext, levelFromXp,
 } from '../core/formulas.js';
 import { keyOf, effectiveProps, countItem } from '../core/inventory.js';
-import { fitsHabitat, regionAt } from '../core/terrain.js';
+import { fitsHabitat, regionAt, makeTerrain } from '../core/terrain.js';
+import { deserialize } from '../core/save.js';
 import { allOrders, bookOf } from '../core/market.js';
 import { storeOf, nearestSettlement, npcPos, sitePos, objPos, stationFor } from '../core/world.js';
 import { yawTo } from '../core/systems/combat.js';
@@ -1354,7 +1355,7 @@ test('v0.5 세이브(1장 끝)를 불러오면 2장이 이어지고, 옛 등불�
   const g = loadGame({ data, save: old });
   const st = g.state;
   eq(st.meta.dataVersion, cfg.dataVersion);
-  eq(st.meta.engine, '3.5.0');
+  eq(st.meta.engine, '3.6.0');
   const count = (groups, t) => Object.values(groups).filter((x) => x.type === t && !x.site && x.x < 600).length; // 등대섬만(v0.6 본섬 무리 빼고)
   for (const t of ['crab', 'deer', 'boar', 'wolf', 'mist_wolf']) eq(count(st.mobGroups, t), count(before.mobGroups, t), `${t} 무리 수`);
   eq(count(st.mobGroups, 'mist_wraith'), data.creatures.mist_wraith.groups, '밤 망령 무리');
@@ -1546,7 +1547,7 @@ test('v0.5.2 세이브(데이터 9)를 불러오면 본섬이 생기고 AI 개�
   for (const ag of s.econ.agents) ag.home = ag.home === 's_valley' ? 's_forest' : 's_lighthouse';
   const g = loadGame({ data, save: JSON.stringify(obj) });
   const st = g.state;
-  eq(st.meta.engine, '3.5.0');
+  eq(st.meta.engine, '3.6.0');
   eq(st.meta.dataVersion, data.config.dataVersion, '데이터 버전');
   ok(st.settlements.s_port && st.settlements.s_valley, '본섬 두 마을');
   ok(Object.values(st.nodes).filter((n) => onMain(n.x)).length > 150, '본섬 노드');
@@ -2835,9 +2836,9 @@ const standAt = (g, a, id) => {
   Object.assign(a, { x: p.x, z: p.z, move: null, dest: null, nav: null });
 };
 
-test('길잡이 돌 16개: 자리마다 돌이 서 있고, 내리는 자리는 뭍이며 건물·작업대와 겹치지 않는다', () => {
+test('길잡이 돌 18개: 자리마다 돌이 서 있고, 내리는 자리는 뭍이며 건물·작업대와 겹치지 않는다', () => {
   const { g, C } = travelGame();
-  eq(data.lists.waystones.length, 16);
+  eq(data.lists.waystones.length, 18);
   for (const w of data.lists.waystones) {
     const o = wayStatic(C, w.id);
     ok(o, `${w.id} 돌`);
@@ -3021,7 +3022,7 @@ test('이주 34→35→36: 탈것·길잡이 돌·귀걸이 자리를 만들고,
   obj.state.meta.dataVersion = 34;
   const g2 = loadGame({ data, save: JSON.stringify(obj) });
   const a = g2.state.actors.p1;
-  eq(g2.state.meta.engine, '3.5.0');
+  eq(g2.state.meta.engine, '3.6.0');
   ok(a.mounts && a.mounts.own.length === 0 && a.riding === null);
   ok(a.equip && 'ear' in a.equip, '이주 35→36: 귀걸이 자리');
   ok(a.ways.w_lighthouse != null && a.ways.w_forest != null && a.ways.w_gull != null, '등대섬 마을 돌');
@@ -3580,6 +3581,103 @@ await atest('서버에 둘이 붙어 같은 섬을 돈다: 서로 보이고, 움
   ok(A.game.state.actors.p2.offline, '나간 사람');
   A.close();
   await srv.close();
+});
+
+console.log('달무리 만 (v3.6)');
+
+test('들쭉날쭉한 해안선: 달무리 만은 사방이 바다로 열린 섬이고, 같은 씨앗이면 같다. 앞 네 지역 지형은 한 칸도 안 변한다', () => {
+  const R = data.lists.regions;
+  const moon = R.find((r) => r.id === 'moon_bay');
+  ok(moon && moon.terrain.shape, '새 지역에 해안 모양');
+  const t1 = makeTerrain(moon, 777);
+  const t2 = makeTerrain(moon, 777);
+  let same = true;
+  for (let x = 4010; x < 4450; x += 13) for (let z = 10; z < 450; z += 13) if (t1.height(x, z) !== t2.height(x, z)) same = false;
+  ok(same, '같은 씨앗이면 같은 높이');
+  const [x0, z0, x1, z1] = moon.bounds;
+  for (const [x, z] of [[x0 + 8, z0 + 8], [x1 - 8, z0 + 8], [x0 + 8, z1 - 8], [x1 - 8, z1 - 8], [(x0 + x1) / 2, z1 - 6], [x0 + 6, (z0 + z1) / 2], [x1 - 6, (z0 + z1) / 2]]) {
+    ok(t1.height(x, z) < -0.3, `바다: ${x},${z}`);
+  }
+  ok(t1.height(4230, 240) > 0.5, '한가운데는 뭍');
+  // 해안선 길이가 직사각형 변보다 훨씬 길고(들쭉날쭉), 남쪽 해안선 표가 이어진다
+  let edge = 0;
+  for (let x = x0 + 10; x < x1 - 10; x += 4) for (let z = z0 + 10; z < z1 - 10; z += 4) {
+    const h = t1.height(x, z) > 0;
+    if (h !== (t1.height(x + 4, z) > 0)) edge++;
+    if (h !== (t1.height(x, z + 4) > 0)) edge++;
+  }
+  ok(edge > 150, `해안선이 길다(${edge})`);
+  const sz = t1.shoreZ(4230);
+  ok(sz > 20 && sz < 120 && Math.abs(t1.height(4230, sz + 3) - t1.height(4230, sz - 3)) > 0.2, '남쪽 해안선 표');
+  // 앞 네 지역 지형 해시(v3.5 값)
+  let h = 0;
+  for (const r of R.slice(0, 4)) {
+    const t = makeTerrain(r, 12345);
+    for (let x = r.bounds[0]; x <= r.bounds[2]; x += 9) for (let z = r.bounds[1]; z <= r.bounds[3]; z += 9) h = (h * 31 + Math.round(t.height(x, z) * 1000)) | 0;
+  }
+  eq(h, -1987942709, '앞 네 지역 높이 해시');
+});
+
+test('달무리 만: 마을·자리·노드·짐승이 걸을 수 있는 땅에 서고, 심장 만에서 배로 오간다', () => {
+  const g = createGame({ data, seed: 17, actors: [{ id: 'p1', kind: 'player' }] });
+  const a = g.state.actors.p1;
+  const W = { state: g.state, data, statics: g.statics, terrain: g.terrain };
+  for (const id of ['s_moon', 's_salt']) {
+    ok(g.state.settlements[id], id);
+    const sd = data.lists.regions.find((r) => r.id === 'moon_bay').settlements.find((s) => s.id === id);
+    ok(g.terrain.walkable(sd.x, sd.z), `${id}는 걸을 수 있다`);
+  }
+  for (const id of ['tide_cairn', 'salt_pan', 'moon_stones']) ok(g.terrain.walkable(...(({ x, z }) => [x, z])(sitePos(W, id))), `${id}`);
+  const types = new Set(Object.values(g.state.mobGroups).filter((m) => m.x > 4000).map((m) => m.type));
+  for (const t of ['tide_crab', 'tide_wolf', 'moon_wraith']) ok(types.has(t), `${t} 무리`);
+  const nodes = new Set(Object.values(g.state.nodes).filter((n) => n.x > 4000).map((n) => n.type));
+  for (const t of ['node_salt', 'node_pearl', 'node_driftwood']) ok(nodes.has(t), `${t}`);
+  for (const n of Object.values(g.state.nodes).filter((n) => n.x > 4000)) ok(g.terrain.height(n.x, n.z) > -1.5, '노드가 물속에 안 잠긴다');
+  const go = (obj) => { const p = objPos(W, obj); Object.assign(a, { x: p.x + 0.8, z: p.z }); return g.dispatch({ type: 'FERRY', actor: 'p1', obj }); };
+  eq(go('o_ship_moon').error, 'locked', '이야기 전엔 길이 없다');
+  a.quests.done.c7_bay = 1;
+  ok(go('o_ship_moon').ok, '달무리 만으로');
+  eq(regionAt(data.lists.regions, a.x).id, 'moon_bay', '만');
+  ok(g.terrain.walkable(a.x, a.z), '내린 곳은 땅');
+  ok(go('o_ship_heart2').ok, '심장 만으로');
+  eq(regionAt(data.lists.regions, a.x).id, 'mist_heart', '돌아옴');
+});
+
+test('달무리 만 이야기: 6장 끝에서 7장이 이어지고, 의뢰의 사람·자리·짐승·물건이 모두 있다', () => {
+  const Q = data.quests;
+  eq(Q.c6_covenant.next, 'c7_bay', '6장 → 7장');
+  const ch = data.lists.chapters ? data.lists.chapters.find((c) => c.id === 'ch7') : null;
+  if (ch) eq(ch.quests.length, 5, '7장 의뢰 다섯');
+  for (const id of ['c7_bay', 'c7_land', 'c7_salt', 'c7_tide', 'c7_stones', 'sq_moon_pearl', 'sq_moon_wolf']) {
+    const q = Q[id];
+    ok(q, id);
+    for (const st of q.steps) {
+      if (st.npc && !st.npc.startsWith('@')) ok(data.npcs[st.npc], `${id}: ${st.npc}`);
+      if (st.site) ok(data.sites[st.site], `${id}: ${st.site}`);
+      for (const m of st.mobs || []) ok(data.creatures[m], `${id}: ${m}`);
+      for (const it of Object.keys(st.need || {})) ok(data.items[it], `${id}: ${it}`);
+    }
+  }
+  ok(data.expeditions.ex_moon || data.lists.expeditions?.some((e) => e.id === 'ex_moon'), '원정');
+});
+
+test('저장 이주 40→41: 옛 저장은 달무리 만이 생기고, 있던 무리·노드는 그대로다', () => {
+  const g = createGame({ data, seed: 5 });
+  const st = JSON.parse(JSON.stringify(g.state));
+  const strip = (o) => { for (const k of Object.keys(o || {})) if ((o[k].x ?? 0) > 4000) delete o[k]; };
+  delete st.regions.moon_bay; delete st.settlements.s_moon; delete st.settlements.s_salt;
+  strip(st.mobGroups); strip(st.mobs); strip(st.nodes);
+  st.meta.engine = '3.5.0';
+  const old = { groups: Object.keys(st.mobGroups).length, nodes: Object.keys(st.nodes).length };
+  const out = deserialize(JSON.stringify({ format: 'mist-isle-save', dataVersion: 40, state: st }), data);
+  const s2 = out.state || out;
+  const n = (o, f) => Object.values(o).filter(f).length;
+  eq(n(s2.mobGroups, (m) => m.x < 4000), old.groups, '있던 무리');
+  eq(n(s2.nodes, (m) => m.x < 4000), old.nodes, '있던 노드');
+  ok(n(s2.mobGroups, (m) => m.x > 4000) >= 8, '새 무리');
+  ok(n(s2.nodes, (m) => m.x > 4000) >= 60, '새 노드');
+  ok(s2.settlements.s_moon && s2.settlements.s_salt, '새 마을');
+  eq(s2.meta.engine, '3.6.0');
 });
 
 console.log(`\n${pass}개 통과, ${fail}개 실패`);

@@ -867,6 +867,14 @@ def moonflower(s):
     for (x, y) in [(12, 14), (52, 12), (50, 44)]:
         s.add(L(f'M{x},{y - 3} v6 M{x - 3},{y} h6', '#fff6c8', 1.2, 0.9))
 
+def pearl(s):
+    s.shadow(32, 56, 16, 3)
+    s.add(P('M10,36 Q10,54 32,54 Q54,54 54,36 Q44,30 32,30 Q20,30 10,36 Z', s.lin('#8a7a8e', 0.1, -0.15), 2))
+    s.add(L('M20,36 L22,52 M32,32 L32,54 M44,36 L42,52', '#5a4a5e', 1.2, 0.7))
+    s.add(C(32, 28, 11, s.glow('#f6eef8', 0.5), 0))
+    s.add(C(32, 28, 8, s.rad('#fbf6fa', 0.3, -0.3), 1.8))
+    s.add(C(29, 25, 2.2, '#ffffff', 0, 0.9))
+
 def potion(s, liquid, glow=None):
     s.shadow(32, 57, 14, 3)
     if glow:
@@ -1201,7 +1209,7 @@ for _k, _g in [('sword_heart', 'sword'), ('battleaxe_heart', 'battleaxe'), ('spe
 ICONS.update({
     'fish_small': lambda s: fish(s, '#a8b8c0', '#eef2f0'), 'fish_eel': lambda s: fish(s, '#4a4a32', '#8a8a5a', eel=True),
     'fish_trout': lambda s: fish(s, '#8f8a6a', '#f0c8b0', spots='#3a2a1a'), 'fish_glow': lambda s: fish(s, '#6fb8e0', '#dff4ff', glow=True),
-    'herb_moon': moonflower,
+    'herb_moon': moonflower, 'salt_crystal': lambda s: crystal(s, '#e6eef2'), 'pearl_raw': pearl,
     'food_fish_grill': grilled_fish, 'food_eel': eel_skewer, 'food_fish_stew': fish_stew,
     'potion_heal': lambda s: potion(s, '#d0344a'), 'potion_stamina': lambda s: potion(s, '#e8b030'),
     'potion_mana': lambda s: potion(s, '#3a7ad8', '#9fd0ff'), 'potion_guard': lambda s: potion(s, '#7a8a9a'),

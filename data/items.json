@@ -4144,5 +4144,24 @@
         "round": 0
       }
     }
+  },
+  {
+    "id": "salt_crystal",
+    "name": "소금 결정",
+    "family": "metal",
+    "stage": "raw",
+    "tier": 3,
+    "value": 34,
+    "icon": "🧂",
+    "note": "달무리 만 소금마을 갯벌에서 난다"
+  },
+  {
+    "id": "pearl_raw",
+    "name": "달무리 진주",
+    "stage": "misc",
+    "tier": 3,
+    "value": 90,
+    "icon": "🦪",
+    "note": "진주조개 밭에서 건진다"
   }
 ]

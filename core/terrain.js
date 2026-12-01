@@ -57,14 +57,53 @@ export function makeTerrain(region, worldSeed) {
   const s = (worldSeed ^ hashStr(region.id)) | 0;
   const [x0, z0, x1, z1] = region.bounds;
   const SW = T.swamp || null;
+  const SH = T.shape || null;
+  // 불규칙한 섬(v3.6): 둥근 사각(초타원) 해안선에 낮은 주파수 잡음을 얹는다. 네 방향이 모두 바다로 열린다.
+  // coastD: 해안선에서 뭍 쪽으로 잰 거리(m, 바다는 음수). 남쪽 바닷가 함수 shoreZ(x)는 이 선을 남쪽에서 처음 만나는 z로 정해 둔다(마을·산지 배치가 그대로 쓴다)
+  const coastD = SH
+    ? (x, z) => {
+      const u = (x - SH.cx) / SH.rx;
+      const v = (z - SH.cz) / SH.rz;
+      const r = Math.pow(Math.pow(Math.abs(u), SH.p) + Math.pow(Math.abs(v), SH.p), 1 / SH.p);
+      const n = (fbm(x / SH.scale, z / SH.scale, SH.seed + 211, 3) - 0.5) * 2 * SH.wob
+        + (fbm(x / (SH.scale * 0.4), z / (SH.scale * 0.4), SH.seed + 233, 2) - 0.5) * 2 * SH.wob * 0.3;
+      return (1 - r * (1 + n)) * Math.min(SH.rx, SH.rz);
+    }
+    : null;
+  let shoreTab = null;
+  if (SH) {
+    const [bx0, bz0, bx1] = region.bounds;
+    shoreTab = [];
+    for (let x = bx0; x <= bx1 + 1; x++) {
+      let zz = null;
+      for (let z = bz0; z <= region.bounds[3]; z += 2) {
+        if (coastD(x, z) > 0) {
+          let lo = z - 2;
+          let hi = z;
+          for (let i = 0; i < 8; i++) {
+            const mid = (lo + hi) / 2;
+            if (coastD(x, mid) > 0) hi = mid; else lo = mid;
+          }
+          zz = hi;
+          break;
+        }
+      }
+      shoreTab.push(zz ?? SH.cz);
+    }
+  }
   function shoreZ(x) {
+    if (shoreTab) {
+      const f = Math.max(0, Math.min(shoreTab.length - 1.001, x - region.bounds[0]));
+      const i = Math.floor(f);
+      return shoreTab[i] + (shoreTab[i + 1] - shoreTab[i]) * (f - i);
+    }
     return T.shore
       + T.shoreWobble * (valueNoise(x / 70, 0.5, s + 7) * 2 - 1)
       + 0.4 * T.shoreWobble * (valueNoise(x / 21, 3.5, s + 9) * 2 - 1);
   }
 
   function baseHeight(x, z) {
-    const d = z - shoreZ(x); // 해안선에서 뭍 쪽으로 잰 거리
+    const d = coastD ? coastD(x, z) : z - shoreZ(x); // 해안선에서 뭍 쪽으로 잰 거리
     let h = d < 0
       ? Math.max(T.seaFloor, d * 0.16)
       : T.beach * smoothstep(0, 18, d) + T.inland * smoothstep(12, 320, d);
@@ -75,8 +114,10 @@ export function makeTerrain(region, worldSeed) {
       const k = smoothstep(SW.z0 - SW.fade, SW.z0 + SW.fade, z + (valueNoise(x / 40, 9.5, s + 13) - 0.5) * 24);
       if (k > 0) h = h * (1 - k) + (SW.level + (fbm(x / 26, z / 26, s + 91, 3) - 0.5) * SW.amp) * k;
     }
-    const edge = Math.max(smoothstep(x0 + 32, x0, x), smoothstep(x1 - 32, x1, x), smoothstep(z1 - 32, z1, z));
-    if (edge > 0) h += edge * T.ridge * (0.75 + 0.5 * fbm(x / 18, z / 18, s + 77, 2));
+    if (!SH) {
+      const edge = Math.max(smoothstep(x0 + 32, x0, x), smoothstep(x1 - 32, x1, x), smoothstep(z1 - 32, z1, z));
+      if (edge > 0) h += edge * T.ridge * (0.75 + 0.5 * fbm(x / 18, z / 18, s + 77, 2));
+    }
     return h;
   }
 

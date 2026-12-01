@@ -95,6 +95,19 @@
         "c6_covenant"
       ],
       "after": "맺음 — 안개는 벽이 아니라 문이 되었다. 본토와 뱃길이 열리고 새 개척민이 들어온다. 세 세력은 이제 섬의 내일을 두고 겨룬다(영지전은 다음에 열린다)."
+    },
+    {
+      "id": "ch7",
+      "name": "7장 · 달무리 만",
+      "island": "안개섬 본섬",
+      "quests": [
+        "c7_bay",
+        "c7_land",
+        "c7_salt",
+        "c7_tide",
+        "c7_stones"
+      ],
+      "after": "맺음 — 달무리 만의 밀물은 가라앉았다. 새 땅이 열렸으니 남은 건 개척뿐이다."
     }
   ],
   "items": {
@@ -2881,7 +2894,7 @@
           "inf": 300
         }
       },
-      "next": null,
+      "next": "c7_bay",
       "level": 40
     },
     {
@@ -7456,6 +7469,262 @@
         "mount": "storm_steed"
       },
       "level": 41
+    },
+    {
+      "id": "c7_bay",
+      "chapter": "ch7",
+      "kind": "main",
+      "name": "달무리 만 가는 배",
+      "summary": "안개가 걷히자 심장 만 너머로 새 뱃길이 보인다.",
+      "intro": [
+        "(안개가 걷힌 수평선 위로 둥근 달무리 같은 빛이 떠 있다.)"
+      ],
+      "steps": [
+        {
+          "type": "talk",
+          "npc": "@leader",
+          "text": "내 세력 지도자와 이야기하기",
+          "say": [
+            "안개 너머에 만이 하나 더 보인다. 달무리 만이라더군.",
+            "심장 만 뱃머리에 배를 대 뒀다. 가서 살펴봐라."
+          ],
+          "reply": "다녀오겠습니다"
+        },
+        {
+          "type": "go",
+          "site": "moon_dock",
+          "text": "배를 타고 달무리 뱃머리에 내리기"
+        }
+      ],
+      "reward": {
+        "silver": 700,
+        "items": [
+          {
+            "item": "gem_rough",
+            "qty": 2
+          }
+        ]
+      },
+      "next": "c7_land",
+      "level": 40
+    },
+    {
+      "id": "c7_land",
+      "chapter": "ch7",
+      "kind": "main",
+      "name": "둥근 섬의 포구",
+      "summary": "달무리 포구의 포구지기를 만난다.",
+      "steps": [
+        {
+          "type": "talk",
+          "npc": "maru",
+          "text": "포구지기 마루 찾아가기",
+          "say": [
+            "배 소리가 났더니 정말 사람이군요.",
+            "여긴 밀물이 하루에 두 번 선돌까지 올라와요. 소금마을 새리가 일손을 구하고 있어요."
+          ],
+          "reply": "들러 볼게요"
+        }
+      ],
+      "reward": {
+        "silver": 500
+      },
+      "next": "c7_salt",
+      "level": 40
+    },
+    {
+      "id": "c7_salt",
+      "chapter": "ch7",
+      "kind": "main",
+      "name": "소금 가마의 일손",
+      "summary": "소금마을에 소금 결정을 모아다 준다.",
+      "steps": [
+        {
+          "type": "have",
+          "need": {
+            "salt_crystal": 6
+          },
+          "text": "갯벌에서 소금 결정 6개 모으기",
+          "goal": {
+            "node": [
+              "node_salt"
+            ],
+            "nodeFor": [
+              "salt_crystal"
+            ]
+          }
+        },
+        {
+          "type": "talk",
+          "npc": "saeri",
+          "text": "소금마을 새리에게 건네기",
+          "say": [
+            "이 정도면 이번 달 가마는 돌겠어요.",
+            "고마워요. 조개 밭에서 진주도 건지던데, 밀물이 들기 전에 서두르세요."
+          ],
+          "reply": "그럴게요"
+        }
+      ],
+      "reward": {
+        "silver": 640,
+        "items": [
+          {
+            "item": "shard_mist",
+            "qty": 1
+          }
+        ]
+      },
+      "next": "c7_tide",
+      "level": 41
+    },
+    {
+      "id": "c7_tide",
+      "chapter": "ch7",
+      "kind": "main",
+      "name": "밀물의 집게",
+      "summary": "조수에 홀린 집게들이 밀물 돌무지에 몰려든다.",
+      "steps": [
+        {
+          "type": "kill",
+          "mobs": [
+            "tide_crab"
+          ],
+          "count": 6,
+          "text": "조수 집게 6마리 물리치기"
+        },
+        {
+          "type": "talk",
+          "npc": "maru",
+          "text": "마루에게 알리기",
+          "say": [
+            "돌무지가 조용해졌군요.",
+            "이제 선돌까지 길이 열렸어요. 달무리 선돌 밑을 살펴봐 주세요."
+          ],
+          "reply": "다녀오겠습니다"
+        }
+      ],
+      "reward": {
+        "silver": 720
+      },
+      "next": "c7_stones",
+      "level": 42
+    },
+    {
+      "id": "c7_stones",
+      "chapter": "ch7",
+      "kind": "main",
+      "name": "달무리 선돌",
+      "summary": "선돌 위 등잔에 불씨를 올린다. 그 밑으로 원정이 열린다.",
+      "steps": [
+        {
+          "type": "use",
+          "objs": [
+            "o_moon_lamp"
+          ],
+          "count": 1,
+          "text": "달무리 선돌의 등잔에 불씨 올리기"
+        },
+        {
+          "type": "talk",
+          "npc": "maru",
+          "text": "마루에게 돌아가 알리기",
+          "say": [
+            "불빛이 만 전체에 비쳤어요.",
+            "선돌 밑 깊은 곳이 열렸을 거예요. 단단히 채비하고 가세요."
+          ],
+          "reply": "알겠습니다"
+        }
+      ],
+      "reward": {
+        "silver": 900,
+        "items": [
+          {
+            "item": "pearl_raw",
+            "qty": 2
+          }
+        ]
+      },
+      "next": null,
+      "level": 44
+    },
+    {
+      "id": "sq_moon_pearl",
+      "kind": "side",
+      "giver": "saeri",
+      "requires": [
+        "c7_land"
+      ],
+      "name": "진주조개 밭",
+      "summary": "새리가 소금 가마 장식으로 쓸 진주를 부탁한다.",
+      "steps": [
+        {
+          "type": "have",
+          "need": {
+            "pearl_raw": 2
+          },
+          "text": "얕은 물에서 달무리 진주 2개 건지기",
+          "goal": {
+            "node": [
+              "node_pearl"
+            ],
+            "nodeFor": [
+              "pearl_raw"
+            ]
+          }
+        },
+        {
+          "type": "talk",
+          "npc": "saeri",
+          "text": "새리에게 건네기",
+          "say": [
+            "진주 빛이 곱네요. 가마 문에 달아 둘게요."
+          ],
+          "reply": "잘 쓰세요"
+        }
+      ],
+      "reward": {
+        "silver": 520
+      },
+      "level": 41
+    },
+    {
+      "id": "sq_moon_wolf",
+      "kind": "side",
+      "giver": "maru",
+      "requires": [
+        "c7_land"
+      ],
+      "name": "조수 늑대 쫓기",
+      "summary": "마루가 포구 어귀를 어슬렁대는 조수 늑대가 걱정이다.",
+      "steps": [
+        {
+          "type": "kill",
+          "mobs": [
+            "tide_wolf"
+          ],
+          "count": 5,
+          "text": "조수 늑대 5마리 쫓아내기"
+        },
+        {
+          "type": "talk",
+          "npc": "maru",
+          "text": "마루에게 알리기",
+          "say": [
+            "덕분에 그물을 다시 널 수 있겠어요."
+          ],
+          "reply": "다행이네요"
+        }
+      ],
+      "reward": {
+        "silver": 560,
+        "items": [
+          {
+            "item": "shard_mist",
+            "qty": 1
+          }
+        ]
+      },
+      "level": 42
     }
   ]
 }

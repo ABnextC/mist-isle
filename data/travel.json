@@ -95,6 +95,18 @@
       "name": "순례자 돌무지",
       "region": "mist_heart",
       "site": "pilgrim_cairn"
+    },
+    {
+      "id": "w_moon",
+      "name": "달무리 포구",
+      "region": "moon_bay",
+      "at": "s_moon"
+    },
+    {
+      "id": "w_salt",
+      "name": "소금마을",
+      "region": "moon_bay",
+      "at": "s_salt"
     }
   ],
   "mounts": [

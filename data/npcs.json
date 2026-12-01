@@ -2957,5 +2957,99 @@
       ]
     },
     "birthday": 11
+  },
+  {
+    "id": "maru",
+    "name": "마루",
+    "title": "포구지기",
+    "at": "s_moon",
+    "dx": 5,
+    "dz": -6,
+    "yaw": 0.4,
+    "look": {
+      "body": "m",
+      "seed": 361,
+      "chest": "light",
+      "legs": "light",
+      "tint": {
+        "shirt": "#d8d0b8",
+        "vest": "#3e6a8a",
+        "trousers": "#2e3238"
+      }
+    },
+    "chat": [
+      "밀물 때는 돌무지 길이 잠겨요. 서두르지 마세요.",
+      "이 만은 달이 뜨면 제일 예뻐요."
+    ]
+  },
+  {
+    "id": "saeri",
+    "name": "새리",
+    "title": "소금 가마 주인",
+    "at": "s_salt",
+    "dx": -5,
+    "dz": -3,
+    "yaw": 1.0,
+    "look": {
+      "body": "f",
+      "seed": 362,
+      "chest": "light",
+      "legs": "light",
+      "tint": {
+        "shirt": "#e6e0d2",
+        "vest": "#7a6a4a",
+        "trousers": "#3a3632"
+      }
+    },
+    "chat": [
+      "소금은 마르는 동안이 제일 길어요.",
+      "진주는 덤이에요. 소금이 본업이고요."
+    ]
+  },
+  {
+    "id": "dolbe",
+    "name": "돌베",
+    "title": "뱃사공",
+    "site": "moon_dock",
+    "dx": 3.5,
+    "dz": 2,
+    "yaw": 3.0,
+    "look": {
+      "body": "m",
+      "seed": 363,
+      "chest": "heavy",
+      "legs": "heavy",
+      "tint": {
+        "shirt": "#c8c0a8",
+        "trousers": "#3a3632",
+        "sash": "#c8a050"
+      }
+    },
+    "chat": [
+      "심장 만까지는 한나절이면 돼요. 안개가 걷힌 뒤론 편하죠."
+    ]
+  },
+  {
+    "id": "haon",
+    "name": "하온",
+    "title": "달맞이 순례자",
+    "site": "salt_pan",
+    "dx": 2,
+    "dz": 2,
+    "yaw": -1.2,
+    "look": {
+      "body": "f",
+      "seed": 364,
+      "chest": "robe",
+      "legs": "light",
+      "tint": {
+        "robe": "#2e4a6e",
+        "sash": "#d8d0b8",
+        "trousers": "#2a2e38"
+      }
+    },
+    "chat": [
+      "밤마다 선돌 그림자가 길어져요. 그걸 재는 중이에요."
+    ]
   }
 ]

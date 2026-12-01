@@ -37,7 +37,7 @@ export const MOODS = {
   boss: { name: '두목', root: 52, scale: 'phrygian', prog: [0, 1, 0, 6], bpm: 120, lead: 'horn', density: 4, pad: 0.8, drums: true },
 };
 
-const REGION_MOOD = { wreck_coast: 'coast', swamp_shore: 'swamp', ember_ridge: 'ember', mist_heart: 'heart' };
+const REGION_MOOD = { wreck_coast: 'coast', swamp_shore: 'swamp', ember_ridge: 'ember', mist_heart: 'heart', moon_bay: 'coast' };
 
 // 지금 들려줄 분위기 이름
 export function moodFor({ region, night = false, combat = false, boss = false, town = false }) {

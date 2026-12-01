@@ -2987,5 +2987,385 @@
     "level": 48,
     "expedition": true,
     "kin": "spirit"
+  },
+  {
+    "id": "tide_wolf",
+    "name": "조수 늑대",
+    "icon": "🐺",
+    "model": "mist_wolf",
+    "zone": null,
+    "habitat": [
+      1,
+      45
+    ],
+    "hp": 250,
+    "dmg": 23,
+    "armor": 13,
+    "speed": 5.8,
+    "walk": 1.3,
+    "temper": "aggressive",
+    "aggro": 13,
+    "assist": 16,
+    "leash": 34,
+    "r": 0.65,
+    "attack": {
+      "range": 1.8,
+      "windup": 0.45,
+      "cooldown": 1.5,
+      "arc": 90
+    },
+    "stagger": true,
+    "loot": [
+      {
+        "item": "hide_raw",
+        "qty": 2
+      },
+      {
+        "item": "meat_raw",
+        "qty": 1
+      }
+    ],
+    "hunt": {
+      "level": 10,
+      "xp": 24,
+      "seconds": 2.5
+    },
+    "groups": 0,
+    "size": [
+      2,
+      3
+    ],
+    "radius": 10,
+    "roam": 16,
+    "respawn": [
+      120,
+      240
+    ],
+    "regions": {
+      "moon_bay": {
+        "groups": 4,
+        "zone": "moonlit",
+        "zband": [
+          305,
+          440
+        ],
+        "habitat": [
+          2,
+          60
+        ]
+      }
+    },
+    "level": 37,
+    "kin": "beast"
+  },
+  {
+    "id": "moon_wraith",
+    "name": "달무리 망령",
+    "icon": "🌪️",
+    "model": "storm_wraith",
+    "float": true,
+    "zone": null,
+    "habitat": [
+      1,
+      45
+    ],
+    "hp": 210,
+    "dmg": 24,
+    "armor": 10,
+    "speed": 4.1,
+    "walk": 1.0,
+    "temper": "aggressive",
+    "aggro": 10,
+    "assist": 10,
+    "leash": 24,
+    "r": 0.4,
+    "attacks": [
+      {
+        "id": "claw",
+        "range": 2.0,
+        "arc": 110,
+        "windup": 0.62,
+        "recover": 0.5,
+        "mult": 1.0,
+        "w": 3
+      },
+      {
+        "id": "lunge",
+        "minRange": 3.5,
+        "range": 8,
+        "windup": 0.8,
+        "recover": 0.6,
+        "mult": 1.3,
+        "w": 1,
+        "heavy": true,
+        "charge": {
+          "speed": 9,
+          "time": 0.45,
+          "hitR": 1.1
+        }
+      }
+    ],
+    "cooldown": [
+      1.3,
+      2.2
+    ],
+    "stagger": true,
+    "drops": {
+      "silver": [
+        8,
+        16
+      ],
+      "items": [
+        {
+          "item": "gem_rough",
+          "qty": 1,
+          "chance": 0.08
+        }
+      ]
+    },
+    "loot": [],
+    "groups": 0,
+    "size": [
+      1,
+      2
+    ],
+    "radius": 8,
+    "roam": 14,
+    "respawn": [
+      150,
+      260
+    ],
+    "regions": {
+      "moon_bay": {
+        "groups": 3,
+        "zone": "moonlit",
+        "zband": [
+          310,
+          440
+        ],
+        "habitat": [
+          2,
+          60
+        ]
+      }
+    },
+    "level": 38,
+    "kin": "spirit"
+  },
+  {
+    "id": "tide_crab",
+    "name": "조수 집게",
+    "icon": "🦀",
+    "zone": null,
+    "habitat": [
+      2,
+      50
+    ],
+    "hp": 210,
+    "dmg": 22,
+    "armor": 10,
+    "speed": 5.6,
+    "walk": 1.3,
+    "temper": "aggressive",
+    "aggro": 11,
+    "leash": 30,
+    "r": 0.6,
+    "attack": {
+      "range": 1.7,
+      "windup": 0.45,
+      "cooldown": 1.6,
+      "arc": 90
+    },
+    "stagger": true,
+    "loot": [
+      {
+        "item": "hide_raw",
+        "qty": 2
+      },
+      {
+        "item": "meat_raw",
+        "qty": 1
+      }
+    ],
+    "hunt": {
+      "level": 18,
+      "xp": 22,
+      "seconds": 2.5
+    },
+    "groups": 0,
+    "size": [
+      2,
+      4
+    ],
+    "radius": 5,
+    "respawn": [
+      240,
+      360
+    ],
+    "regions": {
+      "moon_bay": {
+        "groups": 4,
+        "zone": null,
+        "habitat": [
+          1.5,
+          24
+        ]
+      }
+    },
+    "model": "crab",
+    "level": 36,
+    "kin": "beast"
+  },
+  {
+    "id": "moon_stag",
+    "name": "달무리 사슴",
+    "icon": "🦌",
+    "model": "deer",
+    "zone": null,
+    "habitat": [
+      1,
+      45
+    ],
+    "hp": 290,
+    "dmg": 25,
+    "armor": 13,
+    "speed": 5.8,
+    "walk": 1.3,
+    "temper": "aggressive",
+    "aggro": 13,
+    "assist": 16,
+    "leash": 34,
+    "r": 0.65,
+    "attack": {
+      "range": 1.8,
+      "windup": 0.45,
+      "cooldown": 1.5,
+      "arc": 90
+    },
+    "stagger": true,
+    "loot": [
+      {
+        "item": "hide_raw",
+        "qty": 2
+      },
+      {
+        "item": "meat_raw",
+        "qty": 1
+      }
+    ],
+    "hunt": {
+      "level": 10,
+      "xp": 24,
+      "seconds": 2.5
+    },
+    "groups": 0,
+    "size": [
+      2,
+      3
+    ],
+    "radius": 10,
+    "roam": 16,
+    "respawn": [
+      120,
+      240
+    ],
+    "regions": {},
+    "level": 39,
+    "kin": "beast"
+  },
+  {
+    "id": "ex_tide_queen",
+    "name": "밀물의 여왕",
+    "icon": "🗿",
+    "model": "yeogang_wraith",
+    "boss": true,
+    "statue": true,
+    "solo": true,
+    "zone": null,
+    "hp": 2600,
+    "dmg": 30.0,
+    "armor": 24,
+    "speed": 4.8,
+    "walk": 1.2,
+    "temper": "aggressive",
+    "aggro": 6.5,
+    "leash": 60,
+    "r": 0.95,
+    "attacks": [
+      {
+        "id": "claw",
+        "range": 2.9,
+        "arc": 120,
+        "windup": 0.78,
+        "recover": 0.6,
+        "mult": 1.0,
+        "w": 3
+      },
+      {
+        "id": "rush",
+        "minRange": 5,
+        "range": 14,
+        "windup": 0.95,
+        "recover": 0.9,
+        "mult": 1.5,
+        "w": 1.5,
+        "heavy": true,
+        "charge": {
+          "speed": 12,
+          "time": 0.7,
+          "hitR": 1.6
+        }
+      },
+      {
+        "id": "quake",
+        "range": 3.6,
+        "arc": 360,
+        "windup": 1.35,
+        "recover": 1.0,
+        "mult": 1.9,
+        "w": 1,
+        "heavy": true,
+        "unblockable": true
+      }
+    ],
+    "engage": 2.7,
+    "cooldown": [
+      1.1,
+      1.9
+    ],
+    "stagger": false,
+    "phases": [
+      {
+        "at": 0.6,
+        "summon": {
+          "storm_wraith": 2
+        },
+        "haste": 1.1,
+        "note": "심장 아래 문지기이(가) 깊은 곳의 무리를 부른다."
+      },
+      {
+        "at": 0.3,
+        "haste": 1.25,
+        "note": "심장 아래 문지기의 눈빛이 짙어진다."
+      }
+    ],
+    "drops": {
+      "silver": [
+        0,
+        0
+      ],
+      "items": []
+    },
+    "loot": [],
+    "respawn": [
+      999999,
+      999999
+    ],
+    "wake": null,
+    "rise": 2.4,
+    "level": 46,
+    "expedition": true,
+    "kin": "spirit",
+    "regions": {}
   }
 ]

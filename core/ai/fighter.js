@@ -11,7 +11,7 @@ const BLOCK_AT = 0.32;
 // opts: { read: 준비 동작을 읽을 확률, block: 구르기 대신 막기를 고를 확률, heal: 이 체력 비율 아래면 먹는다 }
 export function startFight(a, mobId, opts = {}) {
   a.ai = a.ai || { on: true, profile: 'settler', mem: {} };
-  a.ai.mem.fight = { target: mobId, read: opts.read ?? 0.45, block: opts.block ?? 0.3, heal: opts.heal ?? 0.4, seen: {}, plan: {}, moveAt: 0, since: null };
+  a.ai.mem.fight = { target: mobId, read: opts.read ?? 0.45, block: opts.block ?? 0.3, heal: opts.heal ?? 0.4, flee: opts.flee ?? 0, seen: {}, plan: {}, moveAt: 0, since: null };
 }
 
 export const stopFight = (a) => {
@@ -85,6 +85,13 @@ export function fightTick(ctx, a) {
     // 회복 물약(v3.1): 음식이 없거나 못 먹으면 물약
     const pot = a.bag.find((e) => ctx.data.items[e.item].potion === 'heal');
     if (pot && ctx.command({ type: 'EAT', actor: a.id, key: keyOf(pot) }).ok) return;
+    // 물러서기(v3.4): 먹을 것도 없이 체력이 바닥이면 싸움을 접고 달아난다(어디로 갈지는 settler가 정한다)
+    if (f.flee > 0 && cb.hp < cb.maxHp * f.flee) {
+      if (cb.block) ctx.command({ type: 'BLOCK', actor: a.id, on: false });
+      a.ai.mem.fleeFrom = { x: a.x, z: a.z, t };
+      stopFight(a);
+      return;
+    }
   }
   // 3) 다가가서 때린다
   const m = chooseTarget(ctx, a, f);

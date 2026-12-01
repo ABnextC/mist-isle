@@ -5,6 +5,7 @@ import { loadData } from './load-data.js';
 import { startFight } from '../core/ai/fighter.js';
 import { equipLoad } from '../core/systems/combat.js';
 import { createGame, loadGame } from '../core/game.js';
+import { makePlan } from '../core/ai/settler.js';
 import {
   craftScores, convertStats, starOf, masterworkChance, avg, proficiency, refineStep, xpToNext, levelFromXp,
 } from '../core/formulas.js';
@@ -1353,7 +1354,7 @@ test('v0.5 세이브(1장 끝)를 불러오면 2장이 이어지고, 옛 등불�
   const g = loadGame({ data, save: old });
   const st = g.state;
   eq(st.meta.dataVersion, cfg.dataVersion);
-  eq(st.meta.engine, '3.3.2');
+  eq(st.meta.engine, '3.4.0');
   const count = (groups, t) => Object.values(groups).filter((x) => x.type === t && !x.site && x.x < 600).length; // 등대섬만(v0.6 본섬 무리 빼고)
   for (const t of ['crab', 'deer', 'boar', 'wolf', 'mist_wolf']) eq(count(st.mobGroups, t), count(before.mobGroups, t), `${t} 무리 수`);
   eq(count(st.mobGroups, 'mist_wraith'), data.creatures.mist_wraith.groups, '밤 망령 무리');
@@ -1545,7 +1546,7 @@ test('v0.5.2 세이브(데이터 9)를 불러오면 본섬이 생기고 AI 개�
   for (const ag of s.econ.agents) ag.home = ag.home === 's_valley' ? 's_forest' : 's_lighthouse';
   const g = loadGame({ data, save: JSON.stringify(obj) });
   const st = g.state;
-  eq(st.meta.engine, '3.3.2');
+  eq(st.meta.engine, '3.4.0');
   eq(st.meta.dataVersion, data.config.dataVersion, '데이터 버전');
   ok(st.settlements.s_port && st.settlements.s_valley, '본섬 두 마을');
   ok(Object.values(st.nodes).filter((n) => onMain(n.x)).length > 150, '본섬 노드');
@@ -3020,7 +3021,7 @@ test('이주 34→35→36: 탈것·길잡이 돌·귀걸이 자리를 만들고,
   obj.state.meta.dataVersion = 34;
   const g2 = loadGame({ data, save: JSON.stringify(obj) });
   const a = g2.state.actors.p1;
-  eq(g2.state.meta.engine, '3.3.2');
+  eq(g2.state.meta.engine, '3.4.0');
   ok(a.mounts && a.mounts.own.length === 0 && a.riding === null);
   ok(a.equip && 'ear' in a.equip, '이주 35→36: 귀걸이 자리');
   ok(a.ways.w_lighthouse != null && a.ways.w_forest != null && a.ways.w_gull != null, '등대섬 마을 돌');
@@ -3367,6 +3368,108 @@ test('퀘스트 그만두기: 부가 의뢰는 그만두고 다시 받는다, �
   crossTo(C, a, data.lists.regions.find((r) => r.island !== data.lists.regions[0].island).id);
   ok(!a.quests.active[side.id], '내려놓음');
   eq(evs[0]?.why, 'cross');
+});
+
+console.log('봇 손보기 (v3.4)');
+function botGame() {
+  const g = createGame({ data, seed: 6, actors: [{ id: 'b1', name: '봇', kind: 'bot', ai: 'settler' }] });
+  const C = g._ctx;
+  const a = g.state.actors.b1;
+  const s = g.state.settlements.s_lighthouse;
+  Object.assign(a, { x: s.x, z: s.z, bag: [], silver: 3000 });
+  for (const st of s.stations) st.tier = Math.max(st.tier, 2);
+  const give = (item, qty) => {
+    const lot = Object.values(g.state.lots).find((l) => l.item === item || data.items[item].family === data.items[l.item]?.family)?.id ?? null;
+    a.bag.push({ item, lot: data.items[item].family ? lot : null, bonus: null, qty });
+  };
+  const tool = (item, over = {}) => {
+    const e = { uid: `t_${item}_${a.bag.length}`, item, stats: { gatherSpeed: 1.1, yield: 0, durability: 200 }, scores: {}, star: 2, masterwork: false, crafter: 'b1', dur: 200, maxDur: 200, broken: false, ...over };
+    a.bag.push(e);
+    return e;
+  };
+  return { g, C, a, s, give, tool, prof: data.agents.settler };
+}
+
+test('봇 도구: 철을 다룰 수 있으면 철 도구로, 모자란 철 주괴는 정제부터. 같은 티어라도 숙련이 올라 10% 넘게 나으면 새로 만든다', () => {
+  const { C, a, give, tool, prof } = botGame();
+  for (const sk of ['logging', 'mining', 'harvesting']) tool(`tool_${{ logging: 'axe', mining: 'pick', harvesting: 'sickle' }[sk]}_copper`);
+  a.skills.smithing.level = 20;
+  a.skills.smelting.level = 20;
+  give('log_birch', 20);
+  give('ore_iron', 12);
+  const plan = makePlan(C, a, prof);
+  const up = plan.filter((p) => p.upgrade);
+  ok(up.some((p) => p.recipe === 'rc_axe_iron' || p.recipe === 'rc_pick_iron' || p.recipe === 'rc_sickle_iron'), JSON.stringify(up.map((p) => p.recipe)));
+  ok(plan.some((p) => p.recipe === 'rc_ingot_iron'), '철 주괴 정제부터');
+  // 같은 티어: 낡은 구리 도끼(속도 0.6)는 새 구리 도끼가 10% 넘게 나으면 바꾼다
+  const b = botGame();
+  b.tool('tool_axe_copper', { stats: { gatherSpeed: 0.6, yield: 0, durability: 200 } });
+  b.a.skills.smithing.level = 30;
+  b.give('ingot_copper', 6);
+  b.give('lumber_birch', 6);
+  const p2 = makePlan(b.C, b.a, { ...b.prof, skills: ['logging'] });
+  ok(p2.some((p) => p.upgrade && p.recipe === 'rc_axe_copper'), JSON.stringify(p2.map((p) => p.recipe)));
+  // 이미 좋은 도구면 만들지 않는다
+  const c = botGame();
+  c.tool('tool_axe_copper', { stats: { gatherSpeed: 9, yield: 0, durability: 200 } });
+  c.a.skills.smithing.level = 30;
+  c.give('ingot_copper', 6);
+  c.give('lumber_birch', 6);
+  ok(!makePlan(c.C, c.a, { ...c.prof, skills: ['logging'] }).some((p) => p.upgrade && p.upgrade.key === 'gatherSpeed'), '더 나은 도구가 없으면 그대로');
+});
+
+test('봇 무기: 쓰던 갈래(활)에서 나은 것을 만들고, 등급과 상관없이 닳은 무기·도구를 고친다', () => {
+  const { C, a, give, tool, prof } = botGame();
+  const bow = { uid: 'w_bow', item: 'wpn_bow_birch', stats: { attack: 5, durability: 120 }, scores: {}, star: 1, masterwork: false, crafter: 'b1', dur: 120, maxDur: 120, broken: false };
+  a.bag.push(bow);
+  a.equip.weapon = 'w_bow';
+  a.skills.carpentry.level = 25;
+  give('lumber_birch', 6);
+  give('cloth_reed', 6);
+  const plan = makePlan(C, a, prof);
+  ok(plan.some((p) => p.upgrade && p.recipe === 'rc_bow_birch'), JSON.stringify(plan.filter((p) => p.upgrade)));
+  ok(!plan.some((p) => p.upgrade && /sword|spear|axe/.test(p.recipe)), '다른 갈래는 안 만든다');
+  // 일반(★1) 무기와 도구도 닳으면 고친다
+  bow.dur = 10;
+  const t = tool('tool_axe_copper', { star: 1, dur: 5 });
+  const p2 = makePlan(C, a, prof);
+  ok(p2.some((p) => p.repair === 'w_bow'), '무기 수리');
+  ok(p2.some((p) => p.repair === t.uid), '도구 수리');
+  // 부서진 무기도
+  bow.broken = true;
+  bow.dur = 0;
+  ok(makePlan(C, a, prof).some((p) => p.repair === 'w_bow'), '부서진 무기 수리');
+});
+
+test('봇 위험 피하기: 쓰러진 곳 둘레의 노드는 고르지 않고, 훨씬 센 것이 덤비면 달아난다. 다른 섬 마을·노드로 가지 않는다', () => {
+  const g = createGame({ data, seed: 6, actors: [{ id: 'b1', name: '봇', kind: 'bot', ai: 'settler' }] });
+  const a = g.state.actors.b1;
+  g.advance(5);
+  const node = Object.values(g.state.nodes).find((n) => n.x < 400 && g.data.nodes[n.type].skill === 'logging' && g.data.nodes[n.type].level <= 1);
+  // 그 노드 곁에서 쓰러진다
+  Object.assign(a, { x: node.x, z: node.z });
+  a.cb.downUntil = g.state.t + 5;
+  g.advance(1);
+  const d = a.ai.mem.danger?.[0];
+  ok(d && Math.hypot(d.x - node.x, d.z - node.z) < 1, JSON.stringify(a.ai.mem.danger));
+  // 일어나서 채집하러 가도 그 노드는 아니다
+  g.advance(60);
+  const tgt = a.ai.mem.target && g.state.nodes[a.ai.mem.target];
+  ok(!tgt || Math.hypot(tgt.x - d.x, tgt.z - d.z) >= d.r, '위험한 곳 노드는 안 고름');
+  // 훨씬 센 것(레벨 +6 넘게)이 덤비면 달아난다
+  const cap = Object.values(g.state.mobs).find((m) => m.type === 'raider_captain');
+  if (cap) {
+    Object.assign(a, { x: cap.x + 6, z: cap.z, dest: null, move: null, action: null });
+    a.ai.mem.fight = null;
+    a.ai.mem.fleeUntil = 0;
+    a.ai.mem.next = 0;
+    cap.target = 'b1';
+    cap.mode = 'chase';
+    g.advance(1);
+    ok(!a.ai.mem.fight && a.ai.mem.fleeUntil > g.state.t, '달아남');
+  }
+  // 같은 섬
+  ok(Object.values(g.state.nodes).filter((n) => n.x > 900).every((n) => a.ai.mem.target !== n.id));
 });
 
 console.log('멀티 시험 (v3.0)');

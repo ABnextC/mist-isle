@@ -1,0 +1,207 @@
+{
+ "note": "v3.4 봇 손보기: 같은 시드(2026) 5일, 페르소나 7명 합계",
+ "before_v3_3_2": {
+  "downs": 2334,
+  "kills": 294,
+  "repairs": 0,
+  "gathersPerHourSum": 857
+ },
+ "after_v3_4": {
+  "downs": 2,
+  "kills": 1124,
+  "repairs": 46,
+  "gathersPerHourSum": 2557
+ },
+ "personas": [
+  {
+   "name": "솔",
+   "role": "느긋한 채집러",
+   "downs": 0,
+   "gathersPerHour": 469,
+   "repairs": {
+    "tool": 7,
+    "weapon": 1
+   },
+   "broken": {
+    "tool": 1
+   },
+   "weapon": "wpn_spear_copper[고급]",
+   "toolsMade": [
+    "d0.1 tool_axe_stone",
+    "d0.1 tool_pick_stone",
+    "d0.1 tool_sickle_stone",
+    "d0.7 tool_axe_copper",
+    "d0.7 tool_pick_copper",
+    "d0.9 tool_sickle_stone",
+    "d0.9 tool_sickle_copper",
+    "d2.8 tool_sickle_copper",
+    "d2.9 tool_pick_copper"
+   ]
+  },
+  {
+   "name": "모루",
+   "role": "수치 최적화 장인",
+   "downs": 0,
+   "gathersPerHour": 382,
+   "repairs": {
+    "tool": 9,
+    "weapon": 1
+   },
+   "broken": {
+    "tool": 1
+   },
+   "weapon": "wpn_sword_iron[고급]",
+   "toolsMade": [
+    "d0 tool_axe_stone",
+    "d0 tool_pick_stone",
+    "d0 tool_sickle_stone",
+    "d0.7 tool_axe_copper",
+    "d0.7 tool_pick_copper",
+    "d0.8 tool_sickle_stone",
+    "d0.8 tool_sickle_copper",
+    "d3.4 tool_pick_copper",
+    "d3.4 tool_sickle_copper",
+    "d4.8 tool_pick_iron",
+    "d4.8 tool_sickle_iron",
+    "d4.8 tool_axe_iron"
+   ]
+  },
+  {
+   "name": "하랑",
+   "role": "시세 차익 상인",
+   "downs": 0,
+   "gathersPerHour": 523,
+   "repairs": {
+    "tool": 9
+   },
+   "broken": {
+    "tool": 1
+   },
+   "weapon": "wpn_spear_copper[고급]",
+   "toolsMade": [
+    "d0.1 tool_axe_stone",
+    "d0.1 tool_pick_stone",
+    "d0.1 tool_sickle_stone",
+    "d0.6 tool_axe_copper",
+    "d0.6 tool_pick_copper",
+    "d0.7 tool_sickle_stone",
+    "d0.7 tool_sickle_copper",
+    "d1 tool_pick_copper",
+    "d2.4 tool_sickle_copper"
+   ]
+  },
+  {
+   "name": "새벽",
+   "role": "탐험·수집가",
+   "downs": 1,
+   "gathersPerHour": 313,
+   "repairs": {
+    "weapon": 4,
+    "tool": 3
+   },
+   "broken": {
+    "tool": 2
+   },
+   "weapon": "wpn_spear_copper[희귀]",
+   "toolsMade": [
+    "d0 tool_axe_stone",
+    "d0 tool_pick_stone",
+    "d0 tool_sickle_stone",
+    "d0.8 tool_axe_copper",
+    "d1 tool_sickle_stone",
+    "d1.1 tool_pick_stone",
+    "d1.1 tool_pick_copper",
+    "d1.2 tool_sickle_copper",
+    "d1.8 tool_axe_copper",
+    "d2.3 tool_sickle_copper",
+    "d2.4 tool_pick_copper"
+   ]
+  },
+  {
+   "name": "무진",
+   "role": "PvP·영지전 전투광",
+   "downs": 0,
+   "gathersPerHour": 226,
+   "repairs": {
+    "weapon": 5,
+    "tool": 3,
+    "armor": 1
+   },
+   "broken": {
+    "tool": 1,
+    "weapon": 2
+   },
+   "weapon": "wpn_battleaxe_copper[고급]",
+   "toolsMade": [
+    "d0 tool_pick_stone",
+    "d0 tool_axe_stone",
+    "d0.1 tool_sickle_stone",
+    "d0.6 tool_pick_copper",
+    "d1 tool_axe_copper",
+    "d1 tool_sickle_stone",
+    "d1.1 tool_sickle_copper",
+    "d4.2 tool_pick_copper"
+   ]
+  },
+  {
+   "name": "렌",
+   "role": "뉴월드 경력자",
+   "downs": 1,
+   "gathersPerHour": 286,
+   "repairs": {
+    "tool": 1
+   },
+   "broken": {
+    "tool": 4,
+    "weapon": 3
+   },
+   "weapon": "wpn_sword_copper[고급]",
+   "toolsMade": [
+    "d0.1 tool_axe_stone",
+    "d0.1 tool_pick_stone",
+    "d0.1 tool_sickle_stone",
+    "d0.7 tool_axe_copper",
+    "d0.9 tool_sickle_stone",
+    "d1 tool_pick_copper",
+    "d1.1 tool_sickle_copper",
+    "d3.2 tool_axe_stone",
+    "d3.2 tool_axe_copper",
+    "d3.8 tool_sickle_stone",
+    "d3.9 tool_sickle_copper",
+    "d4.1 tool_pick_stone",
+    "d4.1 tool_pick_copper"
+   ]
+  },
+  {
+   "name": "콩이",
+   "role": "입문자(모바일 겸용)",
+   "downs": 0,
+   "gathersPerHour": 358,
+   "repairs": {
+    "tool": 2
+   },
+   "broken": {
+    "tool": 6,
+    "weapon": 1
+   },
+   "weapon": "wpn_sword_copper[희귀]",
+   "toolsMade": [
+    "d0 tool_axe_stone",
+    "d0.1 tool_pick_stone",
+    "d0.1 tool_sickle_stone",
+    "d1 tool_axe_stone",
+    "d1 tool_sickle_stone",
+    "d1.1 tool_pick_stone",
+    "d1.5 tool_axe_copper",
+    "d1.8 tool_pick_copper",
+    "d1.8 tool_sickle_copper",
+    "d4.1 tool_sickle_stone",
+    "d4.1 tool_sickle_copper",
+    "d4.2 tool_axe_stone",
+    "d4.2 tool_axe_copper",
+    "d4.2 tool_pick_stone",
+    "d4.2 tool_pick_copper"
+   ]
+  }
+ ]
+}

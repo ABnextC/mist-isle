@@ -11,19 +11,18 @@
 
 import { regionAt } from '../terrain.js';
 import { keyOf, avgProps, countItem, qtyOf } from '../inventory.js';
-import { dist, settlementAt, nearestSettlement, nearestStation, bestTool, toolTier, storeOf, hasStation, stationIn, workSpots } from '../world.js';
+import { dist, settlementAt, nearestStation, bestTool, toolTier, storeOf, hasStation, stationIn, workSpots } from '../world.js';
 import { entryStar, tradable, baseValue, bestBid, bestAsk, npcPrice, repairCost, refPrice, bookOf, ordersOf } from '../market.js';
 import { countDeliverable } from '../orders.js';
 import { openProjects, needLeft, silverLeft, shipFee } from '../settlements.js';
 import { startFight } from './fighter.js';
 import { corpseOpen, isAlive } from '../systems/mobs.js';
+import { levelOf } from '../systems/level.js';
 
 const REFINES = ['rc_ingot_copper', 'rc_lumber_birch', 'rc_lumber_drift', 'rc_cloth_reed', 'rc_leather', 'rc_ingot_iron', 'rc_lumber_oak'];
-const WEAPON_RC = { sword: ['rc_sword_copper', 'rc_sword_iron'], axe: ['rc_battleaxe_copper', 'rc_battleaxe_iron'], spear: ['rc_spear_copper', 'rc_spear_iron'] };
 const ARMOR_RC = { head: 'rc_leather_hood', legs: 'rc_leather_pants', chest: 'rc_leather_vest' };
-const IRON_TOOL = { logging: 'rc_axe_iron', mining: 'rc_pick_iron', harvesting: 'rc_sickle_iron' };
 
-const fightOpts = (prof) => ({ read: prof.read ?? 0.45, block: prof.block ?? 0.3, heal: 0.45 });
+const fightOpts = (prof) => ({ read: prof.read ?? 0.45, block: prof.block ?? 0.3, heal: 0.45, flee: prof.flee ?? 0.22 });
 const prof0 = (ctx, actor) => ctx.data.agents[actor.ai.profile] || ctx.data.agents.settler;
 
 // v0.4: 창고가 마을마다 따로다.
@@ -48,14 +47,42 @@ export function thinkSettler(ctx, actor) {
   }
   // v0.3: 쓰러지면 마을에서 일어나니 돌아온 셈 친다
   if (actor.cb?.downUntil > 0) {
+    // v3.4: 쓰러진 곳은 한동안 피한다(같은 곳에서 거듭 쓰러지면 더 넓게·오래)
+    if (mem.lastDown !== actor.cb.downUntil) {
+      mem.lastDown = actor.cb.downUntil;
+      noteLoss(ctx, actor);
+      markDanger(ctx, mem, actor.x, actor.z, 1);
+    }
     mem.mode = 'return';
     mem.target = null;
     mem.hunt = null;
+    mem.fleeUntil = 0;
     return;
   }
-  // 덤비는 짐승이 있으면 맞서 싸운다(싸우는 동안은 ai/fighter.js가 몸을 쓴다)
+  // 물러서는 중(v3.4): 싸움을 접었으면 마을로 달아난다. 덤비는 것은 상대하지 않는다
+  if (mem.fleeFrom) {
+    noteLoss(ctx, actor);
+    markDanger(ctx, mem, mem.fleeFrom.x, mem.fleeFrom.z, 0.7);
+    mem.fleeFrom = null;
+    mem.fleeUntil = t + 25;
+    mem.mode = 'return';
+    mem.hunt = null;
+    mem.target = null;
+    goHome(ctx, actor);
+    return;
+  }
+  if (mem.fleeUntil > t) {
+    if (!actor.dest && !actor.move) goHome(ctx, actor);
+    return;
+  }
+  // 덤비는 짐승이 있으면 맞서 싸운다(싸우는 동안은 ai/fighter.js가 몸을 쓴다).
+  // v3.4: 나보다 훨씬 센 것(레벨 +3 넘게)이 덤비면 싸우지 않고 물러선다
   for (const m of Object.values(ctx.state.mobs)) {
     if (m.target === actor.id && isAlive(m) && m.mode !== 'return') {
+      if (tooStrong(ctx, actor, m.type)) {
+        mem.fleeFrom = { x: actor.x, z: actor.z, t };
+        return;
+      }
       startFight(actor, m.id, fightOpts(prof));
       return;
     }
@@ -71,6 +98,56 @@ export function thinkSettler(ctx, actor) {
   if (mem.mode === 'craft') return craftStep(ctx, actor, prof, mem);
   if (mem.mode === 'hunt') return huntStep(ctx, actor, prof, mem);
 }
+
+// ── 위험 피하기(v3.4) ─────────────────────────────
+// 쓰러졌거나 달아난 곳(mem.danger, 상태 안)과, 나보다 레벨이 3 넘게 높은 덤비는 무리 둘레는 채집·사냥 자리로 고르지 않는다.
+const DANGER_SEC = 1800;
+function markDanger(ctx, mem, x, z, w) {
+  const t = ctx.state.t;
+  mem.danger = (mem.danger || []).filter((d) => d.until > t);
+  const d = mem.danger.find((o) => Math.hypot(o.x - x, o.z - z) < o.r);
+  if (d) {
+    d.r = Math.min(80, d.r + 12 * w);
+    d.until = Math.max(d.until, t + DANGER_SEC * (1 + w));
+  } else mem.danger.push({ x: Math.round(x), z: Math.round(z), r: Math.round(30 + 10 * w), until: t + DANGER_SEC * w });
+}
+const mem0 = (actor) => actor.ai.mem;
+// 너무 센가: 레벨이 6 넘게 높거나, 그 짐승에게 두 번 넘게 졌고 이긴 수가 진 수의 세 배가 안 되면
+function tooStrong(ctx, actor, type) {
+  if ((ctx.data.creatures[type]?.level ?? 1) > levelOf(actor).lvl + 6) return true;
+  const lost = actor.ai.mem.lost?.[type] || 0;
+  return lost >= 2 && (actor.stats.kills?.[type] || 0) < lost * 3;
+}
+// 진 상대를 적어 둔다(나를 노리던 것들)
+function noteLoss(ctx, actor) {
+  const mem = actor.ai.mem;
+  mem.lost = mem.lost || {};
+  const seen = new Set();
+  for (const m of Object.values(ctx.state.mobs)) {
+    if (m.target !== actor.id || seen.has(m.type) || Math.hypot(m.x - actor.x, m.z - actor.z) > 20) continue;
+    seen.add(m.type);
+    mem.lost[m.type] = (mem.lost[m.type] || 0) + 1;
+  }
+}
+const DZ = new WeakMap();
+function dangerZones(ctx, actor) {
+  const t = ctx.state.t;
+  const c = DZ.get(actor);
+  if (c && c.t > t - 5 && c.state === ctx.state) return c.list;
+  const list = [];
+  for (const g of Object.values(ctx.state.mobGroups)) {
+    const type = ctx.data.creatures[g.type];
+    if (!type || type.temper !== 'aggressive' || !tooStrong(ctx, actor, g.type)) continue;
+    if (!g.mobs.some((id) => isAlive(ctx.state.mobs[id]))) continue;
+    list.push({ x: g.x, z: g.z, r: (g.r || 10) + (type.aggro || 8) + 8 });
+  }
+  for (const d of actor.ai.mem.danger || []) if (d.until > t) list.push(d);
+  DZ.set(actor, { t, list, state: ctx.state });
+  return list;
+}
+const inDanger = (zones, p) => zones.some((d) => Math.hypot(p.x - d.x, p.z - d.z) < d.r);
+// 같은 섬인가(v3.4): 다른 섬의 노드·짐승은 걸어서 못 간다(안개 벽 너머를 쫓느라 하루를 다 쓰던 것)
+const sameIsland = (ctx, actor, p) => regionAt(ctx.data.lists.regions, p.x).island === regionAt(ctx.data.lists.regions, actor.x).island;
 
 // ── 사냥(v0.3) ─────────────────────────────────────
 function gearTier(ctx, e, kind) {
@@ -113,6 +190,104 @@ function armorCount(ctx, actor) {
   return ['head', 'chest', 'legs'].filter((s) => actor.equip?.[s] && actor.bag.some((e) => e.uid === actor.equip[s] && !e.broken)).length;
 }
 
+// ── 장비 바꾸기·고치기(v3.4) ──────────────────────
+// 도구·무기는 "지금 것보다 GEAR_GAIN배 넘게 나은 것"을 만들 수 있으면 만든다(티어가 같아도, 숙련이 올라 더 잘 나오면).
+// 모자란 재료가 정제로 나오면 정제부터 한다. 고치기는 등급과 상관없이 값이 맞으면 고친다(v3.3.1 뒤 일반·고급이 흔해서).
+const GEAR_GAIN = 1.1;
+const knows = (actor, r) => !r.blueprint || !!actor.known?.[r.id];
+const toolVal = (e) => (e && !e.broken ? e.stats?.gatherSpeed ?? 0 : 0);
+const weaponVal = (e) => (e && !e.broken ? e.stats?.attack ?? 0 : 0);
+
+// 작업대 앞에 선 셈 치고 만들어질 물건을 미리 본다(상태는 바꾸지 않는다)
+function estimate(ctx, actor, here, r) {
+  let st = null;
+  if (r.station !== 'hand') {
+    st = here ? stationIn(here, r.station) : nearestStation(ctx, actor, r.station);
+    if (!st || st.tier < (r.stationTier || 1)) return { ok: false, error: 'no_station' };
+  }
+  const { x, z, queue } = actor;
+  if (st) Object.assign(actor, { x: st.x, z: st.z });
+  actor.queue = [];
+  try {
+    return ctx.preview({ type: 'CRAFT', actor: actor.id, recipe: r.id, auto: 'best' });
+  } finally {
+    Object.assign(actor, { x, z, queue });
+  }
+}
+
+// 이 슬롯 재료가 모자라면 정제로 채울 수 있나: [{recipe, n}] 또는 null
+function refinesFor(ctx, actor, here, r, lists) {
+  const pre = [];
+  for (const slot of r.slots) {
+    if (!slot.item) continue;
+    const short = slot.qty - countItem(lists, slot.item);
+    if (short <= 0) continue;
+    const rf = ctx.data.lists.recipes.find((x) => x.type === 'refine' && x.output.item === slot.item && knows(actor, x) && actor.skills[x.skill].level >= x.level);
+    if (!rf) return null;
+    const pv = estimate(ctx, actor, here, rf);
+    if (!pv.ok) return null;
+    pre.push({ recipe: rf.id, n: Math.ceil(short / rf.output.qty), catalyst: true, focus: true });
+  }
+  return pre;
+}
+
+// 더 나은 도구·무기 만들 계획: match(def)로 고른 제작법 가운데 지금 것(cur)보다 나은 것
+function upgradeSteps(ctx, actor, here, match, cur, key, tune, tag) {
+  const { data } = ctx;
+  const lists = localLists(ctx, actor);
+  const curVal = key === 'gatherSpeed' ? toolVal(cur) : weaponVal(cur);
+  const curTier = cur && !cur.broken ? (data.items[cur.item].tool?.tier ?? data.items[cur.item].weapon?.tier ?? 0) : -1;
+  let ready = null;
+  let later = null;
+  for (const r of data.lists.recipes) {
+    const def = data.items[r.output.item];
+    if (r.type !== 'craft' || !match(def) || !knows(actor, r) || actor.skills[r.skill].level < r.level) continue;
+    const pv = estimate(ctx, actor, here, r);
+    const tier = def.tool?.tier ?? def.weapon?.tier ?? 0;
+    if (pv.ok) {
+      const v = pv.stats[key] ?? 0;
+      if (v > curVal * GEAR_GAIN && (!ready || v > ready.v)) ready = { r, v };
+    } else if (pv.error === 'missing_materials' && tier > curTier && (!later || tier > later.tier)) {
+      const pre = refinesFor(ctx, actor, here, r, lists);
+      if (pre?.length) later = { r, tier, pre };
+    }
+  }
+  if (ready) return [{ recipe: ready.r.id, n: 1, tune, upgrade: { tag, key, gain: GEAR_GAIN } }];
+  if (later) return [...later.pre, { recipe: later.r.id, n: 1, tune, upgrade: { tag, key, gain: GEAR_GAIN } }];
+  return [];
+}
+
+// 고칠 만한가: 많이 닳았거나 부서졌고, 최대 내구가 처음의 80% 넘게 남았고, 은화가 넉넉하다
+function repairWorth(ctx, actor, prof, e) {
+  if (!e?.uid) return false;
+  const worn = prof.market === 'quality' ? 0.5 : 0.35;
+  if (!(e.broken || e.dur <= e.maxDur * worn)) return false;
+  if (e.maxDur < (e.stats?.durability ?? e.maxDur) * ctx.cfg.repair.minMaxShare) return false;
+  return actor.silver >= repairCost(ctx, e, actor) + 40;
+}
+
+// 지금 쓰는 무기 갈래(손에 든 것, 없으면 성향의 갈래)
+function weaponKind(ctx, actor, prof) {
+  const w = actor.equip?.weapon && [...actor.bag, ...flat(localLists(ctx, actor))].find((e) => e.uid === actor.equip.weapon);
+  const ty = w && ctx.data.items[w.item].weapon?.type;
+  return ty && ty !== 'club' ? ty : prof.weapon || 'sword';
+}
+
+// 가방·이 마을 창고의 설계도는 읽어 둔다
+function learnBlueprints(ctx, actor) {
+  const here = settlementAt(ctx, actor);
+  if (here) {
+    for (const e of [...storeOf(actor, here.id)]) {
+      const def = ctx.data.items[e.item];
+      if (def.blueprint && !actor.known?.[def.recipe]) ctx.command({ type: 'TAKE', actor: actor.id, key: keyOf(e), qty: 1 });
+    }
+  }
+  for (const e of [...actor.bag]) {
+    const def = ctx.data.items[e.item];
+    if (def.blueprint && !actor.known?.[def.recipe]) ctx.command({ type: 'LEARN_BP', actor: actor.id, key: keyOf(e) });
+  }
+}
+
 // 사냥감 고르기: 손질할 수 있는(수렵 레벨) 짐승만. 늑대·멧돼지는 쇠붙이 무기와 갑옷을 갖췄을 때만(무진은 무기만 있으면 간다).
 function huntable(ctx, actor, prof, type) {
   if (!type.hunt || type.night || type.body) return false; // 사람 모양 적·밤 짐승은 사냥감이 아니다(v0.5)
@@ -126,9 +301,11 @@ function huntable(ctx, actor, prof, type) {
 function chooseHuntGroup(ctx, actor, prof) {
   const { state, data } = ctx;
   let best = null;
+  const zones = dangerZones(ctx, actor);
   for (const g of Object.values(state.mobGroups)) {
     const type = data.creatures[g.type];
     if (!huntable(ctx, actor, prof, type)) continue;
+    if (tooStrong(ctx, actor, g.type) || inDanger(zones, g) || !sameIsland(ctx, actor, g) || mem0(actor).avoid?.['g:' + g.id] > state.t) continue;
     const alive = g.mobs.filter((id) => isAlive(state.mobs[id]) && state.mobs[id].mode !== 'return').length;
     if (!alive) continue;
     const lot = state.lots[Object.values(g.lots)[0]];
@@ -222,9 +399,18 @@ function huntStep(ctx, actor, prof, mem) {
   const alive = aliveOf(g).sort((p, q) => dist(actor, p) - dist(actor, q));
   const m = alive[0];
   if (dist(actor, m) > 8) {
+    // v3.4: 90초를 쫓아도 못 붙으면 그 무리는 10분 동안 놓아준다
+    if (h.chase?.g !== g.id) h.chase = { g: g.id, since: state.t };
+    if (state.t - h.chase.since > 90) {
+      mem.avoid['g:' + g.id] = state.t + 600;
+      h.group = null;
+      h.chase = null;
+      return;
+    }
     moveNear(ctx, actor, m, 5);
     return;
   }
+  h.chase = null;
   startFight(actor, m.id, fightOpts(prof));
 }
 
@@ -302,10 +488,13 @@ function cargoUse(ctx, actor, s) {
 // 하루 넘게 안 간 마을 창고에 물건이 있으면 그 마을로 간다.
 function homeTarget(ctx, actor) {
   const mem = actor.ai.mem;
+  // v3.4: 걸어서 갈 수 있는 같은 섬의 마을만(다른 섬 마을로 가려다 섬 끝에 갇히던 것)
+  if (mem.goTo && ctx.state.settlements[mem.goTo] && !sameIsland(ctx, actor, ctx.state.settlements[mem.goTo])) mem.goTo = null;
   if (mem.goTo && ctx.state.settlements[mem.goTo]) return ctx.state.settlements[mem.goTo];
   let near = null;
   let bs = Infinity;
   for (const s of Object.values(ctx.state.settlements)) {
+    if (!sameIsland(ctx, actor, s)) continue;
     const score = dist(actor, s) - cargoUse(ctx, actor, s) * 110;
     if (score < bs) {
       bs = score;
@@ -317,7 +506,7 @@ function homeTarget(ctx, actor) {
   const prof = ctx.data.agents[actor.ai.profile] || ctx.data.agents.settler;
   const spare = actor.silver - (prof.reserve ?? 800);
   for (const s of Object.values(ctx.state.settlements)) {
-    if (s.id === near.id) continue;
+    if (s.id === near.id || !sameIsland(ctx, actor, s)) continue;
     const since = ctx.state.t - (mem.lastVisit[s.id] ?? 0);
     const store = actor.storages?.[s.id];
     const waiting = store && store.some((e) => !e.uid);
@@ -374,9 +563,11 @@ function chooseNode(ctx, actor, skill, prof, mem) {
   const level = actor.skills[skill].level;
   const lists = ownedLists(actor);
   const cand = [];
+  const zones = dangerZones(ctx, actor);
   for (const node of Object.values(state.nodes)) {
     if (node.charges <= 0) continue;
     if (mem.avoid[node.id] > state.t) continue;
+    if (inDanger(zones, node) || !sameIsland(ctx, actor, node)) continue;
     const type = data.nodes[node.type];
     if (type.skill !== skill || type.level > level) continue;
     if (!tool && type.tier > 0) continue;
@@ -605,7 +796,7 @@ function shipRound(ctx, actor, prof) {
   const here = settlementAt(ctx, actor);
   if (!here) return;
   const store = storeOf(actor, here.id);
-  const others = Object.values(ctx.state.settlements).filter((s) => s.id !== here.id);
+  const others = Object.values(ctx.state.settlements).filter((s) => s.id !== here.id && s.region === here.region); // v3.4: 배는 같은 지역 마을끼리만 다닌다
   const rate = ctx.cfg.settle.ship.rate;
   const byItem = {};
   for (const e of store) {
@@ -673,47 +864,47 @@ function shipRound(ctx, actor, prof) {
 }
 
 // 이번 라운드에 만들 것 (순수 데이터 목록)
-function makePlan(ctx, actor, prof) {
+// 시험에서 계획만 들여다볼 수 있게 내보낸다
+export function makePlan(ctx, actor, prof) {
   const { data } = ctx;
   const here = settlementAt(ctx, actor);
   const lists = localLists(ctx, actor);
   const count = (id) => countItem(lists, id);
   const plan = [];
+  learnBlueprints(ctx, actor);
   for (const skill of prof.skills) {
     const cur = bestTool(ctx, actor, skill);
     const tier = toolTier(ctx, cur);
     const [stone, copper] = prof.tools[skill];
-    // 수리(v0.2.1): 쓰던 구리 도구가 많이 닳았거나 부서졌으면, 새로 만들기 전에 은화로 고친다.
-    // ★3 이상만 고친다(그보다 못하면 새로 만드는 게 낫다). 기다리기 싫은 무진은 다 고친다.
-    // 최대 내구가 처음의 80% 아래로 줄면 고치지 않고 새로 만든다.
-    const worn = prof.market === 'quality' ? 0.5 : 0.3;
-    const minStar = prof.market === 'dump' ? 0 : 3;
-    const fix = (e) => e.uid && (e.star ?? 0) >= minStar && data.items[e.item].tool?.skill === skill && data.items[e.item].tool.tier >= 1
-      && (e.broken || e.dur <= e.maxDur * worn) && e.maxDur >= (e.stats?.durability ?? e.maxDur) * ctx.cfg.repair.minMaxShare;
-    const want = cur && tier >= 1 ? (fix(cur) ? cur : null)
-      : flat(lists).filter(fix).sort((x, y) => (y.star ?? 0) - (x.star ?? 0) || y.maxDur - x.maxDur)[0];
-    if (want && actor.silver >= repairCost(ctx, want) + 40) plan.push({ repair: want.uid });
-    if (tier < 1) plan.push({ recipe: copper, n: 1, tune: 'gatherSpeed', skipIfTier: [skill, 1] });
+    // 수리: 쓰던 도구(없으면 창고에서 가장 좋은 것)가 많이 닳았거나 부서졌으면 고친다(v3.4: 등급 상관없이)
+    const isTool = (e) => e.uid && data.items[e.item].tool?.skill === skill && data.items[e.item].tool.tier >= 1;
+    const want = cur && tier >= 1 && repairWorth(ctx, actor, prof, cur) ? cur
+      : flat(lists).filter((e) => isTool(e) && e.broken && repairWorth(ctx, actor, prof, e)).sort((x, y) => toolVal({ ...y, broken: false }) - toolVal({ ...x, broken: false }))[0];
+    if (want) plan.push({ repair: want.uid, station: ctx.cfg.repair.stations.tool });
     if (tier < 0) plan.push({ recipe: stone, n: 1, skipIfTool: skill });
-    // v0.3: 철주괴가 있으면 철 도구(티어 2)로 바꾼다
-    if (tier >= 1 && tier < 2 && count('ingot_iron') >= 3 && actor.skills.smithing.level >= data.recipes[IRON_TOOL[skill]].level) {
-      plan.push({ recipe: IRON_TOOL[skill], n: 1, tune: 'gatherSpeed', skipIfTier: [skill, 2] });
-    }
+    if (tier < 1) plan.push({ recipe: copper, n: 1, tune: 'gatherSpeed', skipIfTier: [skill, 1] });
+    // 더 나은 도구(v3.4): 철·낚싯대까지, 같은 티어라도 숙련이 올라 10% 넘게 나으면
+    else if (!want) plan.push(...upgradeSteps(ctx, actor, here, (d) => d.tool?.skill === skill, cur, 'gatherSpeed', 'gatherSpeed', skill));
   }
   if (prof.hunt > 0) {
-    const kind = prof.weapon || 'sword';
+    const kind = weaponKind(ctx, actor, prof);
     const w = bestGear(ctx, actor, 'weapon');
     const wt = Math.max(gearTier(ctx, w, 'weapon'), gearTier(ctx, ownedGear(ctx, actor, 'weapon'), 'weapon'));
-    // 무기: 돌 몽둥이 → 구리 → 철. 낀 무기가 많이 닳았으면 고친다(★3 이상)
+    // 무기: 돌 몽둥이부터. 그다음은 쓰는 갈래(검·도끼·창·망치·활·지팡이)에서 지금 것보다 나은 것(v3.4)
     if (wt < 0) plan.push({ recipe: 'rc_club', n: 1, skipIfWeapon: 0 });
-    if (wt < 1) plan.push({ recipe: WEAPON_RC[kind][0], n: 1, tune: 'attack', skipIfWeapon: 1 });
-    if (wt < 2 && count('ingot_iron') >= 4) plan.push({ recipe: WEAPON_RC[kind][1], n: 1, tune: 'attack', skipIfWeapon: 2 });
+    // 고치기(v3.4: 등급 상관없이): 손에 든 무기와 입은 갑옷
+    const fixing = new Set();
+    const all = flat(lists);
     for (const slot of ['weapon', 'head', 'chest', 'legs']) {
-      const e = slot === 'weapon' ? w : bestGear(ctx, actor, slot);
-      if (e && (e.star ?? 0) >= 3 && e.dur <= e.maxDur * 0.3 && actor.silver >= repairCost(ctx, e) + 40) {
+      // 낀 것(부서졌어도), 없으면 가장 좋은 것
+      const worn = actor.equip?.[slot] && all.find((x) => x.uid === actor.equip[slot]);
+      const e = worn || (slot === 'weapon' ? w : bestGear(ctx, actor, slot));
+      if (e && repairWorth(ctx, actor, prof, e)) {
         plan.push({ repair: e.uid, station: ctx.cfg.repair.stations[slot === 'weapon' ? 'weapon' : 'armor'] });
+        fixing.add(slot);
       }
     }
+    if (!fixing.has('weapon')) plan.push(...upgradeSteps(ctx, actor, here, (d) => d.weapon?.type === kind, w, 'attack', 'attack', 'weapon'));
     // 갑옷: 가죽과 갈대 천이 모이면 두건 → 바지 → 조끼
     for (const slot of ['head', 'legs', 'chest']) {
       if (ownedGear(ctx, actor, slot)) continue;
@@ -973,6 +1164,17 @@ function craftStep(ctx, actor, prof, mem) {
     if (step.skipIfFood && foods(ctx, actor) >= prof.foodTarget) {
       mem.plan.shift();
       continue;
+    }
+    // 더 나은 장비(v3.4): 만들기 바로 앞에서 다시 견준다(그사이 더 좋은 것이 생겼거나 재료가 바뀌었을 수 있다)
+    if (step.upgrade) {
+      const u = step.upgrade;
+      const cur = u.tag === 'weapon' ? bestGear(ctx, actor, 'weapon') : bestTool(ctx, actor, u.tag);
+      const curV = u.key === 'attack' ? weaponVal(cur) : toolVal(cur);
+      const pv = estimate(ctx, actor, here, r);
+      if (!pv.ok || (pv.stats[u.key] ?? 0) <= curV * u.gain) {
+        mem.plan.shift();
+        continue;
+      }
     }
     if (r.station !== 'hand') {
       const st = stationHere(r.station, r.stationTier || 1);

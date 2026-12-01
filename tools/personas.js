@@ -36,6 +36,18 @@ export function runPersona(data, prof, { days, seed }) {
     const def = data.items[ev.item];
     if (def.weapon || def.armor) fight.gearCraft[ev.item] = (fight.gearCraft[ev.item] || 0) + 1;
   });
+  // v3.4 봇 장비: 부서짐, 도구·무기 새로 만듦(언제·무엇), 맨손 채집
+  const gear = { broken: {}, tools: [], weapons: [], bare: 0 };
+  const kindOf = (item) => (data.items[item].weapon ? 'weapon' : data.items[item].armor ? 'armor' : 'tool');
+  game.on('tool.broken', (ev) => { if (ev.actor === 'b1') { const k = kindOf(ev.item); gear.broken[k] = (gear.broken[k] || 0) + 1; } });
+  game.on('craft.done', (ev) => {
+    if (ev.actor !== 'b1') return;
+    const def = data.items[ev.item];
+    const day = Math.round((game.state.t / data.config.time.secondsPerGameDay) * 10) / 10;
+    if (def.tool) gear.tools.push(`d${day} ${ev.item}`);
+    if (def.weapon) gear.weapons.push(`d${day} ${ev.item}`);
+  });
+  game.on('gather.done', (ev) => { if (ev.actor === 'b1' && !bestTool({ state: game.state, data }, a, ev.skill)) gear.bare++; });
   game.on('repair', (ev) => {
     if (ev.actor !== 'b1') return;
     const def = data.items[ev.item];
@@ -151,7 +163,7 @@ export function runPersona(data, prof, { days, seed }) {
     gathers, gathersPerHour: Math.round(gathers / days),
     crafts: a.stats.craft, eat: a.stats.eat, focusUsed: Math.round(a.stats.focusUsed), masterwork: a.stats.masterwork,
     lotsUsed: lots.size, rotatingLots: rotLots.size, rotatingShare: Math.round((rotGathers / Math.max(1, gathers)) * 100),
-    tools, toolStars: toolStars.map((x) => x.star), grades: gradeN, gearGrades: gearN, gearLog,
+    tools, gear, toolStars: toolStars.map((x) => x.star), grades: gradeN, gearGrades: gearN, gearLog,
     fails, rejects, blocked, recalls,
     silver: a.silver, money,
     openOrders: ordersOf({ state: game.state }, 'b1').length,

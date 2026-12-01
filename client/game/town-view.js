@@ -263,6 +263,24 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
   place(fence(8), t.x + 14, t.z + 20, -0.5);
   place(fence(6.4), t.x - 26, t.z + 6, 1.4);
 
+  // 마을마다 가로등 고리(v3.5): 반지름의 0.62쯤에 건물·작업대를 피해 둥글게 세운다. 밤에 불이 켜진다
+  for (const s of region.settlements) {
+    const n = Math.max(3, Math.round(s.radius / 5));
+    const free = (x, z) => hf.height(x, z) > 0.5 && !game.statics.some((o) => Math.hypot(o.x - x, o.z - z) < (o.r || 0.6) + 2.2)
+      && !(s.stations || []).some((st) => Math.hypot(s.x + st.dx - x, s.z + st.dz - z) < 3.6);
+    for (let i = 0; i < n; i++) {
+      for (let tr = 0; tr < 5; tr++) {
+        const a = (i / n) * Math.PI * 2 + s.x * 0.013 + tr * 0.11;
+        const d = s.radius * (0.62 + (tr % 2) * 0.08);
+        const lx = s.x + Math.cos(a) * d;
+        const lz = s.z + Math.sin(a) * d;
+        if (!free(lx, lz)) continue;
+        place(lampPost(), lx, lz, Math.atan2(s.x - lx, s.z - lz));
+        break;
+      }
+    }
+  }
+
   // 숲머리: 길목 횃불 두 개와 숲 쪽 울타리
   const f = region.settlements[1];
   if (f) {

@@ -1,0 +1,194 @@
+// 맵 꾸미기(v3.5): 마을 안 소품, 들판·숲의 돌무더기·선돌·버섯·무너진 담, 물가의 부표·그물·쪽배·갈대.
+// 충돌 없는 장식이고 화면에서만 그린다. 자리는 지역 id로 씨앗을 준 난수로만 정해서 어느 화면에서나 같다.
+// 건물·작업대·NPC 서는 자리·노드·길을 피한다. 화질 단계(tier.flora)에 따라 개수를 줄인다.
+
+import * as THREE from 'three';
+import { siteXZ } from '../../../core/world.js';
+import { hashStr } from '../../../core/terrain.js';
+import { rng } from '../models/build.js';
+import { bakeParts, well, cart, haybale, barrels, bench, signpost, cairn, standingStone, mushrooms, buoy, netPoles, rowboat, reedClump, ruinWall } from '../models/decor.js';
+
+// 한 가지 소품: 변형(seed)마다 모형을 구워 두고, 놓을 자리 목록을 모아 재질별 InstancedMesh로 그린다
+function makeKind(make, variants = 1) {
+  const baked = [];
+  for (let v = 0; v < variants; v++) baked.push(bakeParts(make(v + 1)));
+  return { baked, lists: baked.map(() => []) };
+}
+
+export function createDecor(scene, { hf, ground, region, tier, mats, game }) {
+  const R = rng(hashStr(region.id) + 3500);
+  const k = tier.flora;
+  const terrain = game.terrain;
+  const [bx0, bz0, bx1, bz1] = region.bounds;
+  const edge = region.terrain.edge ?? 12;
+  const shadow = tier.rank >= 2;
+
+  const kinds = {
+    well: makeKind(well, 1),
+    cart: makeKind(cart, 1),
+    hay: makeKind(haybale, 1),
+    barrels: makeKind(barrels, 3),
+    bench: makeKind(bench, 1),
+    sign: makeKind(signpost, 2),
+    cairn: makeKind(cairn, 3),
+    stone: makeKind(standingStone, 4),
+    mush: makeKind(mushrooms, 3),
+    buoy: makeKind(buoy, 2),
+    net: makeKind(netPoles, 2),
+    boat: makeKind(rowboat, 2),
+    reed: makeKind(reedClump, 4),
+    ruin: makeKind((s) => ruinWall(s, 3 + s), 3),
+  };
+  const counts = {};
+  const put = (kind, x, z, ry = 0, s = 1, dy = 0, tilt = null) => {
+    const K = kinds[kind];
+    const v = Math.floor(R() * K.lists.length);
+    K.lists[v].push({ x, y: hf.height(x, z) + dy, z, ry, s, rx: tilt?.[0] || 0, rz: tilt?.[1] || 0 });
+    counts[kind] = (counts[kind] || 0) + 1;
+  };
+
+  // ── 비켜야 할 곳 ──
+  const towns = region.settlements || [];
+  const sites = (region.sites || []).map((s) => ({ s, p: siteXZ(terrain, s) }));
+  const keep = []; // [x, z, r]
+  for (const o of game.statics) {
+    if (o.x < bx0 - 4 || o.x > bx1 + 4) continue;
+    keep.push([o.x, o.z, (o.r || 0.6) + 1.3 + (o.len ? o.len / 2 : 0)]);
+  }
+  for (const t of towns) for (const st of t.stations || []) keep.push([t.x + st.dx, t.z + st.dz, 3.2]);
+  for (const sp of sites) keep.push([sp.p[0], sp.p[1], 2.2]);
+  // NPC가 하루 동안 서는 자리
+  for (const n of Object.values(game.data.npcs || {})) {
+    const spots = [{ at: n.at, site: n.site, dx: n.dx, dz: n.dz }, ...(n.routine || [])];
+    for (const sp of spots) {
+      const b = sp.at ? game.data.settlements[sp.at] : sp.site ? game.data.sites?.[sp.site] : null;
+      if (!b) continue;
+      const [x, z] = b.x != null ? [b.x, b.z] : siteXZ(terrain, b);
+      if (x >= bx0 - 4 && x <= bx1 + 4) keep.push([x + (sp.dx || 0), z + (sp.dz || 0), 2.0]);
+    }
+  }
+  const nodes = Object.values(game.state.nodes).filter((n) => n.x >= bx0 && n.x <= bx1);
+  const blocked = (x, z, r = 0) => {
+    for (const [kx, kz, kr] of keep) if (Math.abs(kx - x) < kr + r && Math.abs(kz - z) < kr + r && Math.hypot(kx - x, kz - z) < kr + r) return true;
+    for (const n of nodes) if (Math.abs(n.x - x) < 3 + r && Math.abs(n.z - z) < 3 + r && Math.hypot(n.x - x, n.z - z) < 3 + r) return true;
+    return false;
+  };
+  const inBounds = (x, z) => x > bx0 + edge + 2 && x < bx1 - edge - 2 && z > bz0 + 2 && z < bz1 - edge - 2;
+  const onLand = (x, z, hMin = 0.6) => hf.height(x, z) > hMin;
+  const placed = []; // 놓은 자리(서로 너무 붙지 않게)
+  const free = (x, z, gap) => !placed.some((p) => Math.hypot(p[0] - x, p[1] - z) < gap);
+  const mark = (x, z) => placed.push([x, z]);
+
+  // 몇 번이고 자리를 뽑아 맞는 곳에 놓는다
+  function scatter(n, tries, pick, ok, gap, fn) {
+    let done = 0;
+    for (let i = 0; i < tries && done < n; i++) {
+      const [x, z] = pick();
+      if (!ok(x, z) || !free(x, z, gap)) continue;
+      fn(x, z);
+      mark(x, z);
+      done++;
+    }
+  }
+
+  // ── 마을 안 ──
+  for (const t of towns) {
+    if (t.x < bx0 || t.x > bx1) continue;
+    const Rt = t.radius;
+    const onRing = (r0, r1) => () => {
+      const a = R() * 6.2832;
+      const d = Rt * (r0 + R() * (r1 - r0));
+      return [t.x + Math.cos(a) * d, t.z + Math.sin(a) * d];
+    };
+    const roadFree = (x, z) => ground.groundAt(x, z).path < 0.12 && hf.slope(x, z) < 0.35 && onLand(x, z, 0.5) && !blocked(x, z);
+    const faceCenter = (x, z) => Math.atan2(t.x - x, t.z - z);
+    if (Rt >= 15) scatter(1, 60, onRing(0.3, 0.6), roadFree, 5, (x, z) => put('well', x, z, R() * 6.28, 1, -0.02));
+    scatter(Rt >= 25 ? 2 : 1, 60, onRing(0.35, 0.9), roadFree, 5, (x, z) => put('cart', x, z, faceCenter(x, z) + (R() - 0.5), 1, -0.02));
+    scatter(Math.round(Rt / 7), 80, onRing(0.4, 0.95), roadFree, 3, (x, z) => put('hay', x, z, R() * 3.14, 0.9 + R() * 0.3, -0.02));
+    scatter(Math.round(Rt / 5), 100, onRing(0.3, 1.0), roadFree, 3.2, (x, z) => put('barrels', x, z, R() * 6.28, 1, -0.02));
+    scatter(Math.round(Rt / 9), 80, onRing(0.35, 0.8), roadFree, 4, (x, z) => put('bench', x, z, faceCenter(x, z), 1, -0.02));
+    scatter(Rt >= 25 ? 2 : 1, 80, onRing(1.0, 1.25), (x, z) => ground.groundAt(x, z).path > 0.12 && ground.groundAt(x, z).path < 0.7 && !blocked(x, z, -1), 12, (x, z) => put('sign', x, z, faceCenter(x, z) + (R() - 0.5) * 0.6, 1, -0.02));
+  }
+
+  // ── 들판·숲·명소 ──
+  const area = (bx1 - bx0 - 2 * edge) * (bz1 - bz0 - edge);
+  const nField = Math.max(4, Math.round(area / 6000 * k));
+  const landPick = () => [bx0 + edge + 6 + R() * (bx1 - bx0 - 2 * edge - 12), bz0 + 20 + R() * (bz1 - bz0 - edge - 24)];
+  const wild = (x, z) => inBounds(x, z) && onLand(x, z, 1.2) && hf.slope(x, z) < 0.42 && ground.groundAt(x, z).path < 0.05 && !blocked(x, z)
+    && !towns.some((t) => Math.hypot(x - t.x, z - t.z) < t.radius + 8);
+  // 돌무더기: 높은 곳에 길잡이처럼 선다
+  scatter(nField, 400, landPick, (x, z) => wild(x, z) && hf.height(x, z) > 2.5, 28, (x, z) => put('cairn', x, z, R() * 6.28, 0.9 + R() * 0.5, -0.05));
+  // 선돌: 홀로 선 것과 둥글게 선 돌 고리
+  scatter(Math.max(2, Math.round(nField * 0.8)), 400, landPick, wild, 22, (x, z) => put('stone', x, z, R() * 6.28, 0.8 + R() * 0.6, -0.08));
+  const rings = Math.max(1, Math.round(nField / 5));
+  scatter(rings, 600, landPick, (x, z) => wild(x, z) && wild(x + 5, z) && wild(x - 5, z) && wild(x, z + 5) && wild(x, z - 5) && hf.slope(x, z) < 0.18, 70, (x, z) => {
+    const n = 6 + Math.floor(R() * 3);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * 6.2832;
+      put('stone', x + Math.cos(a) * 4.2, z + Math.sin(a) * 4.2, a + 1.57, 0.65 + R() * 0.3, -0.08);
+    }
+  });
+  // 무너진 돌담
+  scatter(Math.max(2, Math.round(nField * 0.7)), 400, landPick, wild, 30, (x, z) => put('ruin', x, z, R() * 6.28, 1, -0.06));
+  // 버섯: 나무 그늘 아래, 이끼 낀 곳
+  const nMush = Math.round(area / 1400 * k);
+  scatter(nMush, nMush * 14, landPick, (x, z) => {
+    if (!wild(x, z)) return false;
+    const g = ground.groundAt(x, z);
+    return g.canopy > 0.3 && g.rock < 0.4;
+  }, 5, (x, z) => put('mush', x, z, R() * 6.28, 0.8 + R() * 0.8, -0.01));
+  // 이름 있는 자리(명소)에는 돌무더기를 하나씩 놓는다. 이미 건물이 있는 자리는 건너뛴다
+  for (const { s, p } of sites) {
+    if (!inBounds(p[0], p[1]) || (s.structures || []).length || (s.objects || []).length) continue;
+    const a = R() * 6.28;
+    const x = p[0] + Math.cos(a) * 3.2;
+    const z = p[1] + Math.sin(a) * 3.2;
+    if (onLand(x, z, 0.5) && !blocked(x, z)) put('cairn', x, z, a, 1.1, -0.05);
+  }
+
+  // ── 물가·바다 ──
+  const shoreX = () => bx0 + edge + 8 + R() * (bx1 - bx0 - 2 * edge - 16);
+  const nearTown = (x, z, pad) => towns.some((t) => Math.hypot(x - t.x, z - t.z) < t.radius + pad);
+  // 쪽배: 바닷가에 올려 둔다(물가선과 나란히)
+  scatter(Math.round(5 * k), 700, () => { const x = shoreX(); return [x, terrain.shoreZ(x) + 4 + R() * 2.5]; },
+    (x, z) => onLand(x, z, 0.1) && hf.slope(x, z) < 0.3 && !blocked(x, z) && !nearTown(x, z, -4), 40,
+    (x, z) => put('boat', x, z, (R() - 0.5) * 0.5 + (R() < 0.5 ? 0 : Math.PI), 1, -0.05));
+  // 그물 말뚝: 마을 가까운 바닷가
+  scatter(Math.round(3 * k), 200, () => { const x = shoreX(); return [x, terrain.shoreZ(x) + 4.5 + R() * 2]; },
+    (x, z) => onLand(x, z, 0.1) && hf.slope(x, z) < 0.3 && !blocked(x, z) && nearTown(x, z, 110), 30,
+    (x, z) => put('net', x, z, (R() - 0.5) * 0.3, 1, -0.05));
+  // 부표: 얕은 바다에 떠 있다
+  scatter(Math.round(12 * k), 400, () => { const x = shoreX(); return [x, terrain.shoreZ(x) - 3 - R() * 12]; },
+    (x, z) => { const h = hf.height(x, z); return h < -0.3 && h > -1.6; }, 12, (x, z) => put('buoy', x, z, R() * 6.28, 1, 0.02 - hf.height(x, z)));
+  // 갈대 무리: 얕은 물가와 질척한 땅
+  scatter(Math.round(area / 1500 * k), 3000, landPick,
+    (x, z) => { const h = hf.height(x, z); return inBounds(x, z) && h > -0.7 && h < 0.45 && !blocked(x, z) && !nearTown(x, z, 4); }, 3.5,
+    (x, z) => put('reed', x, z, R() * 6.28, 0.8 + R() * 0.7, -0.05));
+
+  // ── 그리기 ──
+  const meshes = [];
+  const d = new THREE.Object3D();
+  for (const K of Object.values(kinds)) {
+    K.baked.forEach((geos, v) => {
+      const list = K.lists[v];
+      if (!list.length) return;
+      for (const [mat, geo] of Object.entries(geos)) {
+        const m = new THREE.InstancedMesh(geo, mats[mat] || mats.painted, list.length);
+        list.forEach((t, i) => {
+          d.position.set(t.x, t.y, t.z);
+          d.rotation.set(t.rx, t.ry, t.rz);
+          d.scale.setScalar(t.s);
+          d.updateMatrix();
+          m.setMatrixAt(i, d.matrix);
+        });
+        m.castShadow = shadow && mat !== 'reed';
+        m.receiveShadow = true;
+        m.computeBoundingSphere();
+        scene.add(m);
+        meshes.push(m);
+      }
+    });
+  }
+  const spots = Object.fromEntries(Object.entries(kinds).map(([n, K]) => [n, K.lists.flat().map((t) => [t.x, t.z])]));
+  return { counts, meshes, spots };
+}

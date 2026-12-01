@@ -1,0 +1,62 @@
+{
+ "note": "v3.5 맵 꾸미기: 화면 전용 장식 개수(화질 높음)",
+ "counts": {
+  "wreck_coast": {
+   "well": 2,
+   "cart": 4,
+   "hay": 9,
+   "barrels": 13,
+   "bench": 6,
+   "sign": 1,
+   "cairn": 24,
+   "stone": 18,
+   "mush": 41,
+   "buoy": 12,
+   "net": 2,
+   "boat": 3,
+   "reed": 38,
+   "ruin": 16
+  },
+  "swamp_shore": {
+   "well": 1,
+   "cart": 4,
+   "hay": 9,
+   "barrels": 13,
+   "bench": 6,
+   "sign": 1,
+   "cairn": 32,
+   "stone": 33,
+   "ruin": 22,
+   "mush": 43,
+   "boat": 1,
+   "net": 2,
+   "buoy": 12,
+   "reed": 123
+  },
+  "ember_ridge": {
+   "cart": 2,
+   "hay": 4,
+   "barrels": 7,
+   "bench": 2,
+   "sign": 1,
+   "cairn": 31,
+   "stone": 25,
+   "ruin": 22,
+   "mush": 12,
+   "boat": 5,
+   "net": 3,
+   "buoy": 12,
+   "reed": 42
+  }
+ },
+ "audit": {
+  "quests": 159,
+  "npcs": 44,
+  "problems": 0
+ },
+ "ui_audit": {
+  "n": 159,
+  "problems": 0,
+  "pageerrors": 0
+ }
+}

@@ -21,6 +21,7 @@ import { createTerrain, setArea } from './gfx/terrain.js';
 import { createWater } from './gfx/water.js';
 import { createGrass } from './gfx/grass.js';
 import { createFlora } from './gfx/flora.js';
+import { createDecor } from './gfx/decor.js';
 import { makeMaterials, G } from './gfx/materials.js';
 import { createNodesView } from './nodes-view.js';
 import { createTownView } from './town-view.js';
@@ -134,11 +135,12 @@ async function boot() {
   const ground = createTerrain(view.scene, { terrain: game.terrain, region, tier, tex });
   const water = createWater(view.scene, { hf: ground.hf, tex, tier, still: region.zones?.find((z) => z.id === 'swamp')?.z0 ?? 1e9 });
   const flora = createFlora(view.scene, { hf: ground.hf, paths: ground.paths, ground, region, tier, mats, ctex, game });
+  const decor = createDecor(view.scene, { hf: ground.hf, ground, region, tier, mats, game });
   const grass = createGrass(view.scene, { hf: ground.hf, ground, tier });
   // 계절 입자(v2.0)
   const particles = createParticles(view.scene, { count: 900 });
   particles.setDensity(tier.id === 'low' ? 0.45 : tier.id === 'medium' ? 0.75 : 1);
-  window.__mist.gfx = { view, tier, tex, mats, ground, flora, grass };
+  window.__mist.gfx = { view, tier, tex, mats, ground, flora, decor, grass };
   const lantern = new THREE.PointLight(0xffd59a, 0, 11, 1.4); // 밤에 들고 다니는 등불
   view.scene.add(lantern);
   await say('🌫️ 마을과 숲을 세우는 중…');

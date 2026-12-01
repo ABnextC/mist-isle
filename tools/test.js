@@ -3635,6 +3635,10 @@ test('달무리 만: 마을·자리·노드·짐승이 걸을 수 있는 땅에 
   for (const n of Object.values(g.state.nodes).filter((n) => n.x > 4000)) ok(g.terrain.height(n.x, n.z) > -1.5, '노드가 물속에 안 잠긴다');
   const go = (obj) => { const p = objPos(W, obj); Object.assign(a, { x: p.x + 0.8, z: p.z }); return g.dispatch({ type: 'FERRY', actor: 'p1', obj }); };
   eq(go('o_ship_moon').error, 'locked', '이야기 전엔 길이 없다');
+  a.quests.active.c7_bay = { step: 1 };
+  ok(g.dispatch({ type: 'FERRY', actor: 'p1', obj: 'o_ship_moon' }).ok, '7장 첫 의뢰를 받은 채로도 배를 탄다(안 그러면 뱃머리에 못 간다)');
+  delete a.quests.active.c7_bay;
+  Object.assign(a, { x: objPos(W, 'o_ship_moon').x + 0.8, z: objPos(W, 'o_ship_moon').z });
   a.quests.done.c7_bay = 1;
   ok(go('o_ship_moon').ok, '달무리 만으로');
   eq(regionAt(data.lists.regions, a.x).id, 'moon_bay', '만');

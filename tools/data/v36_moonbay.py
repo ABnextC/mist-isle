@@ -116,7 +116,9 @@ if 'tide_crab' not in ids:
     clone('storm_wraith', 'moon_wraith', name='달무리 망령', level=38, hp=210, dmg=24, regions={'moon_bay': {'groups': 3, 'zone': 'moonlit', 'zband': [310, 440], 'habitat': [2, 60]}})
     cr = clone('ash_wolf', 'tide_crab', name='조수 집게', icon='🦀', model='crab', level=36, hp=210, dmg=22, regions={'moon_bay': {'groups': 4, 'zone': None, 'habitat': [1.5, 24]}})
     clone('storm_wolf', 'moon_stag', name='달무리 사슴', icon='🦌', model='deer', level=39, hp=290, dmg=25, regions={})
-    clone('ex_keeper', 'ex_tide_queen', name='밀물의 여왕', model='yeogang_wraith', level=46, hp=2600, regions={})
+    qn = clone('ex_keeper', 'ex_tide_queen', name='밀물의 여왕', icon='🌊', model='yeogang_wraith', level=46, hp=2600, regions={})
+    qn['phases'] = [{'at': 0.6, 'summon': {'moon_wraith': 2}, 'haste': 1.1, 'note': '밀물의 여왕이(가) 조수에 홀린 무리를 부른다.'},
+                    {'at': 0.3, 'haste': 1.25, 'note': '밀물의 여왕의 눈빛이 짙어진다.'}]
     for x in C:
         if x['id'] in ('moon_stag',):
             x['regions'] = {}
@@ -147,6 +149,8 @@ if not any(c['id'] == 'ch7' for c in Q['chapters']):
     Q['chapters'].append({'id': 'ch7', 'name': '7장 · 달무리 만', 'island': '안개섬 본섬',
                           'quests': ['c7_bay', 'c7_land', 'c7_salt', 'c7_tide', 'c7_stones'],
                           'after': '맺음 — 달무리 만의 밀물은 가라앉았다. 새 땅이 열렸으니 남은 건 개척뿐이다.'})
+    ch6 = next(c for c in Q['chapters'] if c['id'] == 'ch6')
+    ch6['after'] = '7장 「달무리 만」으로 이어진다. 안개가 걷힌 수평선 너머에서 둥근 달무리 같은 빛이 떠오른다. 영지전은 다음에 열린다.'
     cov = next(x for x in Q['quests'] if x['id'] == 'c6_covenant')
     cov['next'] = 'c7_bay'
 

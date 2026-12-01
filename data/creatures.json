@@ -3276,7 +3276,7 @@
   {
     "id": "ex_tide_queen",
     "name": "밀물의 여왕",
-    "icon": "🗿",
+    "icon": "🌊",
     "model": "yeogang_wraith",
     "boss": true,
     "statue": true,
@@ -3338,15 +3338,15 @@
       {
         "at": 0.6,
         "summon": {
-          "storm_wraith": 2
+          "moon_wraith": 2
         },
         "haste": 1.1,
-        "note": "심장 아래 문지기이(가) 깊은 곳의 무리를 부른다."
+        "note": "밀물의 여왕이(가) 조수에 홀린 무리를 부른다."
       },
       {
         "at": 0.3,
         "haste": 1.25,
-        "note": "심장 아래 문지기의 눈빛이 짙어진다."
+        "note": "밀물의 여왕의 눈빛이 짙어진다."
       }
     ],
     "drops": {

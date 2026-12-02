@@ -224,7 +224,7 @@ export function groundAt(hf, paths, x, z, extra = null) {
   // 늪(v0.6)엔 모래가 없다: 낮은 땅도 진흙·풀이다
   const zone2 = extra?.zone2 ? sstep(extra.zone2[0] - extra.zone2[1], extra.zone2[0] + extra.zone2[1], z + (m1 - 0.5) * 10) : 0;
   let sand = (1 - sstep(1.15, 1.85, h + (m2 - 0.5) * 0.7)) * (1 - zone2);
-  const rock = Math.min(1, sstep(0.42, 0.62, slope + (m1 - 0.5) * 0.15) + sstep(24, 30, h + m1 * 4));
+  const rock = Math.min(1, sstep(0.42, 0.62, slope + (m1 - 0.5) * 0.15) + sstep(40, 58, h + m1 * 5)); // 높이 바위(v3.17): 산이 95m까지 올라 24~30m에서 40~58m로 올렸다. 가파른 곳은 위 기울기 규칙이 바위로 칠한다
   const shore = paths.coast(x, z) * sstep(1.0, 1.4, h);
   const scree = sstep(0.3, 0.42, slope) * (1 - sstep(0.52, 0.62, slope));
   const river = paths.river ? paths.river(x, z) : 0; // 강 바닥·물가는 자갈이다(v3.16)
@@ -335,7 +335,7 @@ function terrainMaterial(tex, paths, canopy, tier, zone = [1e9, 10], zone2 = nul
         float zoneF2 = smoothstep(uZone2.x - uZone2.y, uZone2.x + uZone2.y, vWPos.z + (m1 - 0.5) * 10.0);
         // 층 비율(groundAt과 같은 규칙)
         float wSand = (1.0 - smoothstep(1.15, 1.85, hgt + (m2 - 0.5) * 0.7)) * (1.0 - zoneF2);
-        float wRock = clamp(smoothstep(0.42, 0.62, slope + (m1 - 0.5) * 0.15) + smoothstep(24.0, 30.0, hgt + m1 * 4.0), 0.0, 1.0);
+        float wRock = clamp(smoothstep(0.42, 0.62, slope + (m1 - 0.5) * 0.15) + smoothstep(40.0, 58.0, hgt + m1 * 5.0), 0.0, 1.0);
         float shore = pathT.g * smoothstep(1.0, 1.4, hgt);
         float scree = smoothstep(0.3, 0.42, slope) * (1.0 - smoothstep(0.52, 0.62, slope));
         float wGrav = max(clamp(shore * smoothstep(0.48, 0.66, m3) + scree * smoothstep(0.42, 0.6, m3) * 0.8, 0.0, 1.0) * (1.0 - wRock), pathT.b * (1.0 - wRock));

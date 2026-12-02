@@ -1,0 +1,54 @@
+{
+ "version": "3.17.0",
+ "tests": "170",
+ "personas4days": {
+  "seed2026": {
+   "gathersPerHourSum": [
+    2263,
+    2263
+   ],
+   "downs": [
+    5,
+    5
+   ],
+   "blocked": [
+    0,
+    0
+   ],
+   "note": "v3.16과 일곱 명 모두 같음(화면 전용 패치)"
+  }
+ },
+ "decorCounts": {
+  "seed7_wreck_coast": {
+   "medium": {
+    "dune": 147,
+    "reed": 96,
+    "fern": 41,
+    "pebble": 39,
+    "boulder": 17,
+    "buoy": 15,
+    "boat": 3,
+    "net": 2
+   },
+   "low": {
+    "dune": 98,
+    "reed": 65,
+    "fern": 27,
+    "pebble": 34,
+    "boulder": 14,
+    "buoy": 10,
+    "boat": 5,
+    "net": 4
+   }
+  }
+ },
+ "coreDiffSince3_16": "version lines, migration 51->52 marker, dataVersion 52 only",
+ "audit": {
+  "quests": 168,
+  "problems": 0
+ },
+ "uiAudit": {
+  "n": 168,
+  "problems": 0
+ }
+}

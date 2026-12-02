@@ -207,6 +207,61 @@ export function reedClump(seed = 1) {
   return { parts };
 }
 
+// 풀잎 다발의 공통 틀(v3.17): 같은 방식으로 갈대·모래풀·고사리를 만든다. 잎은 꼭대기로 갈수록 휘고 정점 색으로 칠한다
+function bladeBundle(add, R, { n, hMin, hMax, spread, bend, width, hue, sat, lig, lean }) {
+  for (let i = 0; i < n; i++) {
+    const a = R() * 6.28;
+    const d = R() * spread;
+    const h = hMin + R() * (hMax - hMin);
+    const g = new THREE.PlaneGeometry(width, h, 1, 3);
+    const p = g.attributes.position;
+    for (let k = 0; k < p.count; k++) p.setX(k, p.getX(k) + Math.pow((p.getY(k) + h / 2) / h, 2) * bend);
+    xf(g, { y: h / 2, x: Math.cos(a) * d, z: Math.sin(a) * d, ry: R() * 3.14, rz: (R() - 0.5) * lean });
+    const c = new THREE.Color().setHSL(hue + R() * 0.05, sat, lig + R() * 0.12);
+    const gg = g.toNonIndexed();
+    const arr = new Float32Array(gg.attributes.position.count * 3);
+    for (let k = 0; k < arr.length; k += 3) { arr[k] = c.r; arr[k + 1] = c.g; arr[k + 2] = c.b; }
+    gg.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+    if (!gg.attributes.uv) gg.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(gg.attributes.position.count * 2), 2));
+    add('reed', gg);
+  }
+}
+
+// 모래풀(v3.17): 해안 모래언덕에 나는 낮고 빛바랜 풀 다발
+export function duneGrass(seed = 1) {
+  const { parts, add } = kit();
+  bladeBundle(add, rng(seed + 5100), { n: 14 + (seed % 3) * 3, hMin: 0.35, hMax: 0.85, spread: 0.4, bend: 0.22, width: 0.05, hue: 0.13, sat: 0.38, lig: 0.46, lean: 0.35 });
+  return { parts };
+}
+
+// 고사리(v3.17): 냇가·숲 그늘의 넓게 퍼진 잎 다발
+export function fernClump(seed = 1) {
+  const { parts, add } = kit();
+  bladeBundle(add, rng(seed + 5300), { n: 9 + (seed % 3) * 2, hMin: 0.5, hMax: 0.95, spread: 0.18, bend: 0.5, width: 0.26, hue: 0.27, sat: 0.5, lig: 0.26, lean: 0.9 });
+  return { parts };
+}
+
+// 몽돌(v3.17): 물가에 깔린 젖은 작은 돌 여럿
+export function pebbles(seed = 1) {
+  const { parts, add } = kit();
+  const R = rng(seed + 5500);
+  const n = 4 + Math.floor(R() * 4);
+  for (let i = 0; i < n; i++) {
+    const r = 0.1 + R() * 0.2;
+    add(i % 3 ? 'rockWet' : 'rock', xf(rockGeo(seed * 17 + i, r, { sy: 0.55, detail: 1 }), { x: (R() - 0.5) * 1.1, z: (R() - 0.5) * 1.1, y: r * 0.2, ry: R() * 6 }));
+  }
+  return { parts };
+}
+
+// 큰 바위(v3.17): 산비탈에 흩어진 거대한 돌덩이 하나와 곁돌
+export function boulder(seed = 1) {
+  const { parts, add } = kit();
+  const R = rng(seed + 5700);
+  add('rock', xf(rockGeo(seed * 31 + 1, 1, { sx: 1.25, sy: 0.85, sz: 1, detail: 2, rough: 0.34 }), { y: 0.45, ry: R() * 6 }));
+  for (let i = 0; i < 2; i++) add('rockBare', xf(rockGeo(seed * 31 + 5 + i, 0.5 + R() * 0.25, { sy: 0.7, detail: 1 }), { x: (R() - 0.5) * 2.6, z: (R() - 0.5) * 2.6, y: 0.18, ry: R() * 6 }));
+  return { parts };
+}
+
 // 무너진 돌담: 굵은 돌 층 몇 개와 흩어진 돌
 export function ruinWall(seed = 1, len = 4) {
   const { parts, add } = kit();

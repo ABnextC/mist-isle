@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { siteXZ } from '../../../core/world.js';
+import { smoothstep } from '../../../core/terrain.js';
 import { mergeVertices, toCreasedNormals } from 'three-addons';
 import { rng, xf, merge, prep, taperTube, bentPath, rockGeo, leafCard, n3 } from '../models/build.js';
 import { AREA } from './terrain.js';
@@ -271,6 +272,7 @@ export function createFlora(scene, { hf, paths, ground, region, tier, mats, ctex
         if (towns.some((town) => Math.hypot(px - town.x, pz - town.z) < town.radius + 6)) continue;
         const g = groundAt(hf, paths, px, pz);
         if (g.path > 0.15 || g.river > 0.05 || hf.slope(px, pz) > 0.6) continue;
+        if (g.h > 34 && R() < smoothstep(34, 56, g.h)) continue; // 나무 한계선(v3.17): 높은 산 위로 갈수록 드물어진다
         const v = Math.floor(R() * 3);
         pineLists[v].push({ x: px, y: g.h - 0.2, z: pz, ry: R() * 6.28, s: 0.6 + R() * 0.45 });
         if (R() < 0.6) bushLists[Math.floor(R() * 2)].push({ x: px + (R() - 0.5) * 5, y: g.h - 0.1, z: pz + (R() - 0.5) * 5, ry: R() * 6.28, s: 0.7 + R() * 0.6 });

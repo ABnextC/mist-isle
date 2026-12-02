@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { siteXZ } from '../../../core/world.js';
 import { hashStr } from '../../../core/terrain.js';
 import { rng } from '../models/build.js';
-import { bakeParts, well, cart, haybale, barrels, bench, signpost, cairn, standingStone, mushrooms, buoy, netPoles, rowboat, reedClump, ruinWall } from '../models/decor.js';
+import { bakeParts, well, cart, haybale, barrels, bench, signpost, cairn, standingStone, mushrooms, buoy, netPoles, rowboat, reedClump, ruinWall, duneGrass, fernClump, pebbles, boulder } from '../models/decor.js';
 
 // 한 가지 소품: 변형(seed)마다 모형을 구워 두고, 놓을 자리 목록을 모아 재질별 InstancedMesh로 그린다
 function makeKind(make, variants = 1) {
@@ -38,6 +38,10 @@ export function createDecor(scene, { hf, ground, region, tier, mats, game }) {
     boat: makeKind(rowboat, 2),
     reed: makeKind(reedClump, 4),
     ruin: makeKind((s) => ruinWall(s, 3 + s), 3),
+    dune: makeKind(duneGrass, 3),
+    fern: makeKind(fernClump, 3),
+    pebble: makeKind(pebbles, 3),
+    boulder: makeKind(boulder, 3),
   };
   const counts = {};
   const put = (kind, x, z, ry = 0, s = 1, dy = 0, tilt = null) => {
@@ -164,6 +168,43 @@ export function createDecor(scene, { hf, ground, region, tier, mats, game }) {
   scatter(Math.round(area / 1500 * k), 3000, landPick,
     (x, z) => { const h = hf.height(x, z); return inBounds(x, z) && h > -0.7 && h < 0.45 && !blocked(x, z) && !nearTown(x, z, 4); }, 3.5,
     (x, z) => put('reed', x, z, R() * 6.28, 0.8 + R() * 0.7, -0.05));
+
+  // ── 새 바닷가·강가·산비탈(v3.17) ──
+  // 서·동·북 해안선은 남쪽처럼 shoreZ로 잡을 수 없어서 땅 높이로 찾는다: 높이 0.2~1.1m이고 가까이 바다(-0.2m 아래)가 있는 곳
+  const seaNear = (x, z, r) => { for (let a = 0; a < 8; a++) if (hf.height(x + Math.cos(a * 0.785) * r, z + Math.sin(a * 0.785) * r) < -0.2) return true; return false; };
+  const anyPick = () => [bx0 + 4 + R() * (bx1 - bx0 - 8), bz0 + 14 + R() * (bz1 - bz0 - 18)];
+  const beach = (x, z) => { const h = hf.height(x, z); return h > 0.25 && h < 1.1 && hf.slope(x, z) < 0.3 && !blocked(x, z) && !nearTown(x, z, 0) && seaNear(x, z, 7); };
+  // 쪽배·그물 말뚝·부표를 새 해안에도(남쪽 해안선 밖의 바닷가만, 남쪽 것과 겹치지 않게 gap으로)
+  scatter(Math.round(4 * k), 2500, anyPick, (x, z) => beach(x, z) && z > terrain.shoreZ(x) + 30, 40,
+    (x, z) => put('boat', x, z, R() * 6.28, 1, -0.05));
+  scatter(Math.round(3 * k), 2500, anyPick, (x, z) => beach(x, z) && z > terrain.shoreZ(x) + 30 && nearTown(x, z, 140), 30,
+    (x, z) => put('net', x, z, R() * 6.28, 1, -0.05));
+  scatter(Math.round(8 * k), 2500, anyPick, (x, z) => { const h = hf.height(x, z); return z > terrain.shoreZ(x) + 30 && h < -0.3 && h > -1.5 && seaNear(x, z, 14) && !blocked(x, z); }, 14,
+    (x, z) => put('buoy', x, z, R() * 6.28, 1, 0.02 - hf.height(x, z)));
+  // 모래풀: 모래가 끝나는 둔덕(높이 0.8~2.2m)에서 바다가 가까운 곳. 몽돌: 물가선
+  scatter(Math.round(area / 700 * k), 6000, anyPick, (x, z) => { const h = hf.height(x, z); return h > 0.8 && h < 2.2 && hf.slope(x, z) < 0.35 && !blocked(x, z) && !nearTown(x, z, 4) && ground.groundAt(x, z).path < 0.05 && seaNear(x, z, 16); }, 2.6,
+    (x, z) => put('dune', x, z, R() * 6.28, 0.8 + R() * 0.7, -0.03));
+  scatter(Math.round(area / 2600 * k), 4000, anyPick, (x, z) => { const h = hf.height(x, z); return h > 0.0 && h < 0.9 && hf.slope(x, z) < 0.3 && !blocked(x, z) && !nearTown(x, z, 0) && seaNear(x, z, 6); }, 9,
+    (x, z) => put('pebble', x, z, R() * 6.28, 0.9 + R() * 0.8, -0.02));
+  // 강가: 물길에서 물가 0.3~3m 안. 갈대·고사리·몽돌을 번갈아 놓는다
+  const rvs = (terrain.of ? terrain.of(region.id) : terrain).rivers || [];
+  const bankPick = () => {
+    const rv = rvs[Math.floor(R() * rvs.length)];
+    const p = rv.pts[Math.floor(R() * rv.pts.length)];
+    const a = R() * 6.28;
+    const d = p[3] / 2 + 0.3 + R() * 3.2;
+    return [p[0] + Math.cos(a) * d, p[1] + Math.sin(a) * d];
+  };
+  if (rvs.length) {
+    const rvLen = rvs.reduce((s, rv) => s + rv.pts.length * 2, 0);
+    const onBank = (x, z) => { const d = (terrain.riverDist || (() => 1e9))(x, z); return d > 0.3 && d < 3.6 && hf.slope(x, z) < 0.5 && !blocked(x, z) && !nearTown(x, z, 4) && ground.groundAt(x, z).path < 0.1; };
+    scatter(Math.round(rvLen / 14 * k), 4000, bankPick, onBank, 3, (x, z) => put('reed', x, z, R() * 6.28, 0.7 + R() * 0.6, -0.05));
+    scatter(Math.round(rvLen / 10 * k), 4000, bankPick, onBank, 2.6, (x, z) => put('fern', x, z, R() * 6.28, 0.8 + R() * 0.6, -0.03));
+    scatter(Math.round(rvLen / 18 * k), 4000, bankPick, onBank, 5, (x, z) => put('pebble', x, z, R() * 6.28, 0.8 + R() * 0.8, -0.02));
+  }
+  // 산비탈의 바위: 높이 22m 넘는 곳에 큰 바위. 높을수록 크다. 비탈이 가파를수록 아래쪽이 뜨니 크기×기울기만큼 묻고, 노드와 겹치지 않게 넉넉히 비킨다
+  scatter(Math.round(area / 5000 * k), 5000, landPick, (x, z) => { const h = hf.height(x, z); return h > 22 && hf.slope(x, z) < 0.65 && inBounds(x, z) && !blocked(x, z, 3) && !nearTown(x, z, 10); }, 10,
+    (x, z) => { const sc = 1.2 + Math.min(2.2, (hf.height(x, z) - 22) / 30) + R() * 0.8; put('boulder', x, z, R() * 6.28, sc, -0.2 - sc * hf.slope(x, z) * 0.9); });
 
   // ── 그리기 ──
   const meshes = [];

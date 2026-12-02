@@ -41,14 +41,22 @@ function woodpile(add, R, t) {
 export function house(seed) {
   const R = rng(seed);
   const { parts, fx, add } = kit();
-  const W = 5.0;
-  const D = 4.2;
+  const W = 5.0 + (R() < 0.35 ? 0.8 : 0);
+  const D = 4.2 + (R() < 0.3 ? 0.5 : 0);
   const base = 0.45;
   const wallH = 2.6;
   const top = base + wallH;
-  const roofH = 2.0;
+  const roofH = 2.0 + R() * 0.35;
+  const flip = R() < 0.5 ? -1 : 1; // 굴뚝·헛간이 서는 쪽
+  // 회벽 빛깔: 크림·황토·회백·연한 풀빛 가운데 하나
+  const WALL = [0xf0e8d6, 0xe3cfa4, 0xd6d2c6, 0xdcd9bd, 0xe9d9c6][Math.floor(R() * 5)];
   add('stone', box(W + 0.3, 0.75, D + 0.3, { y: base - 0.375 - 0.12 }));
-  add('plaster', box(W, wallH, D, { y: base + wallH / 2 }));
+  // 아랫돌 한 줄(튀어나온 막돌)
+  for (let i = 0; i < 9; i++) {
+    const x = -W / 2 + (i + 0.5) * (W / 9);
+    add('stone', box(W / 9 - 0.03, 0.17, 0.12, { x, y: base + 0.08, z: D / 2 + 0.17 + (R() - 0.5) * 0.03 }));
+  }
+  add('plaster', box(W, wallH, D, { y: base + wallH / 2 }, WALL));
   // 박공벽(양 끝 세모)
   const tri = new THREE.Shape();
   tri.moveTo(-D / 2, 0);
@@ -57,7 +65,7 @@ export function house(seed) {
   tri.closePath();
   for (const sx of [-1, 1]) {
     const g = new THREE.ExtrudeGeometry(tri, { depth: 0.2, bevelEnabled: false });
-    add('plaster', xf(prep(g), { ry: Math.PI / 2, x: sx * (W / 2) - (sx > 0 ? 0.2 : 0), y: top }));
+    add('plaster', xf(prep(g, WALL), { ry: Math.PI / 2, x: sx * (W / 2) - (sx > 0 ? 0.2 : 0), y: top }));
   }
   // 목조 뼈대
   const beam = (w, h, d, t) => add('planksDark', box(w, h, d, t));
@@ -68,48 +76,98 @@ export function house(seed) {
     beam(0.16, wallH, 0.18, { x: 0.25, y: base + wallH / 2, z: sz * (D / 2 - 0.01) });
     const L = Math.hypot(W / 2 - 0.4, wallH - 0.3);
     beam(0.14, L, 0.16, { x: -1.2, y: base + wallH / 2, z: sz * (D / 2 - 0.01), rz: Math.atan2(W / 2 - 0.4, wallH - 0.3) * 0.75 });
+    // 가운데 가로대(벽이 한 장으로 안 보이게)
+    beam(W - 0.2, 0.11, 0.16, { y: base + wallH * 0.52, z: sz * (D / 2 - 0.01) });
   }
   for (const sx of [-1, 1]) {
     beam(0.2, 0.18, D + 0.1, { x: sx * (W / 2 - 0.02), y: base + 0.09 });
     beam(0.2, 0.18, D + 0.1, { x: sx * (W / 2 - 0.02), y: top - 0.09 });
+    // 박공 안쪽 들보와 기둥
+    beam(0.14, roofH * 0.8, 0.14, { x: sx * (W / 2 - 0.03), y: top + roofH * 0.4 });
+    beam(0.12, 0.12, D * 0.62, { x: sx * (W / 2 - 0.03), y: top + 0.55 });
   }
-  // 지붕
+  // 지붕: 기와를 층층이 얹는다(밑에서 위로, 층마다 빛깔이 조금 다르다)
   const ang = Math.atan2(roofH, D / 2);
   const slope = Math.hypot(D / 2, roofH) + 0.55;
+  const ROWS = 7;
+  const rowD = slope / ROWS;
   for (const sz of [-1, 1]) {
-    add('shingle', box(W + 0.9, 0.14, slope, {
-      y: top + roofH / 2 + 0.02, z: sz * (D / 4 + 0.2), rx: sz * ang,
-    }));
+    add('planksDark', box(W + 0.9, 0.1, slope, { y: top + roofH / 2 + 0.0, z: sz * (D / 4 + 0.2), rx: sz * ang }));
+    for (let r = 0; r < ROWS; r++) {
+      const k = (r + 0.5) / ROWS - 0.5; // 처마(-)에서 용마루(+)로
+      const c = 0.86 + R() * 0.24;
+      const along = k * slope;
+      const y = top + roofH / 2 + 0.02 + along * Math.sin(ang) + 0.045 + r * 0.004;
+      add('shingle', box(W + 0.9, 0.07, rowD * 1.35, { y, z: sz * (D / 4 + 0.2 - along * Math.cos(ang)), rx: sz * ang }, new THREE.Color(c, c * 0.98, c * 0.95).getHex()));
+    }
   }
-  beam(W + 1.0, 0.2, 0.26, { y: top + roofH + 0.06 });
-  // 굴뚝
-  add('stone', box(0.62, 2.6, 0.62, { x: 1.3, y: top + 1.0, z: -0.85 }));
-  add('stone', box(0.75, 0.16, 0.75, { x: 1.3, y: top + 2.3, z: -0.85 }));
-  fx.smokes.push(V(1.3, top + 2.45, -0.85));
-  // 문·창
+  // 용마루 덮개와 박공널(지붕 끝 비스듬한 판)
+  add('planksDark', box(W + 1.05, 0.16, 0.32, { y: top + roofH + 0.08 }));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    add('planksDark', box(0.1, 0.1, slope + 0.05, { x: sx * (W / 2 + 0.43), y: top + roofH / 2 + 0.07, z: sz * (D / 4 + 0.2), rx: sz * ang }));
+  }
+  // 굴뚝(쌓은 돌 + 갓)
+  const cx = flip * 1.3;
+  add('stone', box(0.62, 2.6, 0.62, { x: cx, y: top + 1.0, z: -0.85 }));
+  add('stone', box(0.75, 0.16, 0.75, { x: cx, y: top + 2.3, z: -0.85 }));
+  add('stone', box(0.5, 0.12, 0.5, { x: cx, y: top + 2.45, z: -0.85 }));
+  add('iron', box(0.46, 0.04, 0.46, { x: cx, y: top + 2.53, z: -0.85 }));
+  fx.smokes.push(V(cx, top + 2.45, -0.85));
+  // 문: 틀·들보·쇠 경첩·돌 문턱
   add('planks', box(0.96, 1.95, 0.08, { x: -0.9, y: base + 0.98, z: D / 2 + 0.03 }));
-  beam(1.16, 0.12, 0.12, { x: -0.9, y: base + 2.0, z: D / 2 + 0.06 });
+  beam(1.16, 0.14, 0.14, { x: -0.9, y: base + 2.0, z: D / 2 + 0.06 });
+  for (const dx of [-0.54, 0.54]) beam(0.1, 2.05, 0.12, { x: -0.9 + dx, y: base + 1.02, z: D / 2 + 0.05 });
+  for (const y of [0.45, 1.5]) add('iron', box(0.8, 0.07, 0.03, { x: -0.9, y: base + y, z: D / 2 + 0.09 }));
   add('iron', box(0.05, 0.05, 0.08, { x: -0.55, y: base + 1.0, z: D / 2 + 0.09 }));
   add('stone', box(1.3, 0.22, 0.7, { x: -0.9, y: 0.05, z: D / 2 + 0.4 }));
-  const win = (x, z, ry) => {
+  add('stone', box(0.9, 0.14, 0.4, { x: -0.9, y: -0.04, z: D / 2 + 0.9 }));
+  // 문 위 작은 차양(어떤 집엔 있고 어떤 집엔 없다)
+  if (R() < 0.6) {
+    add('planksDark', box(1.5, 0.08, 0.7, { x: -0.9, y: base + 2.35, z: D / 2 + 0.38, rx: 0.25 }));
+    for (const dx of [-0.6, 0.6]) beam(0.06, 0.5, 0.06, { x: -0.9 + dx, y: base + 2.15, z: D / 2 + 0.2, rz: dx > 0 ? -0.5 : 0.5 });
+  }
+  const win = (x, z, ry, shut) => {
     add('window', box(0.78, 0.8, 0.06, { x, y: base + 1.45, z, ry }));
     const fz = 0.05;
     const along = (dx) => (ry ? { x: x + (ry > 0 ? fz : -fz), z: z + dx } : { x: x + dx, z: z + fz * Math.sign(z) });
     beam(ry ? 0.08 : 0.92, 0.1, ry ? 0.92 : 0.08, { ...along(0), y: base + 1.88 });
-    beam(ry ? 0.08 : 0.92, 0.1, ry ? 0.92 : 0.08, { ...along(0), y: base + 1.02 });
+    beam(ry ? 0.08 : 0.92, 0.12, ry ? 0.92 : 0.08, { ...along(0), y: base + 1.02 });
     beam(ry ? 0.08 : 0.06, 0.8, ry ? 0.06 : 0.08, { ...along(0), y: base + 1.45 });
     fx.glows.push(V(x, base + 1.45, z));
+    if (shut && !ry) {
+      // 덧문 한 쌍(반쯤 열린 것처럼 바깥으로 기울임)
+      for (const sx of [-1, 1]) add('planks', box(0.4, 0.86, 0.04, { x: x + sx * 0.6, y: base + 1.45, z: z + Math.sign(z) * 0.1, ry: sx * 0.35 * Math.sign(z) }));
+      // 화분 상자와 꽃
+      add('woodBox', box(0.92, 0.18, 0.2, { x, y: base + 0.93, z: z + Math.sign(z) * 0.16 }));
+      for (let i = 0; i < 6; i++) {
+        const c = [0xc9433a, 0xe3b53c, 0xd9d4c8, 0x8b5fa8][Math.floor(R() * 4)];
+        add('painted', P(new THREE.SphereGeometry(0.075, 6, 5), c, { x: x - 0.38 + i * 0.152, y: base + 1.08 + R() * 0.05, z: z + Math.sign(z) * 0.18 }));
+      }
+      add('painted', box(0.88, 0.06, 0.16, { x, y: base + 1.03, z: z + Math.sign(z) * 0.17 }, 0x3f6a2a));
+    }
   };
-  win(1.15, D / 2 + 0.02, 0);
-  win(0.25 - 1.6, -D / 2 - 0.02, 0);
-  win(W / 2 + 0.02, 0.6, Math.PI / 2);
+  win(1.15, D / 2 + 0.02, 0, R() < 0.8);
+  win(0.25 - 1.6, -D / 2 - 0.02, 0, R() < 0.5);
+  win(W / 2 + 0.02, 0.6, Math.PI / 2, false);
+  // 헛간 덧붙임(몇 집만): 낮은 외지붕 + 장작
+  if (R() < 0.45) {
+    const sx = -flip;
+    const sw = 1.7;
+    for (const dz of [-0.8, 0.8]) add('planksDark', box(0.12, 1.7, 0.12, { x: sx * (W / 2 + sw), y: 0.85, z: dz }));
+    add('planksDark', box(sw + 0.5, 0.1, 2.3, { x: sx * (W / 2 + sw / 2 - 0.1), y: 1.78, z: 0, rz: -sx * 0.22 }));
+    add('shingle', box(sw + 0.6, 0.07, 2.4, { x: sx * (W / 2 + sw / 2 - 0.1), y: 1.86, z: 0, rz: -sx * 0.22 }));
+    woodpile(add, R, { x: sx * (W / 2 + 0.75), z: 0, ry: Math.PI / 2 });
+  } else {
+    woodpile(add, R, { x: -W / 2 - 0.45, z: -0.6, ry: Math.PI / 2 });
+  }
   // 둘레 살림살이
   barrel(add, { x: W / 2 + 0.55, z: D / 2 - 0.4 }, R);
   if (R() < 0.7) barrel(add, { x: W / 2 + 0.6, z: D / 2 - 1.15, ry: 1 }, R);
   crate(add, 0.55, { x: -W / 2 - 0.5, y: 0.27, z: D / 2 - 0.5, ry: 0.3 });
-  woodpile(add, R, { x: -W / 2 - 0.45, z: -0.6, ry: Math.PI / 2 });
   add('planks', box(1.5, 0.08, 0.36, { x: 1.3, y: 0.45, z: D / 2 + 0.55 }));
   for (const dx of [-0.6, 0.6]) add('planksDark', box(0.1, 0.42, 0.3, { x: 1.3 + dx, y: 0.21, z: D / 2 + 0.55 }));
+  // 처마 밑 빗물받이 통(드물게)
+  if (R() < 0.5) add('barkDark', xf(P(new THREE.CylinderGeometry(0.34, 0.3, 0.7, 10), 0xffffff, { x: W / 2 + 0.55, y: 0.35, z: -D / 2 - 0.2 }), {}));
   return { parts, fx };
 }
 

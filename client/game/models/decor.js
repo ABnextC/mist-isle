@@ -54,14 +54,52 @@ export function cart() {
   return { parts };
 }
 
+// 짚 한 단: 둘레가 울퉁불퉁하고, 길이 방향 짚 가닥 줄무늬가 있고, 양 끝은 감긴 짚 고리 무늬다
+function strawGeo(R, r = 0.4, len = 0.8) {
+  const g = new THREE.CylinderGeometry(r, r, len, 20, 8, false);
+  const pos = g.attributes.position;
+  const n = pos.count;
+  const col = new Float32Array(n * 3);
+  const hash = (i) => ((Math.sin(i * 127.1 + 311.7) * 43758.5453) % 1 + 1) % 1;
+  const salt = R() * 50;
+  for (let i = 0; i < n; i++) {
+    let x = pos.getX(i);
+    const y = pos.getY(i);
+    let z = pos.getZ(i);
+    const rr = Math.hypot(x, z);
+    const ang = Math.atan2(z, x);
+    const cap = Math.abs(Math.abs(y) - len / 2) < 1e-4 && rr < r - 1e-4;
+    // 옆면은 가닥 따라 조금 부풀고, 양 끝은 안쪽으로 오목하다
+    if (!cap && rr > 1e-4) {
+      const k = 1 + 0.045 * Math.sin(ang * 9 + salt) + 0.03 * Math.sin(y * 17 + ang * 3);
+      x *= k;
+      z *= k;
+    }
+    const strand = hash(Math.floor((ang + Math.PI) * 10) + salt);
+    let b = 0.82 + 0.3 * strand + 0.1 * Math.sin(y * 23 + strand * 9);
+    if (cap || (rr > r - 0.03 && Math.abs(Math.abs(y) - len / 2) < 1e-4)) {
+      const ring = 0.5 + 0.5 * Math.sin(rr * 55);
+      b = (0.62 + 0.3 * ring) * (0.9 + 0.2 * hash(i));
+    }
+    const warm = 0.92 + 0.12 * strand;
+    col[i * 3] = Math.min(1, 0.52 * b * warm);
+    col[i * 3 + 1] = Math.min(1, 0.37 * b);
+    col[i * 3 + 2] = Math.min(1, 0.11 * b);
+    pos.setXYZ(i, x, y, z);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
 // 짚단: 누운 원통 둘과 그 위에 하나
 export function haybale() {
   const { parts, add } = kit();
-  const hay = 0xcdb15a;
+  const R = rng(77);
   for (const [x, y, z] of [[-0.42, 0.33, 0], [0.42, 0.33, 0], [0, 0.95, 0]]) {
-    add('painted', P(new THREE.CylinderGeometry(0.4, 0.4, 0.8, 12), hay, { x, y, z, rz: Math.PI / 2, ry: 0.15 * (x + 1) }));
-    add('rope', cyl(0.405, 0.405, 0.03, 12, { x: x - 0.18, y, z, rz: Math.PI / 2 }));
-    add('rope', cyl(0.405, 0.405, 0.03, 12, { x: x + 0.18, y, z, rz: Math.PI / 2 }));
+    add('painted', P(strawGeo(R), 0xffffff, { x, y, z, rz: Math.PI / 2, ry: 0.15 * (x + 1) }));
+    // 끈 두 줄(살짝 굵게, 짚 속으로 파묻힌 듯)
+    for (const dx of [-0.2, 0.2]) add('rope', cyl(0.412, 0.412, 0.035, 20, { x: x + dx, y, z, rz: Math.PI / 2 }));
   }
   return { parts };
 }

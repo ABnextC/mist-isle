@@ -1,0 +1,18 @@
+{
+ "version": "3.22.0",
+ "changes": [
+  "house",
+  "hats",
+  "haybale"
+ ],
+ "seen": [
+  "house a/b",
+  "straw hat"
+ ],
+ "notSeen": [
+  "brim hat",
+  "cap",
+  "lean-to",
+  "haybale after recolor"
+ ]
+}

@@ -224,6 +224,57 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
     by.head.add(soft);
     hair.userData.soft = soft;
   }
+
+  // 모자(v3.21): 맨머리 평민에게 시드마다 다른 모자를 씌운다. 머리 장비(투구·두건)를 입으면 숨긴다.
+  let hat = null;
+  {
+    const kinds = ['brim', 'cap', 'straw', null, null, null];
+    const kindH = kinds[(seed * 5 + 1) % kinds.length];
+    const bb = pk.meshes.hair?.geometry && (pk.meshes.hair.geometry.boundingBox || (pk.meshes.hair.geometry.computeBoundingBox(), pk.meshes.hair.geometry.boundingBox));
+    if (kindH && bb) {
+      const cx = (bb.max.x + bb.min.x) / 2;
+      const cz = (bb.max.z + bb.min.z) / 2;
+      const rw = Math.max(0.085, (bb.max.x - bb.min.x) / 2) * 1.07;
+      const rd = Math.max(0.095, (bb.max.z - bb.min.z) / 2) * 1.07;
+      const top = bb.max.y;
+      const y0 = top - 0.125;
+      const prof = [];
+      const add = (r, y) => prof.push(new THREE.Vector2(r, y));
+      let col = 0x4a3a2a;
+      if (kindH === 'brim') {
+        col = [0x3a2f26, 0x4b3b2c, 0x2e3438, 0x52402a][seed % 4];
+        add(0.001, top + 0.045); add(rw * 0.55, top + 0.04); add(rw * 0.9, top + 0.0); add(rw * 1.03, y0 + 0.02);
+        add(rw * 1.04 + 0.13, y0 - 0.002); add(rw * 1.04 + 0.15, y0 + 0.01);
+        add(rw * 1.0 + 0.13, y0 + 0.012); add(rw * 0.97, y0 + 0.035); add(rw * 0.86, top - 0.012); add(rw * 0.52, top + 0.028); add(0.001, top + 0.034);
+      } else if (kindH === 'straw') {
+        col = 0xcdb678;
+        add(0.001, top + 0.035); add(rw * 0.6, top + 0.03); add(rw * 0.93, top - 0.01); add(rw * 1.03, y0 + 0.015);
+        add(rw * 1.04 + 0.2, y0 - 0.035); add(rw * 1.04 + 0.215, y0 - 0.02);
+        add(rw * 1.0 + 0.2, y0 - 0.016); add(rw * 0.97, y0 + 0.03); add(rw * 0.9, top - 0.02); add(rw * 0.55, top + 0.02); add(0.001, top + 0.024);
+      } else {
+        col = [0x5b5a50, 0x3a4a52, 0x6a5a44][seed % 3];
+        add(0.001, top + 0.03); add(rw * 0.7, top + 0.025); add(rw * 1.0, top - 0.02); add(rw * 1.05, y0 + 0.01);
+        add(rw * 1.0, y0 - 0.005); add(rw * 0.93, top - 0.02); add(rw * 0.65, top + 0.012); add(0.001, top + 0.018);
+      }
+      const geo = new THREE.LatheGeometry(prof, 28);
+      geo.scale(1, 1, rd / rw);
+      geo.translate(cx, 0, cz);
+      geo.computeVertexNormals();
+      const hm = new THREE.MeshStandardMaterial({ color: col, roughness: 0.95, metalness: 0, side: THREE.DoubleSide });
+      hat = new THREE.Mesh(geo, hm);
+      hat.castShadow = true;
+      hat.receiveShadow = true;
+      hat.userData.kind = kindH;
+      if (kindH === 'cap') {
+        // 앞챙(얼굴 쪽 +z)
+        const pk2 = new THREE.Mesh(new THREE.BoxGeometry(rw * 1.5, 0.012, 0.075), hm);
+        pk2.position.set(cx, y0 + 0.012, cz + rd * 1.05 + 0.02);
+        pk2.rotation.x = 0.18;
+        hat.add(pk2);
+      }
+      by.head.add(hat);
+    }
+  }
   // 멀리 있으면 잔 부품(속눈썹·눈알·머리카락 부드러운 끝)을 끈다
   let near = true;
   let hairOn = true;
@@ -274,6 +325,7 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
       skin.material = mats;
     }
     hairOn = !w.head;
+    if (hat) hat.visible = !w.head;
     if (hair) {
       hair.visible = hairOn;
       if (hair.userData.soft) hair.userData.soft.visible = hairOn && near;

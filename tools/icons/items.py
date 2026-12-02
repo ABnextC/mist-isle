@@ -1225,6 +1225,16 @@ ICONS.update({
     'mg_shoes_iron': lambda s: horseshoe(s, 'iron'), 'mg_shoes_mist': lambda s: horseshoe(s, 'mist'),
 })
 
+def compass(s, rim='#b08a4a', glass='#d9ecf2'):
+    s.shadow(32, 55, 19, 3.4)
+    s.add(C(32, 32, 21, s.rad(rim, 0.3, -0.35)))
+    s.add(C(32, 32, 16.5, s.rad(glass, 0.2, -0.25)))
+    s.add(L('M32,18 L32,22 M32,42 L32,46 M18,32 L22,32 M42,32 L46,32', '#6a5a3a', 1.6, 0.8))
+    s.add(P('M32,20 L36,32 L32,34 L28,32 Z', '#c8443a', 0.8))
+    s.add(P('M32,44 L36,32 L32,30 L28,32 Z', '#e8e4d8', 0.8))
+    s.add(C(32, 32, 2, '#8a7a5a', 0.8))
+    s.add(HL('M20,26 Q24,19 32,17', 0.5, 1.6))
+
 # v3.9 콘텐츠 깊이: 새 재료·물건의 그림(색만 바꾼 변주가 많다)
 ICONS.update({
     'log_pine': lambda s: log(s, 'pine'), 'lumber_pine': lambda s: lumber(s, 'pine'),
@@ -1234,6 +1244,7 @@ ICONS.update({
     'herb_frost': moonflower,
     'potion_heal_hi': ICONS['potion_heal'], 'potion_mana_hi': ICONS['potion_mana'], 'potion_guard_hi': ICONS['potion_guard'],
     'arm_thick_vest': ICONS['arm_leather_vest'], 'arm_thick_pants': ICONS['arm_leather_pants'], 'arm_mist_robe': ICONS['arm_robe'],
+    'tool_survey_1': lambda s: compass(s, '#a0724a'), 'tool_survey_2': lambda s: compass(s, '#8a8f96'), 'tool_survey_3': lambda s: compass(s, '#7ab0d8', '#e6f4ff'),
     'furn_rug_thick': ICONS['furn_bearskin'], 'furn_table_pine': ICONS['furn_bookcase'], 'furn_chest_ironwood': ICONS['furn_bookcase'],
 })
 

@@ -5306,5 +5306,119 @@
     },
     "seconds": 18,
     "xp": 210
+  },
+  {
+    "id": "rc_survey_1",
+    "type": "craft",
+    "name": "탐사 추",
+    "skill": "tinkering",
+    "level": 8,
+    "station": "tinkerbench",
+    "stationTier": 1,
+    "slots": [
+      {
+        "key": "shaft",
+        "item": "lumber_birch",
+        "qty": 2
+      },
+      {
+        "key": "head",
+        "item": "ingot_copper",
+        "qty": 1
+      },
+      {
+        "key": "cord",
+        "item": "cloth_reed",
+        "qty": 1
+      }
+    ],
+    "stats": {
+      "durability": {
+        "shaft.strength": 0.5,
+        "head.toughness": 0.5
+      }
+    },
+    "output": {
+      "item": "tool_survey_1",
+      "qty": 1
+    },
+    "seconds": 8,
+    "xp": 40
+  },
+  {
+    "id": "rc_survey_2",
+    "type": "craft",
+    "name": "철 탐사봉",
+    "skill": "tinkering",
+    "level": 22,
+    "station": "tinkerbench",
+    "stationTier": 1,
+    "slots": [
+      {
+        "key": "shaft",
+        "item": "lumber_oak",
+        "qty": 2
+      },
+      {
+        "key": "head",
+        "item": "ingot_iron",
+        "qty": 1
+      },
+      {
+        "key": "cord",
+        "item": "cloth_flax",
+        "qty": 1
+      }
+    ],
+    "stats": {
+      "durability": {
+        "shaft.strength": 0.5,
+        "head.toughness": 0.5
+      }
+    },
+    "output": {
+      "item": "tool_survey_2",
+      "qty": 1
+    },
+    "seconds": 10,
+    "xp": 90
+  },
+  {
+    "id": "rc_survey_3",
+    "type": "craft",
+    "name": "명주 탐사 나침",
+    "skill": "tinkering",
+    "level": 34,
+    "station": "tinkerbench",
+    "stationTier": 1,
+    "slots": [
+      {
+        "key": "shaft",
+        "item": "lumber_ironwood",
+        "qty": 2
+      },
+      {
+        "key": "head",
+        "item": "ingot_mist",
+        "qty": 1
+      },
+      {
+        "key": "cord",
+        "item": "cloth_mist",
+        "qty": 1
+      }
+    ],
+    "stats": {
+      "durability": {
+        "shaft.strength": 0.5,
+        "head.toughness": 0.5
+      }
+    },
+    "output": {
+      "item": "tool_survey_3",
+      "qty": 1
+    },
+    "seconds": 14,
+    "xp": 170
   }
 ]

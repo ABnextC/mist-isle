@@ -8,6 +8,8 @@ import { pvpOn, inDisputed, pvpBonus, toggleError } from '../../core/systems/pvp
 import { ERR, fmtProps, fmtStats, stars, itemName, entryStar, describeEvent, ARMOR_CLASS, loadEffects, josa } from '../../core/text.js';
 import { equipLoad } from '../../core/systems/combat.js';
 import { masteryOf, mOf, loadoutOf, abilityOf, needXp, spentIn, learnError, resetCost } from '../../core/systems/mastery.js';
+import { fracOf, recipeOf } from '../../core/systems/salvage.js';
+import { toolOf } from '../../core/systems/survey.js';
 import { tradable, refPrice, npcPrice, bestBid, repairCost, entryStar as marketStar, bookOf, ordersOf, baseValue } from '../../core/market.js';
 import { countDeliverable } from '../../core/orders.js';
 import { xpProgress, starOf } from '../../core/formulas.js';
@@ -697,6 +699,7 @@ export function createHud(root, game, { touch, onAct }) {
       ${tile('territory', icon('shield'), '영지', 'T', warsOf(qctxL(), tagOf(qctxL(), a) || '-').length ? '전쟁 중' : '')}
       ${tile('skills', icon('skills'), '생활 스킬', 'K')}
       ${tile('journal', icon('journal'), '일지', 'J')}
+      ${tile('survey', '🧭', '탐사', '', toolOf({ data }, a) ? '' : '도구 필요')}
       ${tile('log', icon('log'), '기록', 'L')}
       ${isUnlocked(qctxL(), a, 'mount') || mountsOf(a).own.length ? tile('mount', '🐎', '탈것', 'V', mountsOf(a).pick ? esc(data.mounts[mountsOf(a).pick].name) : '마구간에서', !mountsOf(a).pick) : ''}
       ${tile('recall', icon('recall'), '귀환', 'H', cd > 0 ? `${Math.ceil(cd / 60)}분 뒤` : esc(townName(a.home)), cd > 0 || a.action?.type === 'recall')}
@@ -912,12 +915,42 @@ export function createHud(root, game, { touch, onAct }) {
       }).join('');
       if (rr) repair = `<h3>수리</h3><ul class="list">${rr}</ul><p class="muted">고칠 때마다 최대 내구가 ${data.config.repair.maxLoss * 100}%씩 준다. 고친 도구는 주문에 낼 수 없다.</p>`;
     }
+    // 분해(v3.10): 이 작업대에서 만드는 장비를 풀어 재료 일부를 돌려받는다
+    let dis = '';
+    {
+      const dctx = { data, cfg: data.config };
+      const eq = Object.values(a.equip || {});
+      const items = pools.flat().filter((e) => e.uid && data.items[e.item].kind === 'equipment' && !eq.includes(e.uid) && !data.items[e.item].bind && !e.named && recipeOf(dctx, e.item)?.station === station);
+      const dr = items.map((e) => {
+        const def = data.items[e.item];
+        const rc = recipeOf(dctx, e.item);
+        const f = fracOf(dctx, a, rc);
+        const back = rc.slots.filter((sl) => sl.item).map((sl) => `${itemName(data, sl.item)} 약 ${Math.round((sl.qty * f / (rc.output.qty || 1)) * 10) / 10}`).join(', ');
+        return `<li><div><b>${ii(def)} ${def.name}</b> ${gchip(e.star ?? 0)}<small>돌려받기 약 ${Math.round(f * 100)}% — ${back}</small></div>
+          <button data-act="dismantle" data-v="${e.uid}">분해</button></li>`;
+      }).join('');
+      if (dr) dis = `<h3>분해</h3><ul class="list">${dr}</ul><p class="muted">풀면 물건은 사라지고 재료 일부가 ‘분해 회수품’ 묶음으로 돌아온다(속성은 평범). 스킬이 레시피보다 높을수록 많이 돌려받는다(최대 ${Math.round(data.config.dismantle.max * 100)}%). 입은 것·귀속 물건은 못 푼다.</p>`;
+    }
     const live = town?.stations.find((x) => x.type === station);
     const tierNote = live ? `<p class="muted">${town.name} ${data.stations[station].name} ${live.tier}단계${(live.base ?? live.tier) > live.tier ? ' — 유지비가 밀려 1단계로 일한다' : ''}. 철·참나무를 다루는 제작은 2단계 작업대가 있어야 한다.</p>` : '';
     const note = station === 'hand'
       ? '<p class="muted">작업대가 필요한 제작은 마을의 각 작업대 앞에서 E로 연다.</p>'
       : `${tierNote}<p class="muted">재료는 ‘최고 품질’부터 자동으로 고른다. 대기열을 걸어 두고 채집하러 가도 된다.</p>`;
-    return `${queue ? `<h3>대기열 ${a.queue.length}/${data.config.craft.queueMax}</h3><ul class="list">${queue}</ul>` : ''}${repair}<ul class="list">${rows}</ul>${note}`;
+    return `${queue ? `<h3>대기열 ${a.queue.length}/${data.config.craft.queueMax}</h3><ul class="list">${queue}</ul>` : ''}${repair}${dis}<ul class="list">${rows}</ul>${note}`;
+  }
+
+  // 탐사(v3.10): 탐사 도구로 주변 산지의 방향·거리·속성 범위를 본다
+  function surveyHtml(a) {
+    const e = toolOf({ data }, a);
+    const cd = Math.max(0, Math.ceil(data.config.survey.cooldown - (game.state.t - (a.surveyAt ?? -1e9))));
+    const head = e
+      ? `<p><b>${ii(data.items[e.item])} ${data.items[e.item].name}</b> · 내구 ${e.dur}/${e.maxDur} · 보이는 거리 ${data.items[e.item].survey.range}m</p><div class="btns"><button class="pri" data-act="survey-go" ${cd ? 'disabled' : ''}>${cd ? `${cd}초 뒤` : '🧭 탐사하기'}</button></div>`
+      : '<p>탐사 도구가 없다. 소품 작업대에서 탐사 추·철 탐사봉·명주 탐사 나침을 만든다.</p>';
+    const S = a.survey;
+    const rows = (S?.found || []).map((f) => `<li><div><b>${esc(f.name)}</b> <small>${esc(f.label)} · ${f.dir}쪽 약 ${f.dist}m${f.left == null ? '' : ` · ${f.left + 1}일 안에 사라짐`}</small>
+      <small>${Object.entries(f.props).map(([k, [lo, hi]]) => `${esc(data.config.propNames[k] || k)} ${lo}~${hi}`).join(' · ')}</small></div></li>`).join('');
+    const body = S ? (rows ? `<h3>마지막 탐사</h3><ul class="list">${rows}</ul>` : '<p class="muted">마지막 탐사에서 도구가 닿는 곳에 산지가 없었다.</p>') : '';
+    return `${head}${body}<p class="muted">도구가 좋을수록 멀리 보고 값이 정확하다. 찾은 산지는 미니맵에 고리로 남는다. 정확한 자리는 걸어서 찾아야 한다.</p>`;
   }
 
   function skillsHtml(a) {
@@ -1722,6 +1755,7 @@ export function createHud(root, game, { touch, onAct }) {
     }
     else if (panel.kind === 'menu') html = menuHtml(a);
     else if (panel.kind === 'journal') html = journalHtml(a);
+    else if (panel.kind === 'survey') { title = '🧭 탐사'; html = surveyHtml(a); }
     else if (panel.kind === 'talk') {
       title = `💬 ${data.npcs[panel.npc]?.name ?? ''}`;
       html = talkHtml(a);

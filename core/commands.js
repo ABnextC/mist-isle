@@ -21,6 +21,8 @@ import { placeAsk, placeBid, cancelOrder, npcSell, tradable, repairCost, findOrd
 import { contribute, projectOpen, needLeft, silverLeft, shipFee } from './settlements.js';
 import { deliver, countDeliverable } from './orders.js';
 import { addXp } from './systems/progress.js';
+import { dismantleError, dismantle as doDismantle } from './systems/salvage.js';
+import { surveyError, survey as doSurvey } from './systems/survey.js';
 import { startAttack, startDodge, interrupt, equipped, equipLoad, heavyCostOf, dodgeCostOf, weaponOf, startAbility, addAura } from './systems/combat.js';
 import { learnError, learn, loadoutOf, abilityOf, mOf, resetCost } from './systems/mastery.js';
 import { corpseOpen, skinLoot, skinSeconds } from './systems/mobs.js';
@@ -587,6 +589,21 @@ const REPAIR = {
     ctx.emit('repair', { actor: a.id, uid: e.uid, item: e.item, cost, maxDur: e.maxDur, repairs: e.repairs });
     questNote(ctx, a, 'repair');
   },
+};
+
+// 분해(v3.10): 작업대 앞에서 만든 장비를 풀어 재료 일부를 돌려받는다
+const DISMANTLE = {
+  validate(ctx, a, c) {
+    const r = dismantleError(ctx, a, c);
+    return typeof r === 'string' ? r : r;
+  },
+  execute(ctx, a, c, p) { doDismantle(ctx, a, p); },
+};
+
+// 탐사(v3.10): 탐사 도구로 주변 산지를 본다
+const SURVEY = {
+  validate(ctx, a) { return surveyError(ctx, a); },
+  execute(ctx, a, c, p) { doSurvey(ctx, a, p); },
 };
 
 // ── 전투(v0.3) ─────────────────────────────────────
@@ -1652,7 +1669,7 @@ const HANDLERS = {
   HOUSE_BUY, HOUSE_UPGRADE, HOUSE_PLACE, HOUSE_TAKE, REST, GARDEN_PLANT, GARDEN_HARVEST,
   FERRY, GUILD_CREATE, GUILD_JOIN, GUILD_LEAVE, GUILD_HIRE, GUILD_DISMISS, GUILD_GIVE, GUILD_PUT, GUILD_TAKE,
   MOVE, MOVE_INPUT, GATHER, CRAFT, EAT, STORE, TAKE, SET_AUTOPILOT, RECALL,
-  MARKET_SELL, MARKET_BUY, MARKET_CANCEL, MARKET_DUMP, ORDER_DELIVER, REPAIR,
+  MARKET_SELL, MARKET_BUY, MARKET_CANCEL, MARKET_DUMP, ORDER_DELIVER, REPAIR, DISMANTLE, SURVEY,
   EQUIP, UNEQUIP, ATTACK, DODGE, BLOCK, ABILITY, SWAP_WEAPON, MASTERY_LEARN, LOADOUT_SET, MASTERY_RESET, SKIN, SET_HOME, SHIP, CONTRIBUTE,
 };
 

@@ -1,5 +1,5 @@
 {
-  "dataVersion": 44,
+  "dataVersion": 45,
   "skillCap": 60,
   "time": {
     "secondsPerGameDay": 3600,
@@ -1855,5 +1855,23 @@
       "name": "전설",
       "color": "#ff9b3d"
     }
-  ]
+  ],
+  "dismantle": {
+    "min": 0.2,
+    "max": 0.4,
+    "perLevel": 0.004,
+    "xp": 0.15
+  },
+  "salvage": {
+    "prop": [
+      30,
+      40
+    ]
+  },
+  "survey": {
+    "cooldown": 8,
+    "durCost": 1,
+    "good": 60,
+    "fine": 72
+  }
 }

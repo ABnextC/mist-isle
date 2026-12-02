@@ -35,7 +35,10 @@ export function createMinimap(canvas, game, terrain) {
     g.strokeStyle = mark ? 'rgba(140, 225, 255, 0.85)' : 'rgba(255, 238, 170, 0.7)';
     // 산지 소문 고리는 3장부터(v0.5.2 해금)
     const rumors = isUnlocked({ state, data }, a, 'rumors');
-    for (const v of rumors ? Object.values(state.veins) : []) {
+    // 탐사 도구(v3.10)로 찾은 산지는 소문이 열리기 전에도 고리로 남는다
+    const seen = new Set((a.survey && a.survey.region === region.id ? a.survey.found : []).map((f) => f.vein));
+    for (const v of Object.values(state.veins)) {
+      if (!rumors && !seen.has(v.id)) continue;
       if (v.common || !v.center || v.region !== region.id) continue;
       const [px, py] = toPx(v.center[0], v.center[1]);
       g.beginPath();

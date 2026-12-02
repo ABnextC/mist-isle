@@ -708,6 +708,17 @@ async function boot() {
       case 'mk-cancel': game.dispatch({ type: 'MARKET_CANCEL', actor: PID, id: Number(v) }); break;
       case 'mk-bulk': bulkSell(); break;
       case 'repair': game.dispatch({ type: 'REPAIR', actor: PID, uid: v }); break;
+      case 'dismantle': {
+        const r = game.dispatch({ type: 'DISMANTLE', actor: PID, uid: v });
+        if (!r.ok) hud.toast(ERR[r.error] || r.error, 'bad');
+        break;
+      }
+      case 'survey': hud.toggle('survey'); break;
+      case 'survey-go': {
+        const r = game.dispatch({ type: 'SURVEY', actor: PID });
+        if (!r.ok) hud.toast(ERR[r.error] || r.error, 'bad');
+        break;
+      }
       case 'ord-deliver': game.dispatch({ type: 'ORDER_DELIVER', actor: PID, order: v }); break;
       case 'store-all': game.dispatch({ type: 'STORE', actor: PID, all: true }); break;
       case 'take': game.dispatch({ type: 'TAKE', actor: PID, key: v }); break;

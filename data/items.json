@@ -4464,5 +4464,71 @@
         "round": 0
       }
     }
+  },
+  {
+    "id": "tool_survey_1",
+    "name": "탐사 추",
+    "kind": "equipment",
+    "stage": "tool",
+    "tier": 1,
+    "value": 110,
+    "icon": "🧭",
+    "survey": {
+      "range": 120,
+      "err": 24,
+      "step": 50
+    },
+    "statConvert": {
+      "durability": {
+        "base": 70,
+        "per": 1.2,
+        "round": 0
+      }
+    },
+    "weight": 0.4
+  },
+  {
+    "id": "tool_survey_2",
+    "name": "철 탐사봉",
+    "kind": "equipment",
+    "stage": "tool",
+    "tier": 2,
+    "value": 320,
+    "icon": "🧭",
+    "survey": {
+      "range": 220,
+      "err": 14,
+      "step": 25
+    },
+    "statConvert": {
+      "durability": {
+        "base": 100,
+        "per": 2.4,
+        "round": 0
+      }
+    },
+    "weight": 0.4
+  },
+  {
+    "id": "tool_survey_3",
+    "name": "명주 탐사 나침",
+    "kind": "equipment",
+    "stage": "tool",
+    "tier": 3,
+    "value": 900,
+    "icon": "🧭",
+    "survey": {
+      "range": 360,
+      "err": 6,
+      "step": 10
+    },
+    "statConvert": {
+      "durability": {
+        "base": 130,
+        "per": 3.5999999999999996,
+        "round": 0
+      }
+    },
+    "weight": 0.4
   }
 ]

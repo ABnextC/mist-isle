@@ -13,6 +13,7 @@ import { keyOf, effectiveProps, countItem } from '../core/inventory.js';
 import { fitsHabitat, regionAt, makeTerrain } from '../core/terrain.js';
 import { deserialize } from '../core/save.js';
 import * as L from '../client/game/playlog-core.js';
+import { fracOf } from '../core/systems/salvage.js';
 import { allOrders, bookOf } from '../core/market.js';
 import { storeOf, nearestSettlement, npcPos, sitePos, objPos, stationFor } from '../core/world.js';
 import { yawTo } from '../core/systems/combat.js';
@@ -1356,7 +1357,7 @@ test('v0.5 세이브(1장 끝)를 불러오면 2장이 이어지고, 옛 등불�
   const g = loadGame({ data, save: old });
   const st = g.state;
   eq(st.meta.dataVersion, cfg.dataVersion);
-  eq(st.meta.engine, '3.9.0');
+  eq(st.meta.engine, '3.10.0');
   const count = (groups, t) => Object.values(groups).filter((x) => x.type === t && !x.site && x.x < 600).length; // 등대섬만(v0.6 본섬 무리 빼고)
   for (const t of ['crab', 'deer', 'boar', 'wolf', 'mist_wolf']) eq(count(st.mobGroups, t), count(before.mobGroups, t), `${t} 무리 수`);
   eq(count(st.mobGroups, 'mist_wraith'), data.creatures.mist_wraith.groups, '밤 망령 무리');
@@ -1548,7 +1549,7 @@ test('v0.5.2 세이브(데이터 9)를 불러오면 본섬이 생기고 AI 개�
   for (const ag of s.econ.agents) ag.home = ag.home === 's_valley' ? 's_forest' : 's_lighthouse';
   const g = loadGame({ data, save: JSON.stringify(obj) });
   const st = g.state;
-  eq(st.meta.engine, '3.9.0');
+  eq(st.meta.engine, '3.10.0');
   eq(st.meta.dataVersion, data.config.dataVersion, '데이터 버전');
   ok(st.settlements.s_port && st.settlements.s_valley, '본섬 두 마을');
   ok(Object.values(st.nodes).filter((n) => onMain(n.x)).length > 150, '본섬 노드');
@@ -3023,7 +3024,7 @@ test('이주 34→35→36: 탈것·길잡이 돌·귀걸이 자리를 만들고,
   obj.state.meta.dataVersion = 34;
   const g2 = loadGame({ data, save: JSON.stringify(obj) });
   const a = g2.state.actors.p1;
-  eq(g2.state.meta.engine, '3.9.0');
+  eq(g2.state.meta.engine, '3.10.0');
   ok(a.mounts && a.mounts.own.length === 0 && a.riding === null);
   ok(a.equip && 'ear' in a.equip, '이주 35→36: 귀걸이 자리');
   ok(a.ways.w_lighthouse != null && a.ways.w_forest != null && a.ways.w_gull != null, '등대섬 마을 돌');
@@ -3724,7 +3725,7 @@ test('저장 이주 40→41: 옛 저장은 달무리 만이 생기고, 있던 �
   ok(n(s2.mobGroups, (m) => m.x > 4000) >= 8, '새 무리');
   ok(n(s2.nodes, (m) => m.x > 4000) >= 60, '새 노드');
   ok(s2.settlements.s_moon && s2.settlements.s_salt, '새 마을');
-  eq(s2.meta.engine, '3.9.0');
+  eq(s2.meta.engine, '3.10.0');
 });
 
 test('사람 플레이 기록: 기록·요약·막힌 의뢰·자르기', () => {
@@ -3763,7 +3764,7 @@ test('저장 이주 42→43: 엔진 표시만 바뀐다', () => {
   const st = JSON.parse(JSON.stringify(g.state));
   st.meta.engine = '3.7.0';
   const out = deserialize(JSON.stringify({ format: 'mist-isle-save', dataVersion: 42, state: st }), data);
-  eq((out.state || out).meta.engine, '3.9.0');
+  eq((out.state || out).meta.engine, '3.10.0');
 });
 
 test('콘텐츠 깊이(v3.9): 새 재료마다 얻는 길과 쓰는 길이 있고, 레시피 재료는 모두 실존한다', () => {
@@ -3835,7 +3836,7 @@ test('저장 이주 43→44: 옛 저장에 새 산지·무리가 생기고, 있�
   ok(Object.keys(s2.veins).length > before.veins, '산지가 늘었다');
   ok(Object.values(s2.mobGroups).some((m) => m.type === 'ash_bear') && Object.values(s2.mobGroups).some((m) => m.type === 'mist_boar'), '새 무리');
   eq(Object.values(s2.mobGroups).filter((m) => !['ash_bear', 'mist_boar', 'frost_bear', 'core_wraith'].includes(m.type)).length, before.groups, '있던 무리 그대로');
-  eq(s2.meta.engine, '3.9.0');
+  eq(s2.meta.engine, '3.10.0');
 });
 
 test('콘텐츠 깊이(v3.9): 노드 자리는 소수 첫째 자리로 맞춘 뒤에도 서식지 안이다(여러 시드)', () => {
@@ -3843,6 +3844,90 @@ test('콘텐츠 깊이(v3.9): 노드 자리는 소수 첫째 자리로 맞춘 �
     const g = createGame({ data, seed });
     for (const n of Object.values(g.state.nodes)) ok(fitsHabitat(g.terrain, regionAt(data.lists.regions, n.x), data.nodes[n.type], n.x, n.z), `시드 ${seed} ${n.type} ${n.x},${n.z}`);
   }
+});
+
+test('분해(v3.10): 작업대 앞에서 만든 장비를 풀면 재료 20~40%가 회수품 묶음으로 돌아온다', () => {
+  const g = createGame({ data, seed: 31 });
+  const a = g.state.actors.p1;
+  const town = g.state.settlements.s_lighthouse;
+  const bench = town.stations.find((s) => s.type === 'armorbench') || Object.values(g.state.settlements).flatMap((t) => t.stations).find((s) => s.type === 'armorbench');
+  ok(bench, '갑주 작업대');
+  const owner = Object.values(g.state.settlements).find((t) => t.stations.includes(bench));
+  a.x = bench.x + 2; a.z = bench.z;
+  const entry = { uid: 'u_dis1', item: 'arm_leather_vest', stats: { armor: 6, durability: 140 }, star: 2, dur: 140, maxDur: 140, broken: false };
+  a.bag.push(entry);
+  eq(g.dispatch({ type: 'DISMANTLE', actor: 'p1', uid: 'nope' }).error, 'no_item');
+  a.equip = a.equip || {}; a.equip.chest = 'u_dis1';
+  eq(g.dispatch({ type: 'DISMANTLE', actor: 'p1', uid: 'u_dis1' }).error, 'equipped', '입은 것');
+  a.equip.chest = null;
+  a.x = owner.x + 80; a.z = owner.z + 80;
+  eq(g.dispatch({ type: 'DISMANTLE', actor: 'p1', uid: 'u_dis1' }).error, 'no_station', '작업대에서 멀면');
+  a.x = bench.x + 2; a.z = bench.z;
+  const got = [];
+  g.on('dismantle', (e) => got.push(e));
+  const r = g.dispatch({ type: 'DISMANTLE', actor: 'p1', uid: 'u_dis1' });
+  ok(r.ok, r.error);
+  ok(!a.bag.some((x) => x.uid === 'u_dis1'), '장비가 사라진다');
+  eq(got.length, 1);
+  ok(got[0].frac >= 0.2 && got[0].frac <= 0.4, `몫 ${got[0].frac}`);
+  const rec = data.recipes.rc_leather_vest;
+  for (const x of got[0].got) { const sl = rec.slots.find((s) => s.item === x.item); ok(sl, x.item); ok(x.qty <= Math.ceil(sl.qty * 0.4), `${x.item} ${x.qty}`); }
+  ok(g.state.lots.Lsalv_leather, '회수품 묶음');
+  // 돌려받은 건 다시 쓸 수 있다: 같은 묶음끼리 쌓인다
+  const have = [...a.bag, ...storeOf(a, owner.id)].filter((x) => x.item === 'leather' || x.item === 'cloth_reed');
+  ok(got[0].got.length === 0 || have.length > 0, '가방·창고에 들어옴');
+  // 귀속·만들 수 없는 물건
+  a.bag.push({ uid: 'u_dis2', item: 'arm_heart_cuirass', stats: {}, star: 4, dur: 10, maxDur: 10 });
+  const hb = data.items.arm_heart_cuirass.bind;
+  eq(g.dispatch({ type: 'DISMANTLE', actor: 'p1', uid: 'u_dis2' }).error, hb ? 'bound' : 'no_station', '심장 흉갑');
+});
+
+test('분해(v3.10): 스킬이 높을수록 많이 돌려받고, 최대 40%를 넘지 않는다', () => {
+  const g = createGame({ data, seed: 32 });
+  const a = g.state.actors.p1;
+  const r = data.recipes.rc_iron_cuirass;
+  const lo = fracOf({ cfg: g.cfg || data.config }, a, r);
+  a.skills[r.skill].level = r.level + 200;
+  const hi = fracOf({ cfg: g.cfg || data.config }, a, r);
+  ok(lo >= 0.2 && lo < hi, `${lo} < ${hi}`);
+  near(hi, 0.4, 1e-9, '최대 40%');
+});
+
+test('탐사(v3.10): 탐사 도구가 있어야 하고, 좋은 도구일수록 멀리·정확히 보며, 다시 쓰려면 기다린다', () => {
+  const g = createGame({ data, seed: 33 });
+  const a = g.state.actors.p1;
+  eq(g.dispatch({ type: 'SURVEY', actor: 'p1' }).error, 'no_survey_tool');
+  const t1 = { uid: 'u_sv1', item: 'tool_survey_1', stats: { durability: 50 }, dur: 50, maxDur: 50, broken: false };
+  a.bag.push(t1);
+  let r = g.dispatch({ type: 'SURVEY', actor: 'p1' });
+  ok(r.ok, r.error);
+  const f1 = a.survey.found;
+  ok(f1.length > 0, '가까운 산지가 보인다');
+  for (const f of f1) { ok(f.dist >= 0 && f.dist % 50 === 0, `거리 ${f.dist}`); ok(['동', '북동', '북', '북서', '서', '남서', '남', '남동'].includes(f.dir), f.dir); }
+  eq(t1.dur, 49, '내구도 1');
+  eq(g.dispatch({ type: 'SURVEY', actor: 'p1' }).error, 'too_soon');
+  g.advance(10);
+  a.bag.push({ uid: 'u_sv3', item: 'tool_survey_3', stats: { durability: 90 }, dur: 90, maxDur: 90, broken: false });
+  r = g.dispatch({ type: 'SURVEY', actor: 'p1' });
+  ok(r.ok, r.error);
+  const f3 = a.survey.found;
+  ok(f3.length >= f1.length, '더 멀리 본다');
+  const w = (f) => Object.values(f.props).reduce((m, [lo, hi]) => Math.max(m, hi - lo), 0);
+  ok(f3.every((f) => w(f) <= 12 + 1), '명주 나침은 속성 범위가 좁다');
+  ok(f1.every((f) => w(f) >= 20), '추는 범위가 넓다');
+  const lot = (id) => g.state.lots[g.state.veins[id].lot].props;
+  for (const f of f3) for (const [k, [lo, hi]] of Object.entries(f.props)) ok(lo <= lot(f.vein)[k] && lot(f.vein)[k] <= hi, '실제 값이 범위 안');
+});
+
+test('도구 레시피(v3.10): 탐사 도구 셋을 소품 작업대에서 만들 수 있다', () => {
+  for (const id of ['rc_survey_1', 'rc_survey_2', 'rc_survey_3']) {
+    const r = data.recipes[id];
+    ok(r && r.station === 'tinkerbench', id);
+    ok(data.items[r.output.item].survey, '탐사 도구');
+    for (const sl of r.slots) ok(data.items[sl.item], sl.item);
+  }
+  ok(data.items.tool_survey_3.survey.range > data.items.tool_survey_1.survey.range);
+  ok(data.items.tool_survey_3.survey.err < data.items.tool_survey_1.survey.err);
 });
 
 console.log(`\n${pass}개 통과, ${fail}개 실패`);

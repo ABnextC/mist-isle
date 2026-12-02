@@ -42,6 +42,7 @@ export function leaveActor(game, { id }) {
   a.dest = null;
   a.nav = null;
   if (a.cb) a.cb.block = false;
+  if (a.ai?.mem) a.ai.mem.fight = null; // 싸우던 중이면 멈춘다(다시 들어오면 자동 조종이 새로 정한다)
   game._ctx.emit('net.leave', { actor: id, name: a.name });
 }
 

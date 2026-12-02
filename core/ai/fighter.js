@@ -122,5 +122,5 @@ export function fightTick(ctx, a) {
 
 // 게임 틱마다: 싸움 중인 봇만 돌린다
 export function fightersTick(ctx) {
-  for (const a of Object.values(ctx.state.actors)) if (a.ai?.on && a.ai.mem?.fight) fightTick(ctx, a);
+  for (const a of Object.values(ctx.state.actors)) if (a.ai?.on && !a.offline && a.ai.mem?.fight) fightTick(ctx, a);
 }

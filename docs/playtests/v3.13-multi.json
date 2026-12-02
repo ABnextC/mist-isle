@@ -1,0 +1,193 @@
+{
+ "players": 6,
+ "ticks": 72000,
+ "speed": 12,
+ "seed": 5,
+ "events": [
+  {
+   "tick": 14405,
+   "what": "c2 랙 시작(틱 못 받아 쌓음)"
+  },
+  {
+   "tick": 21600,
+   "what": "c2 랙 끝(몰아서 따라잡기)"
+  },
+  {
+   "tick": 25210,
+   "what": "c1 상태를 일부러 어긋나게 함(해시 점검이 잡고 다시 받아야 함)"
+  },
+  {
+   "tick": 32403,
+   "what": "c3 끊김(p3)"
+  },
+  {
+   "tick": 33362,
+   "what": "c3 다시 접속(p3)"
+  },
+  {
+   "tick": 43243,
+   "what": "늦손님 합류(p7)"
+  },
+  {
+   "tick": 50447,
+   "what": "말하기"
+  }
+ ],
+ "clients": {
+  "c1": {
+   "pid": "p1",
+   "desyncs": 1,
+   "resyncs": 1,
+   "why": [
+    "hash"
+   ],
+   "joins": 1,
+   "injected": 1
+  },
+  "c2": {
+   "pid": "p2",
+   "desyncs": 0,
+   "resyncs": 0,
+   "why": [],
+   "joins": 1,
+   "injected": 0
+  },
+  "c4": {
+   "pid": "p4",
+   "desyncs": 0,
+   "resyncs": 0,
+   "why": [],
+   "joins": 1,
+   "injected": 0
+  },
+  "c5": {
+   "pid": "p5",
+   "desyncs": 0,
+   "resyncs": 0,
+   "why": [],
+   "joins": 1,
+   "injected": 0
+  },
+  "c6": {
+   "pid": "p6",
+   "desyncs": 0,
+   "resyncs": 0,
+   "why": [],
+   "joins": 1,
+   "injected": 0
+  },
+  "c3": {
+   "pid": "p3",
+   "desyncs": 0,
+   "resyncs": 0,
+   "why": [],
+   "joins": 2,
+   "injected": 0
+  },
+  "c9": {
+   "pid": "p7",
+   "desyncs": 0,
+   "resyncs": 0,
+   "why": [],
+   "joins": 1,
+   "injected": 0
+  }
+ },
+ "problems": [],
+ "dropAt": {
+  "id": "p3",
+  "before": "{\"x\":202.076,\"z\":69.916}",
+  "gathers": null,
+  "offlineMoved": false,
+  "back": "p3",
+  "afterOffline": false
+ },
+ "finalTick": 72005,
+ "hashEqual": {
+  "c1": true,
+  "c2": true,
+  "c4": true,
+  "c5": true,
+  "c6": true,
+  "c3": true,
+  "c9": true
+ },
+ "progress": {
+  "p1": {
+   "name": "시험1",
+   "offline": false,
+   "silver": 118,
+   "level": 2,
+   "autopilot": true,
+   "x": 165,
+   "z": 134
+  },
+  "p2": {
+   "name": "시험2",
+   "offline": false,
+   "silver": 224,
+   "level": 3,
+   "autopilot": true,
+   "x": 210,
+   "z": 64
+  },
+  "p3": {
+   "name": "시험3",
+   "offline": false,
+   "silver": 147,
+   "level": 3,
+   "autopilot": true,
+   "x": 131,
+   "z": 214
+  },
+  "p4": {
+   "name": "시험4",
+   "offline": false,
+   "silver": 38,
+   "level": 2,
+   "autopilot": true,
+   "x": 316,
+   "z": 204
+  },
+  "p5": {
+   "name": "시험5",
+   "offline": false,
+   "silver": 238,
+   "level": 2,
+   "autopilot": true,
+   "x": 131,
+   "z": 214
+  },
+  "p6": {
+   "name": "시험6",
+   "offline": false,
+   "silver": 40,
+   "level": 2,
+   "autopilot": true,
+   "x": 56,
+   "z": 119
+  },
+  "p7": {
+   "name": "늦손님",
+   "offline": false,
+   "silver": 40,
+   "level": 1,
+   "autopilot": true,
+   "x": 73,
+   "z": 38
+  }
+ },
+ "server": {
+  "wallSec": 213,
+  "ticksPerSec": 338,
+  "msPerTick": 0.42
+ },
+ "bytes": {
+  "tick": 15561368,
+  "snapshot": 411730,
+  "welcome": 0,
+  "other": 122572,
+  "tickPerClientPerSec": 926
+ },
+ "saveBytes": 370806
+}

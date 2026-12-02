@@ -20,7 +20,7 @@ const arg = (k, d) => {
   return i > 0 ? process.argv[i + 1] : d;
 };
 
-export async function startServer({ port = 8787, seed = 7, world = null, quiet = false, saveEvery = 60 } = {}) {
+export async function startServer({ port = 8787, seed = 7, world = null, quiet = false, saveEvery = 60, speed = 1 } = {}) {
   const data = await loadData();
   const HZ = data.config.time.hz;
   let game;
@@ -121,6 +121,9 @@ export async function startServer({ port = 8787, seed = 7, world = null, quiet =
   const ms = 1000 / HZ;
   let last = performance.now();
   let acc = 0;
+  let paused = false;
+  let tickMs = 0; // 틱을 돌리고 보내는 데 쓴 시간 합(측정용)
+  let tickN = 0;
   let saveAt = Date.now() + saveEvery * 1000;
   function save() {
     if (!world) return;
@@ -130,20 +133,24 @@ export async function startServer({ port = 8787, seed = 7, world = null, quiet =
   }
   const timer = setInterval(() => {
     const now = performance.now();
-    acc += now - last;
+    acc += (now - last) * speed; // speed는 시험용 빨리 감기(실서버는 1)
     last = now;
+    if (paused) acc = 0;
     let n = 0;
-    while (acc >= ms && n < 8) {
+    while (acc >= ms && n < 8 * speed) {
       acc -= ms;
       n++;
       const ops = queue;
       queue = [];
       const tick = game.state.tick;
+      const t0 = performance.now();
       stepWith(game, ops);
       broadcast({ t: 'tick', tick, ops });
       if (game.state.tick % HASH_EVERY === 0) broadcast({ t: 'hash', tick: game.state.tick, h: game.hash() });
+      tickMs += performance.now() - t0;
+      tickN++;
     }
-    if (acc > ms * 8) acc = 0; // 너무 밀리면 버린다
+    if (acc > ms * 8 * speed) acc = 0; // 너무 밀리면 버린다
     if (Date.now() > saveAt) {
       saveAt = Date.now() + saveEvery * 1000;
       save();
@@ -158,6 +165,8 @@ export async function startServer({ port = 8787, seed = 7, world = null, quiet =
     game,
     clients,
     save,
+    pause(on = true) { paused = on; },
+    stats() { return { tickMs, tickN }; },
     async close() {
       clearInterval(timer);
       for (const conn of clients.keys()) conn.close(1001);

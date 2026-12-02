@@ -159,7 +159,9 @@ function wrap(ctx, bus) {
       const next = deserialize(save, data);
       for (const k of Object.keys(state)) delete state[k];
       Object.assign(state, next);
-      ctx.obstaclesDirty = true;
+      // v3.13: ctx가 옛 난수 배열을 쥐고 있어 다시 받은 뒤에도 서버와 난수 흐름이 갈라졌다. 새 배열로 다시 잇는다
+      ctx.rng = makeRng(state.rng);
+      ctx.refreshStatics(); // 새로 선 건물이 있으면 충돌도 같이(refreshStatics가 obstaclesDirty를 켠다)
       refreshObstacles(ctx);
     },
     save: () => serialize(state),

@@ -1366,7 +1366,7 @@ test('v0.5 세이브(1장 끝)를 불러오면 2장이 이어지고, 옛 등불�
   const g = loadGame({ data, save: old });
   const st = g.state;
   eq(st.meta.dataVersion, cfg.dataVersion);
-  eq(st.meta.engine, '3.12.0');
+  eq(st.meta.engine, '3.13.0');
   const count = (groups, t) => Object.values(groups).filter((x) => x.type === t && !x.site && x.x < 600).length; // 등대섬만(v0.6 본섬 무리 빼고)
   for (const t of ['crab', 'deer', 'boar', 'wolf', 'mist_wolf']) eq(count(st.mobGroups, t), count(before.mobGroups, t), `${t} 무리 수`);
   eq(count(st.mobGroups, 'mist_wraith'), data.creatures.mist_wraith.groups, '밤 망령 무리');
@@ -1558,7 +1558,7 @@ test('v0.5.2 세이브(데이터 9)를 불러오면 본섬이 생기고 AI 개�
   for (const ag of s.econ.agents) ag.home = ag.home === 's_valley' ? 's_forest' : 's_lighthouse';
   const g = loadGame({ data, save: JSON.stringify(obj) });
   const st = g.state;
-  eq(st.meta.engine, '3.12.0');
+  eq(st.meta.engine, '3.13.0');
   eq(st.meta.dataVersion, data.config.dataVersion, '데이터 버전');
   ok(st.settlements.s_port && st.settlements.s_valley, '본섬 두 마을');
   ok(Object.values(st.nodes).filter((n) => onMain(n.x)).length > 150, '본섬 노드');
@@ -3034,7 +3034,7 @@ test('이주 34→35→36: 탈것·길잡이 돌·귀걸이 자리를 만들고,
   obj.state.meta.dataVersion = 34;
   const g2 = loadGame({ data, save: JSON.stringify(obj) });
   const a = g2.state.actors.p1;
-  eq(g2.state.meta.engine, '3.12.0');
+  eq(g2.state.meta.engine, '3.13.0');
   ok(a.mounts && a.mounts.own.length === 0 && a.riding === null);
   ok(a.equip && 'ear' in a.equip, '이주 35→36: 귀걸이 자리');
   ok(a.ways.w_lighthouse != null && a.ways.w_forest != null && a.ways.w_gull != null, '등대섬 마을 돌');
@@ -3595,6 +3595,98 @@ await atest('서버에 둘이 붙어 같은 섬을 돈다: 서로 보이고, 움
   await srv.close();
 });
 
+console.log('멀티 실전 (v3.13)');
+
+test('사람끼리 거래·길드·결투가 록스텝에서도 서버와 손님이 끝까지 같다(거래소 판매→구매, 길드 만들기·들어가기, 분쟁 구역 결투)', () => {
+  const server = createGame({ data, seed: 21, actors: [] });
+  const client = loadGame({ data, save: server.save() });
+  const both = (fn) => { fn(server); fn(client); };
+  const joins = [{ op: 'join', id: 'p1', name: '파는이' }, { op: 'join', id: 'p2', name: '사는이' }];
+  stepWith(server, joins); stepWith(client, joins);
+  const town = data.lists.regions[0].settlements[0];
+  both((g) => {
+    for (const id of ['p1', 'p2']) { g.state.actors[id].unlockAll = true; Object.assign(g.state.actors[id], { x: town.x, z: town.z }); }
+    g.state.actors.p1.bag.push({ item: 'stone', lot: null, bonus: null, qty: 20 });
+    g.state.actors.p2.silver = 20000;
+    g.state.actors.p1.silver = 5000;
+  });
+  const run = (ops, ticks = 1) => { for (let i = 0; i < ticks; i++) { const o = i === 0 ? ops : []; stepWith(server, o); stepWith(client, o); } };
+  const cmd = (id, c) => ({ op: 'cmd', cmd: sanitizeCmd(c, id) });
+  const board = server.statics.find((o) => o.kind === 'board');
+  ok(board, '게시판이 있다');
+  const key = keyOf(server.state.actors.p1.bag.find((e) => e.item === 'stone'));
+  run([cmd('p1', { type: 'MARKET_SELL', key, qty: 10, price: 900 })], 3);
+  run([cmd('p2', { type: 'MARKET_BUY', item: 'stone', qty: 10, price: 900, ioc: true })], 5);
+  eq(client.hash(), server.hash(), '거래 뒤 해시');
+  ok(countItem([server.state.actors.p2.bag, ...Object.values(server.state.actors.p2.storages || {})], 'stone') === 10 && server.state.actors.p2.silver < 20000, '사는 사람이 10개를 샀다');
+  // 길드(게시판 곁에서)
+  both((g) => { for (const id of ['p1', 'p2']) Object.assign(g.state.actors[id], { x: board.x, z: board.z }); });
+  run([cmd('p1', { type: 'GUILD_CREATE', name: '안개조합' })], 2);
+  const gid = server.state.actors.p1.guild;
+  if (gid) run([cmd('p2', { type: 'GUILD_JOIN', guild: gid })], 2);
+  eq(client.hash(), server.hash(), '길드 뒤 해시');
+  ok(gid && server.state.actors.p2.guild === gid, '길드에 들어갔다');
+  // 결투: 분쟁 구역으로 둘 다 데려가 한쪽이 벤다
+  const band = data.rivals.bands[0];
+  const reg = data.regions[band.region];
+  const zn = (reg.zones || []).find((z) => z.id === band.zone);
+  ok(zn && zn.disputed, '분쟁 구역이 있다');
+  const cx = (reg.bounds[0] + reg.bounds[2]) / 2;
+  const cz = zn.z0 + 20;
+  both((g) => {
+    Object.assign(g.state.actors.p1, { x: cx, z: cz, yaw: 0 });
+    Object.assign(g.state.actors.p2, { x: cx, z: cz + 1.2 });
+    g.state.actors.p1.faction = { id: 'lantern', inf: 0 };
+    g.state.actors.p2.faction = { id: 'gray', inf: 0 };
+  });
+  const hp0 = server.state.actors.p2.cb.hp;
+  for (let i = 0; i < 12; i++) run([cmd('p1', { type: 'ATTACK', kind: 'light', yaw: 0 })], 20);
+  eq(client.hash(), server.hash(), '결투 뒤 해시');
+  ok(server.state.actors.p2.cb.hp < hp0 || server.state.actors.p2.cb.downUntil > 0, `맞은 쪽이 다쳤다(${hp0}→${server.state.actors.p2.cb.hp})`);
+});
+
+test('다시 받기: 서버 세이브를 받은 손님이 같은 난수 흐름을 잇는다(받은 뒤 오래 돌려도 서버와 같다)', () => {
+  const server = createGame({ data, seed: 31, actors: [] });
+  const joins = [{ op: 'join', id: 'p1', name: '하나' }];
+  stepWith(server, joins);
+  server.state.actors.p1.ai = { on: true, profile: 'persona_sol', mem: {} };
+  for (let i = 0; i < 900; i++) stepWith(server, []);
+  // 어긋난 손님(다른 시점)이 서버 세이브를 adopt한다
+  const stale = createGame({ data, seed: 31, actors: [] });
+  stepWith(stale, joins);
+  for (let i = 0; i < 300; i++) stepWith(stale, []);
+  stale.adopt(server.save());
+  eq(stale.hash(), server.hash(), 'adopt 직후');
+  for (let i = 0; i < 1500; i++) { stepWith(server, []); stepWith(stale, []); }
+  eq(stale.hash(), server.hash(), '1500틱 뒤(난수 흐름이 이어진다)');
+});
+
+test('나간 사람은 자동 조종을 켜 두었어도 움직이지 않고, 다시 들어오면 이어 움직인다', () => {
+  const g = createGame({ data, seed: 41, actors: [] });
+  stepWith(g, [{ op: 'join', id: 'p1', name: '하나' }]);
+  g.state.actors.p1.ai = { on: true, profile: 'persona_sol', mem: {} };
+  for (let i = 0; i < 600; i++) stepWith(g, []);
+  const a = g.state.actors.p1;
+  stepWith(g, [{ op: 'leave', id: 'p1' }]);
+  const p0 = [a.x, a.z, a.bag.length];
+  for (let i = 0; i < 900; i++) stepWith(g, []);
+  eq([a.x, a.z, a.bag.length].join(), p0.join(), '나간 동안 제자리');
+  stepWith(g, [{ op: 'join', id: 'p1', name: '하나' }]);
+  for (let i = 0; i < 900; i++) stepWith(g, []);
+  ok(Math.hypot(a.x - p0[0], a.z - p0[1]) > 1 || a.bag.length !== p0[2], '돌아오면 다시 움직인다');
+});
+
+await atest('진짜 서버에 셋이 자동 조종으로 한참 논다: 랙·일부러 어긋남·끊겼다 다시 접속·늦은 합류를 겪고도 끝에 서버와 같고, 어긋남은 일부러 만든 한 번뿐이며, 나간 동안 제자리다', async () => {
+  const { runMulti } = await import('./multi.js');
+  const R = await runMulti({ players: 3, ticks: 5400, speed: 12, seed: 9 });
+  for (const [k, v] of Object.entries(R.hashEqual)) ok(v === true, `${k} 해시 일치(${v})`);
+  const des = Object.values(R.clients).reduce((n, c) => n + c.desyncs, 0);
+  const inj = Object.values(R.clients).reduce((n, c) => n + c.injected, 0);
+  eq(des, inj, `어긋남 ${des}번 = 일부러 만든 ${inj}번`);
+  eq(R.dropAt.offlineMoved, false, '나간 동안 제자리');
+  eq(R.dropAt.afterOffline, false, '다시 들어오면 offline이 풀린다');
+});
+
 console.log('달무리 만 (v3.6)');
 
 test('들쭉날쭉한 해안선: 달무리 만은 사방이 바다로 열린 섬이고, 같은 씨앗이면 같다. 앞 네 지역 지형은 한 칸도 안 변한다', () => {
@@ -3735,7 +3827,7 @@ test('저장 이주 40→41: 옛 저장은 달무리 만이 생기고, 있던 �
   ok(n(s2.mobGroups, (m) => m.x > 4000) >= 8, '새 무리');
   ok(n(s2.nodes, (m) => m.x > 4000) >= 60, '새 노드');
   ok(s2.settlements.s_moon && s2.settlements.s_salt, '새 마을');
-  eq(s2.meta.engine, '3.12.0');
+  eq(s2.meta.engine, '3.13.0');
 });
 
 test('사람 플레이 기록: 기록·요약·막힌 의뢰·자르기', () => {
@@ -3774,7 +3866,7 @@ test('저장 이주 42→43: 엔진 표시만 바뀐다', () => {
   const st = JSON.parse(JSON.stringify(g.state));
   st.meta.engine = '3.7.0';
   const out = deserialize(JSON.stringify({ format: 'mist-isle-save', dataVersion: 42, state: st }), data);
-  eq((out.state || out).meta.engine, '3.12.0');
+  eq((out.state || out).meta.engine, '3.13.0');
 });
 
 test('콘텐츠 깊이(v3.9): 새 재료마다 얻는 길과 쓰는 길이 있고, 레시피 재료는 모두 실존한다', () => {
@@ -3846,7 +3938,7 @@ test('저장 이주 43→44: 옛 저장에 새 산지·무리가 생기고, 있�
   ok(Object.keys(s2.veins).length > before.veins, '산지가 늘었다');
   ok(Object.values(s2.mobGroups).some((m) => m.type === 'ash_bear') && Object.values(s2.mobGroups).some((m) => m.type === 'mist_boar'), '새 무리');
   eq(Object.values(s2.mobGroups).filter((m) => !['ash_bear', 'mist_boar', 'frost_bear', 'core_wraith'].includes(m.type)).length, before.groups, '있던 무리 그대로');
-  eq(s2.meta.engine, '3.12.0');
+  eq(s2.meta.engine, '3.13.0');
 });
 
 test('콘텐츠 깊이(v3.9): 노드 자리는 소수 첫째 자리로 맞춘 뒤에도 서식지 안이다(여러 시드)', () => {

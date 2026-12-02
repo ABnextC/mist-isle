@@ -1,0 +1,17 @@
+{
+ "version": "3.21.0",
+ "playlog": {
+  "sessions": 7,
+  "minutes": 34,
+  "fpsAvg": 43,
+  "questsDone": 36,
+  "deaths": 2,
+  "gathers": 4551,
+  "crafts": 2115,
+  "maxLevel": 31,
+  "issues": [
+   "c5_pass 연속 실패 9회(원인 미확인)"
+  ]
+ },
+ "tests": 176
+}

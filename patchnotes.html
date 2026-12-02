@@ -48,6 +48,37 @@
   </header>
 
   <article>
+    <div class="ver"><h2>v3.21 풀 빛깔과 먼 능선</h2><span>2026-12-03 · 화면 패치</span></div>
+    <p class="lead">플레이 기록(fps 평균 43, 쓰러짐 2번)을 참고하고 현재 화면을 찍어 가장 거슬리는 둘을 골랐다. 풀이 형광 초록 한 가지로 깔려 있던 것, 그리고 하늘선이 반듯한 판처럼 보이던 것이다.</p>
+    <img src="docs/img/v3.21-skyline-before.png" alt="전: 먼 능선이 평평한 판" style="max-width:49%;height:auto;border-radius:6px;margin:6px 0 10px"> <img src="docs/img/v3.21-skyline-after.png" alt="후: 들쭉날쭉한 산줄기" style="max-width:49%;height:auto;border-radius:6px;margin:6px 0 10px">
+    <img src="docs/img/v3.21-grass-before.png" alt="전: 형광 초록 풀" style="max-width:49%;height:auto;border-radius:6px;margin:6px 0 10px"> <img src="docs/img/v3.21-grass-after.png" alt="후: 누런 포기가 섞인 풀" style="max-width:49%;height:auto;border-radius:6px;margin:6px 0 10px">
+    <h3>바뀐 것</h3>
+    <ul>
+      <li><b>풀 빛깔</b>(gfx/grass.js): 잎 색의 채도를 낮추고 올리브 쪽으로 옮겼다. 포기(덩어리)마다 누런 것·짙은 것이 섞여 한 가지 초록으로 안 보인다. 땅 빛깔 얼룩에 맞추던 기존 규칙은 그대로다.</li>
+      <li><b>먼 능선</b>(gfx/terrain.js): 섬 바깥 땅이 14~32m짜리 판이었다. 가장자리에서 멀수록 높아지는 능선 잡음을 더해 최대 약 70m의 산줄기가 하늘선을 만든다. 같은 시드에서 늘 같은 모양이다.</li>
+      <li><b>이주 55→56</b>: 엔진 표시만 바뀐다(3.21.0). 데이터 판 56(tools/data/v321_marker.py).</li>
+    </ul>
+    <h3>페르소나 후기</h3>
+    <p>화면 전용이라 페르소나 후기는 쓰지 않는다. 대신 사용자가 보내 준 플레이 기록을 읽었다. 7번 접속·34분, 채집 4551·제작 2115, 퀘스트 36개 완료, 레벨 31까지 갔다. 쓰러짐은 둘(늪가 수병 창병, 불씨 능선 재늑대). 눈에 띈 것 둘은 아래 한계에 적는다.</p>
+    <h3>후기 → 이번에 한 일</h3>
+    <div class="wrap"><table class="nums">
+      <tr><th>나온 것</th><th>한 일</th></tr>
+      <tr><td>요청: 그래픽 수준을 더 올려 보자</td><td>화면을 찍어 보고 가장 눈에 띄는 둘(풀 빛깔, 평평한 하늘선)부터 손봄</td></tr>
+      <tr><td>풀이 형광 초록에 뾰족한 잔디 같음</td><td>채도 낮춤, 포기별 빛깔 변화</td></tr>
+      <tr><td>먼 산이 판처럼 보임</td><td>능선 잡음으로 들쭉날쭉한 산줄기</td></tr>
+      <tr><td>c5_pass(서리 고개)가 5초마다 연속 실패로 기록됨</td><td>이번엔 못 고침. 원인 미확인(아래)</td></tr>
+      <tr><td>fps 평균 43, 긴 세션은 약 33</td><td>이번엔 못 건드림. 삼각형 수는 늘지 않았다</td></tr>
+    </table></div>
+    <h3>확인한 것</h3>
+    <div class="wrap"><table class="nums">
+      <tr><th>점검</th><th>결과</th></tr>
+      <tr><td>단위 시험</td><td>1개 더해 176개. 이주 55→56은 엔진 표시만 바뀌고 노드는 그대로</td></tr>
+      <tr><td>눈으로 본 것</td><td>등대섬(시드 7) 마을·숲·모래밭 전/후, 높음 화질, 소프트웨어 렌더</td></tr>
+    </table></div>
+    <p class="note">한계: ① 중간·낮음 화질과 폰 화면은 보지 않았다. ② 능선 앞에 가장자리 절벽 띠(안쪽 땅과 바깥 땅 사이 단)가 보인다. 예전에도 있던 것이다. ③ 캐릭터·건물 모델과 땅 질감은 이번에 안 건드렸다. ④ 기록에서 c5_pass가 9번 연속 실패로 찍혔다. 막기 자리 안팎을 오가며 시작과 실패가 되풀이된 것으로 보이나 원인은 확인하지 못했다. 다음에 재현해 본다. ⑤ 기록의 fps 0은 탭이 가려진 때일 수 있다.</p>
+  </article>
+
+  <article>
     <div class="ver"><h2>v3.20 퀘스트 자동 진행</h2><span>2026-12-03 · 봇 패치</span></div>
     <p class="lead">봇으로 자동 진행하며 시험하는 사람을 위한 패치다. 메뉴의 「📜 봇이 퀘스트까지」를 켜면 봇이 메인 퀘스트를 받고, 대화하고, 재료를 캐고, 만들고, 사냥하며 따라간다. 못 하는 단계에서는 까닭을 알리고 멈춘다. 53개를 끝까지 깨지는 못한다. 앞쪽 몇 개까지다.</p>
     <h3>바뀐 것</h3>

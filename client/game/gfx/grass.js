@@ -122,8 +122,8 @@ export function createGrass(scene, { hf, ground, tier, avoid }) {
         vec3 normal = normalize(vNormal);
         vec3 nonPerturbedNormal = normal;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        vec3 base = vec3(0.028, 0.055, 0.014);
-        vec3 tip = mix(vec3(0.12, 0.25, 0.04), vec3(0.27, 0.27, 0.08), smoothstep(0.8, 0.98, vVar));
+        vec3 base = vec3(0.034, 0.05, 0.016);
+        vec3 tip = mix(vec3(0.12, 0.205, 0.048), vec3(0.27, 0.245, 0.085), smoothstep(0.78, 0.98, vVar));
         diffuseColor.rgb = seasonize(mix(base, tip, smoothstep(0.0, 1.0, vT)) * (0.84 + 0.32 * fract(vVar * 7.31)) * vTint, 1.0);`)
       .replace('#include <aomap_fragment>', `
         float bladeAo = mix(0.35, 1.0, vT);
@@ -169,10 +169,18 @@ export function createGrass(scene, { hf, ground, tier, avoid }) {
         // 포기(덩어리)로 모아 심는다
         let tx = gx;
         let tz = gz;
+        let cr = 1;
+        let cg = 1;
+        let cb = 1;
         for (let k = 0; k < n; k++) {
           if (k % 7 === 0) {
             tx = gx + (R() - 0.5) * CELL;
             tz = gz + (R() - 0.5) * CELL;
+            // 포기마다 빛깔이 조금씩 다르다: 누런 포기·짙은 포기가 섞여 한 가지 초록으로 안 보인다
+            const cj = R();
+            cr = 0.86 + 0.34 * cj;
+            cg = 0.92 + 0.12 * (1 - Math.abs(cj - 0.4));
+            cb = 0.9 + 0.2 * (1 - cj);
           }
           const x = tx + (R() - 0.5) * 0.55;
           const z = tz + (R() - 0.5) * 0.55;
@@ -185,9 +193,9 @@ export function createGrass(scene, { hf, ground, tier, avoid }) {
           bufDat[o + 1] = R();
           bufDat[o + 2] = (R() - 0.5) * 0.8;
           bufDat[o + 3] = R();
-          bufTint[c * 3] = tr;
-          bufTint[c * 3 + 1] = tg;
-          bufTint[c * 3 + 2] = tb;
+          bufTint[c * 3] = tr * cr;
+          bufTint[c * 3 + 1] = tg * cg;
+          bufTint[c * 3 + 2] = tb * cb;
           c++;
         }
       }

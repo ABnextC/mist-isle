@@ -512,7 +512,12 @@ function outerGeometry(terrain) {
     const inside = x > AREA.x0 + step && x < AREA.x0 + AREA.size - step && z > AREA.z0 + step && z < AREA.z0 + AREA.size - step;
     let h = terrain.height(x, z);
     // 섬 밖 먼 곳은 바다 쪽(남)만 낮게, 나머지는 산줄기로 이어지게
-    if (x < AREA.x0 || x > AREA.x0 + AREA.size || z > AREA.z0 + AREA.size) h = Math.max(h, 14 + 18 * fbm3(x * 0.01, z * 0.01));
+    if (x < AREA.x0 || x > AREA.x0 + AREA.size || z > AREA.z0 + AREA.size) {
+      // 섬 밖은 가장자리에서 멀수록 높아지는 능선(v3.21): 평평한 판 대신 들쭉날쭉한 산줄기가 하늘선을 만든다
+      const d = Math.max(AREA.x0 - x, x - (AREA.x0 + AREA.size), z - (AREA.z0 + AREA.size), 0);
+      const ridge = 1 - Math.abs(2 * fbm3(x * 0.006 + 7, z * 0.006 - 3) - 1);
+      h = Math.max(h, 14 + 18 * fbm3(x * 0.01, z * 0.01) + Math.min(d, 280) * (0.06 + 0.2 * ridge * ridge));
+    }
     p.setXYZ(i, x, inside ? h - 6 : h, z);
   }
   geo.computeVertexNormals();

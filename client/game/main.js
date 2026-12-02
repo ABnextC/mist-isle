@@ -1493,6 +1493,7 @@ async function boot() {
     lantern.intensity = 7 * nightK;
     nodesView.update();
     townView.update(sec, nightK, dt, focusVec);
+    view.setIndoor(townView.indoor);
     ui.target = a.ai?.on ? null : findTarget(a);
     const tg = ui.target;
     fx.setTarget(tg ? tg.x : null, tg ? ground.hf.height(tg.x, tg.z) : 0, tg?.z, tg && !tg.why && !tg.idle, tg?.radius);

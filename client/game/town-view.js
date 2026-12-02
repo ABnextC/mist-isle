@@ -8,6 +8,8 @@ import { STATIONS, house, lighthouse, board, market, campfire, wreck, pier, lamp
   banner, palisade, crates, watchtower, shipBlack, chest, supply, papers, altar, pillar, arch, mural, rubble, brazier, towerOld, pump, heartCrystal, drillRig, waystone, stable } from './models/town.js';
 import { makeMount } from './models/mounts.js';
 import { homeKit } from './models/interior.js';
+import { furnitureModel } from './models/furniture.js';
+import { assignSlots, stationSlots } from '../../core/systems/interiors.js';
 
 const BEAM_V = `
 varying float vAlong;
@@ -259,7 +261,65 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
     }
     root.userData.fires = H.fires;
     root.userData.spots = H.spots;
+    H.furn = [new THREE.Group(), new THREE.Group()]; // 층별: 놓은 가구·설치한 작업대(v3.24)
+    for (const g of H.furn) root.add(g);
+    H.furn[1].position.y = b.def.floorH;
+    H.dyn = { fires: [], spots: [] };
     return H;
+  }
+  // 놓은 가구와 작업대를 자리에 다시 세운다(바뀔 때만). 불빛·불은 따로 거두고 다시 단다
+  function syncFurniture() {
+    for (const h of Object.values(homes)) {
+      const H = h.H;
+      if (!H) continue;
+      const plot = H.b.plot;
+      const house = game.state.houses?.[plot];
+      if (!house) continue;
+      const sig = JSON.stringify([house.tier, (house.furniture || []).map((e) => e.item), house.stations || []]);
+      if (H.sig === sig) continue;
+      H.sig = sig;
+      for (const f of H.dyn.fires) fires.splice(fires.indexOf(f), 1);
+      for (const s of H.dyn.spots) spots.splice(spots.indexOf(s), 1);
+      H.dyn = { fires: [], spots: [] };
+      for (const g of H.furn) {
+        for (const c of [...g.children]) {
+          g.remove(c);
+          c.traverse((o) => o.geometry?.dispose());
+        }
+      }
+      const mount = (model, slot) => {
+        const parent = H.furn[slot.floor ? 1 : 0];
+        const g = new THREE.Group();
+        for (const [mat, geo] of Object.entries(bake(model))) {
+          const m = new THREE.Mesh(geo, mats[mat] || mats.painted);
+          m.castShadow = mat !== 'glass' && mat !== 'window';
+          m.receiveShadow = true;
+          g.add(m);
+        }
+        g.position.set(slot.x, 0, slot.z);
+        g.rotation.y = slot.ry || 0;
+        parent.add(g);
+        H.root.updateMatrixWorld(true);
+        const wm = g.matrixWorld;
+        for (const f of model.fx.fires) {
+          const e = { p: f.p.clone().applyMatrix4(wm), s: f.s, low: !!f.low, off: false };
+          fires.push(e);
+          H.dyn.fires.push(e);
+        }
+        for (const l of model.fx.lights) {
+          const sp = { p: l.p.clone().applyMatrix4(wm), range: 9, max: 3.5, always: 0.6, off: false };
+          spots.push(sp);
+          H.dyn.spots.push(sp);
+        }
+      };
+      for (const { entry, slot } of assignSlots(H.b.def, house.furniture, game.data.items)) {
+        mount(furnitureModel(game.data.items[entry.item]?.furnish?.model), slot);
+      }
+      const tier = game.data.housing.tiers.find((t) => t.id === house.tier);
+      for (const { type, slot } of stationSlots(H.b.def, tier, house)) {
+        if (STATIONS[type]) mount(STATIONS[type](), slot);
+      }
+    }
   }
   const setGhost = (grp, on) => grp.traverse((o) => {
     if (o.isMesh) o.material = on ? GHOST : o.userData.mat;
@@ -269,6 +329,8 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
     if (h.H) {
       for (const f of h.H.fires) fires.splice(fires.indexOf(f), 1);
       for (const s of h.H.spots) spots.splice(spots.indexOf(s), 1);
+      for (const f of h.H.dyn?.fires || []) fires.splice(fires.indexOf(f), 1);
+      for (const s of h.H.dyn?.spots || []) spots.splice(spots.indexOf(s), 1);
       drop(h.H.root);
       return;
     }
@@ -296,9 +358,11 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
   }
   // 안에 들어가면 지붕·위층을 감추고, 카메라 쪽 벽은 낮춘다(밖에서는 통째로 보인다)
   const _cp = new THREE.Vector3();
+  let indoorK = 0;
   function updateHomes() {
     const a = me?.();
     const inside = a ? game.interiorAt(a.x, a.z) : null;
+    indoorK = inside ? 1 : 0;
     for (const h of Object.values(homes)) {
       const H = h.H;
       if (!H) continue;
@@ -318,6 +382,7 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
         setGhost(H.roof, hideRoof);
         setGhost(H.slab, ghostUp);
         H.decor1.visible = !ghostUp;
+        H.furn[1].visible = !ghostUp;
         for (const [side, w] of Object.entries(H.walls)) {
           const low = !!lo[side];
           w.w0.visible = !low;
@@ -330,7 +395,12 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
     }
   }
   syncHomes();
-  for (const t of ['house.buy', 'house.upgrade']) game.on(t, syncHomes);
+  syncFurniture();
+  for (const t of ['house.buy', 'house.upgrade']) game.on(t, () => {
+    syncHomes();
+    syncFurniture();
+  });
+  for (const t of ['house.place', 'house.take', 'house.station']) game.on(t, syncFurniture);
   game.on('project.done', () => {
     syncStations();
     syncStatics();
@@ -491,5 +561,5 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
     }
   }
 
-  return { update, fires, smokes, glows };
+  return { update, fires, smokes, glows, get indoor() { return indoorK; } };
 }

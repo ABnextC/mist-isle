@@ -2,6 +2,8 @@
 // 가구를 놓으면 아늑함이 오르고, 집에서 쉬면 '푹 쉼'(숙련 경험 버프)을 받는다. 텃밭에서 씨앗을 기른다.
 // 집터는 행위자 하나만 가질 수 있다(state.houses[터] = 집). 멀티플레이에서도 그대로 쓴다.
 
+import { stationTypes, stationSlots, slotWorld } from './interiors.js';
+
 export const H = (ctx) => ctx.data.housing;
 export const plotDef = (ctx, id) => H(ctx).plots.find((p) => p.id === id) || null;
 export const tierDef = (ctx, id) => H(ctx).tiers.find((t) => t.id === id) || null;
@@ -47,9 +49,13 @@ export function homeStatics(ctx) {
 // 집 안 작업대: 그 단계가 갖춘 작업대는 집 곁에서 쓴다
 export function homeStation(ctx, a, type) {
   const h = homeOf(ctx, a);
-  if (!h || !tierDef(ctx, h.tier)?.stations.includes(type) || !nearPlot(ctx, a, a.house)) return null;
+  if (!h || !stationTypes(tierDef(ctx, h.tier), h).includes(type) || !nearPlot(ctx, a, a.house)) return null;
   const q = plotPos(ctx, plotDef(ctx, a.house));
-  return { type, tier: 1, x: q.x, z: q.z, home: true };
+  // 작업대는 집 안 제 자리에 선다(자리가 없으면 터 가운데)
+  const b = ctx.obstacles?.interiors?.byPlot(a.house);
+  const sl = b ? stationSlots(b.def, tierDef(ctx, h.tier), h).find((x) => x.type === type) : null;
+  const [x, z] = sl ? slotWorld(b, sl.slot) : [q.x, q.z];
+  return { type, tier: 1, x, z, home: true };
 }
 
 export const plantDef = (ctx, item) => H(ctx).plants.find((p) => p.item === item) || null;

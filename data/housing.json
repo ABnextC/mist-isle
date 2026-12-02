@@ -62,7 +62,8 @@
       },
       "furniture": 3,
       "garden": 2,
-      "stations": []
+      "stations": [],
+      "extraStations": 0
     },
     {
       "id": "house",
@@ -78,7 +79,8 @@
       "garden": 4,
       "stations": [
         "kitchen"
-      ]
+      ],
+      "extraStations": 1
     },
     {
       "id": "manor",
@@ -95,7 +97,8 @@
       "stations": [
         "kitchen",
         "workbench"
-      ]
+      ],
+      "extraStations": 2
     }
   ],
   "rest": {
@@ -157,7 +160,43 @@
         "z0": 1.4,
         "z1": -1.2,
         "w": 1.1
-      }
+      },
+      "slots": [
+        {
+          "id": "f0",
+          "kind": "floor",
+          "floor": 0,
+          "x": 1.5,
+          "z": 0.9,
+          "ry": 3.14159
+        },
+        {
+          "id": "w0",
+          "kind": "wall",
+          "floor": 0,
+          "x": 2.45,
+          "z": -0.3,
+          "ry": -1.5708
+        },
+        {
+          "id": "f1",
+          "kind": "floor",
+          "floor": 1,
+          "x": 1.2,
+          "z": -0.8,
+          "ry": 0
+        }
+      ],
+      "stations": {},
+      "extraStations": [
+        {
+          "id": "x0",
+          "floor": 0,
+          "x": 1.5,
+          "z": 1.7,
+          "ry": 3.14159
+        }
+      ]
     },
     "house": {
       "w": 8.4,
@@ -169,7 +208,81 @@
         "z0": 2.0,
         "z1": -2.4,
         "w": 1.1
-      }
+      },
+      "slots": [
+        {
+          "id": "f0",
+          "kind": "floor",
+          "floor": 0,
+          "x": 1.2,
+          "z": 0.8,
+          "ry": 3.14159
+        },
+        {
+          "id": "f1",
+          "kind": "floor",
+          "floor": 0,
+          "x": 3.2,
+          "z": 0.4,
+          "ry": 3.14159
+        },
+        {
+          "id": "w0",
+          "kind": "wall",
+          "floor": 0,
+          "x": 4.05,
+          "z": -0.6,
+          "ry": -1.5708
+        },
+        {
+          "id": "w1",
+          "kind": "wall",
+          "floor": 0,
+          "x": -0.6,
+          "z": -3.25,
+          "ry": 0
+        },
+        {
+          "id": "f2",
+          "kind": "floor",
+          "floor": 1,
+          "x": 1.0,
+          "z": 0.5,
+          "ry": 0
+        },
+        {
+          "id": "f3",
+          "kind": "floor",
+          "floor": 1,
+          "x": 3.0,
+          "z": -0.5,
+          "ry": 0
+        }
+      ],
+      "stations": {
+        "kitchen": {
+          "floor": 0,
+          "x": 3.4,
+          "z": 2.5,
+          "ry": 3.14159
+        }
+      },
+      "extraStations": [
+        {
+          "id": "x0",
+          "floor": 0,
+          "x": 1.8,
+          "z": 2.6,
+          "ry": 3.14159
+        },
+        {
+          "id": "x1",
+          "floor": 1,
+          "x": -0.5,
+          "z": 2.4,
+          "ry": 3.14159
+        }
+      ]
     },
     "manor": {
       "w": 11.4,
@@ -181,7 +294,119 @@
         "z0": 2.6,
         "z1": -3.0,
         "w": 1.2
-      }
+      },
+      "slots": [
+        {
+          "id": "f0",
+          "kind": "floor",
+          "floor": 0,
+          "x": 1.5,
+          "z": 1.2,
+          "ry": 3.14159
+        },
+        {
+          "id": "f1",
+          "kind": "floor",
+          "floor": 0,
+          "x": 3.5,
+          "z": 1.0,
+          "ry": 3.14159
+        },
+        {
+          "id": "f2",
+          "kind": "floor",
+          "floor": 0,
+          "x": -1.5,
+          "z": 1.2,
+          "ry": 3.14159
+        },
+        {
+          "id": "w0",
+          "kind": "wall",
+          "floor": 0,
+          "x": -1.5,
+          "z": -4.05,
+          "ry": 0
+        },
+        {
+          "id": "w1",
+          "kind": "wall",
+          "floor": 0,
+          "x": 5.55,
+          "z": 0,
+          "ry": -1.5708
+        },
+        {
+          "id": "f3",
+          "kind": "floor",
+          "floor": 1,
+          "x": 2.0,
+          "z": 0.0,
+          "ry": 0
+        },
+        {
+          "id": "f4",
+          "kind": "floor",
+          "floor": 1,
+          "x": 4.0,
+          "z": -1.5,
+          "ry": 0
+        },
+        {
+          "id": "f5",
+          "kind": "floor",
+          "floor": 1,
+          "x": -1.0,
+          "z": 1.0,
+          "ry": 0
+        },
+        {
+          "id": "f6",
+          "kind": "floor",
+          "floor": 1,
+          "x": 0.0,
+          "z": -2.5,
+          "ry": 0
+        },
+        {
+          "id": "w2",
+          "kind": "wall",
+          "floor": 1,
+          "x": 5.55,
+          "z": 1.0,
+          "ry": -1.5708
+        }
+      ],
+      "stations": {
+        "kitchen": {
+          "floor": 0,
+          "x": 4.6,
+          "z": 3.4,
+          "ry": 3.14159
+        },
+        "workbench": {
+          "floor": 0,
+          "x": -2.2,
+          "z": -3.2,
+          "ry": 0
+        }
+      },
+      "extraStations": [
+        {
+          "id": "x0",
+          "floor": 0,
+          "x": 2.6,
+          "z": 3.5,
+          "ry": 3.14159
+        },
+        {
+          "id": "x1",
+          "floor": 1,
+          "x": -1.5,
+          "z": -3.2,
+          "ry": 0
+        }
+      ]
     }
   }
 }

@@ -169,3 +169,44 @@ export const inHome = (ctx, a, plotId) => {
   const b = ctx.obstacles?.interiors?.byPlot(plotId);
   return !!b && ctx.obstacles.interiors.at(a.x, a.z) === b;
 };
+
+// ── 가구·작업대 자리(v3.24) ──
+// 집은 자리(slot)를 내놓고, 놓은 가구·설치한 작업대가 그 자리에 선다. 새 가구·작업대는 데이터만 더하면 된다.
+// 자리 종류: floor(바닥) · wall(벽걸이). 같은 갈래 빈 자리가 없으면 아무 빈 자리나 쓴다. 순서가 같으면 늘 같은 자리다.
+export function assignSlots(def, furniture, items) {
+  const slots = def?.slots || [];
+  const used = new Set();
+  const out = [];
+  for (const e of furniture || []) {
+    const want = items[e.item]?.furnish?.slot || 'floor';
+    let i = slots.findIndex((s, k) => !used.has(k) && s.kind === want);
+    if (i < 0) i = slots.findIndex((s, k) => !used.has(k));
+    if (i < 0) continue;
+    used.add(i);
+    out.push({ entry: e, slot: slots[i] });
+  }
+  return out;
+}
+
+// 이 집에 있는 작업대: 단계가 갖춘 것 + 설치한 것(h.stations)
+export function stationTypes(tier, h) {
+  return [...(tier?.stations || []), ...(h?.stations || [])];
+}
+
+// 작업대 자리: 이름 붙은 자리(단계 작업대) 먼저, 설치한 것은 extraStations를 순서대로
+export function stationSlots(def, tier, h) {
+  const out = [];
+  let k = 0;
+  for (const t of tier?.stations || []) {
+    const s = def?.stations?.[t] || def?.extraStations?.[k++];
+    if (s) out.push({ type: t, slot: s });
+  }
+  for (const t of h?.stations || []) {
+    const s = def?.extraStations?.[k++];
+    if (s) out.push({ type: t, slot: s });
+  }
+  return out;
+}
+
+// 지역 자리 → 월드 좌표
+export const slotWorld = (b, s) => b.toW(s.x, s.z);

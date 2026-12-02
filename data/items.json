@@ -364,6 +364,10 @@
         "per": 4,
         "round": 0
       }
+    },
+    "furnish": {
+      "model": "crate",
+      "slot": "floor"
     }
   },
   {
@@ -1243,6 +1247,10 @@
         "per": 4,
         "round": 0
       }
+    },
+    "furnish": {
+      "model": "stool",
+      "slot": "floor"
     }
   },
   {
@@ -1264,6 +1272,10 @@
         "per": 4,
         "round": 0
       }
+    },
+    "furnish": {
+      "model": "table",
+      "slot": "floor"
     }
   },
   {
@@ -1285,6 +1297,10 @@
         "per": 4,
         "round": 0
       }
+    },
+    "furnish": {
+      "model": "bed",
+      "slot": "floor"
     }
   },
   {
@@ -1306,6 +1322,10 @@
         "per": 4,
         "round": 0
       }
+    },
+    "furnish": {
+      "model": "lamp",
+      "slot": "floor"
     }
   },
   {
@@ -1327,6 +1347,10 @@
         "per": 4,
         "round": 0
       }
+    },
+    "furnish": {
+      "model": "rug",
+      "slot": "floor"
     }
   },
   {
@@ -1348,6 +1372,10 @@
         "per": 4,
         "round": 0
       }
+    },
+    "furnish": {
+      "model": "shelf",
+      "slot": "wall"
     }
   },
   {
@@ -1370,6 +1398,10 @@
         "per": 4,
         "round": 0
       }
+    },
+    "furnish": {
+      "model": "keepsake",
+      "slot": "floor"
     }
   },
   {
@@ -1392,6 +1424,10 @@
         "per": 4,
         "round": 0
       }
+    },
+    "furnish": {
+      "model": "keepsake",
+      "slot": "floor"
     }
   },
   {
@@ -1414,6 +1450,10 @@
         "per": 4,
         "round": 0
       }
+    },
+    "furnish": {
+      "model": "keepsake",
+      "slot": "floor"
     }
   },
   {
@@ -1436,6 +1476,10 @@
         "per": 4,
         "round": 0
       }
+    },
+    "furnish": {
+      "model": "keepsake",
+      "slot": "floor"
     }
   },
   {
@@ -1458,6 +1502,10 @@
         "per": 4,
         "round": 0
       }
+    },
+    "furnish": {
+      "model": "keepsake",
+      "slot": "floor"
     }
   },
   {
@@ -1480,6 +1528,10 @@
         "per": 4,
         "round": 0
       }
+    },
+    "furnish": {
+      "model": "keepsake",
+      "slot": "floor"
     }
   },
   {
@@ -1502,6 +1554,10 @@
         "per": 4,
         "round": 0
       }
+    },
+    "furnish": {
+      "model": "keepsake",
+      "slot": "floor"
     }
   },
   {
@@ -1524,6 +1580,10 @@
         "per": 4,
         "round": 0
       }
+    },
+    "furnish": {
+      "model": "keepsake",
+      "slot": "floor"
     }
   },
   {
@@ -1546,6 +1606,10 @@
         "per": 4,
         "round": 0
       }
+    },
+    "furnish": {
+      "model": "keepsake",
+      "slot": "floor"
     }
   },
   {
@@ -1568,6 +1632,10 @@
         "per": 4,
         "round": 0
       }
+    },
+    "furnish": {
+      "model": "keepsake",
+      "slot": "floor"
     }
   },
   {
@@ -1590,6 +1658,10 @@
         "per": 4,
         "round": 0
       }
+    },
+    "furnish": {
+      "model": "keepsake",
+      "slot": "floor"
     }
   },
   {
@@ -1612,6 +1684,10 @@
         "per": 4,
         "round": 0
       }
+    },
+    "furnish": {
+      "model": "keepsake",
+      "slot": "floor"
     }
   },
   {
@@ -2181,6 +2257,10 @@
         "per": 4,
         "round": 0
       }
+    },
+    "furnish": {
+      "model": "lamp",
+      "slot": "floor"
     }
   },
   {
@@ -2202,6 +2282,10 @@
         "per": 4,
         "round": 0
       }
+    },
+    "furnish": {
+      "model": "brazier",
+      "slot": "floor"
     }
   },
   {
@@ -3803,6 +3887,10 @@
     "trophy": {
       "kind": "beast",
       "value": 0.04
+    },
+    "furnish": {
+      "model": "trophy",
+      "slot": "wall"
     }
   },
   {
@@ -3828,6 +3916,10 @@
     "trophy": {
       "kind": "human",
       "value": 0.04
+    },
+    "furnish": {
+      "model": "trophy",
+      "slot": "wall"
     }
   },
   {
@@ -3853,6 +3945,10 @@
     "trophy": {
       "kind": "spirit",
       "value": 0.04
+    },
+    "furnish": {
+      "model": "trophy",
+      "slot": "wall"
     }
   },
   {
@@ -3878,6 +3974,10 @@
     "trophy": {
       "kind": "mining",
       "value": 0.05
+    },
+    "furnish": {
+      "model": "trophy",
+      "slot": "wall"
     }
   },
   {
@@ -3903,6 +4003,10 @@
     "trophy": {
       "kind": "logging",
       "value": 0.05
+    },
+    "furnish": {
+      "model": "trophy",
+      "slot": "wall"
     }
   },
   {
@@ -3928,6 +4032,10 @@
     "trophy": {
       "kind": "fishing",
       "value": 0.05
+    },
+    "furnish": {
+      "model": "trophy",
+      "slot": "wall"
     }
   },
   {
@@ -3953,6 +4061,10 @@
     "trophy": {
       "kind": "harvesting",
       "value": 0.05
+    },
+    "furnish": {
+      "model": "trophy",
+      "slot": "wall"
     }
   },
   {
@@ -3975,7 +4087,11 @@
         "round": 0
       }
     },
-    "hearthstone": true
+    "hearthstone": true,
+    "furnish": {
+      "model": "stone",
+      "slot": "floor"
+    }
   },
   {
     "id": "furn_screen",
@@ -3996,6 +4112,10 @@
         "per": 4,
         "round": 0
       }
+    },
+    "furnish": {
+      "model": "screen",
+      "slot": "floor"
     }
   },
   {
@@ -4017,6 +4137,10 @@
         "per": 4,
         "round": 0
       }
+    },
+    "furnish": {
+      "model": "scroll",
+      "slot": "wall"
     }
   },
   {
@@ -4038,6 +4162,10 @@
         "per": 4,
         "round": 0
       }
+    },
+    "furnish": {
+      "model": "plant",
+      "slot": "floor"
     }
   },
   {
@@ -4059,6 +4187,10 @@
         "per": 4,
         "round": 0
       }
+    },
+    "furnish": {
+      "model": "shelf",
+      "slot": "wall"
     }
   },
   {
@@ -4080,6 +4212,10 @@
         "per": 4,
         "round": 0
       }
+    },
+    "furnish": {
+      "model": "chime",
+      "slot": "wall"
     }
   },
   {
@@ -4101,6 +4237,10 @@
         "per": 4,
         "round": 0
       }
+    },
+    "furnish": {
+      "model": "rug",
+      "slot": "floor"
     }
   },
   {
@@ -4122,6 +4262,10 @@
         "per": 4,
         "round": 0
       }
+    },
+    "furnish": {
+      "model": "stand",
+      "slot": "floor"
     }
   },
   {
@@ -4143,6 +4287,10 @@
         "per": 4,
         "round": 0
       }
+    },
+    "furnish": {
+      "model": "tank",
+      "slot": "floor"
     }
   },
   {
@@ -4421,6 +4569,10 @@
         "per": 5.2,
         "round": 0
       }
+    },
+    "furnish": {
+      "model": "rug",
+      "slot": "floor"
     }
   },
   {
@@ -4442,6 +4594,10 @@
         "per": 3.2,
         "round": 0
       }
+    },
+    "furnish": {
+      "model": "table",
+      "slot": "floor"
     }
   },
   {
@@ -4463,6 +4619,10 @@
         "per": 7.6,
         "round": 0
       }
+    },
+    "furnish": {
+      "model": "chest",
+      "slot": "floor"
     }
   },
   {

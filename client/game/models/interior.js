@@ -161,13 +161,13 @@ function stairs(tier, def) {
 }
 
 // 가구
-const bed = (add, x, y, z, ry = 0) => {
+export const bed = (add, x, y, z, ry = 0) => {
   add('planksDark', box(1.0, 0.32, 2.0, { x, y: y + 0.16, z, ry }));
   add('plaster', box(0.9, 0.16, 1.9, { x, y: y + 0.4, z, ry }, 0xe8dcc0));
   add('clothRed', box(0.92, 0.08, 1.1, { x: x + Math.sin(ry) * -0.4, y: y + 0.5, z: z + Math.cos(ry) * -0.4, ry }));
   add('plaster', box(0.7, 0.14, 0.4, { x: x + Math.sin(ry) * 0.7, y: y + 0.55, z: z + Math.cos(ry) * 0.7, ry }, 0xf3eddd));
 };
-const table = (add, x, y, z, w = 1.6, d = 0.9, ry = 0) => {
+export const table = (add, x, y, z, w = 1.6, d = 0.9, ry = 0) => {
   add('planks', box(w, 0.08, d, { x, y: y + 0.76, z, ry }));
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const lx = sx * (w / 2 - 0.1);
@@ -175,22 +175,22 @@ const table = (add, x, y, z, w = 1.6, d = 0.9, ry = 0) => {
     add('planksDark', box(0.09, 0.76, 0.09, { x: x + lx * Math.cos(ry) + lz * Math.sin(ry), y: y + 0.38, z: z - lx * Math.sin(ry) + lz * Math.cos(ry) }));
   }
 };
-const chair = (add, x, y, z, ry = 0) => {
+export const chair = (add, x, y, z, ry = 0) => {
   add('planksDark', box(0.42, 0.06, 0.42, { x, y: y + 0.45, z, ry }));
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) add('planksDark', box(0.05, 0.45, 0.05, { x: x + sx * 0.17, y: y + 0.22, z: z + sz * 0.17 }));
   add('planksDark', box(0.42, 0.5, 0.05, { x: x + Math.sin(ry) * -0.2, y: y + 0.72, z: z + Math.cos(ry) * -0.2, ry }));
 };
-const shelf = (add, x, y, z, ry = 0, w = 1.4) => {
+export const shelf = (add, x, y, z, ry = 0, w = 1.4) => {
   add('planksDark', box(w, 1.9, 0.38, { x, y: y + 0.95, z, ry }));
   for (let i = 0; i < 4; i++) add('planks', box(w - 0.1, 0.05, 0.36, { x, y: y + 0.35 + i * 0.42, z, ry }));
   for (let i = 0; i < 3; i++) add('clothRed', box(0.28, 0.26, 0.2, { x: x + (i - 1) * 0.4 * Math.cos(ry), y: y + 0.52 + i * 0.42, z: z - (i - 1) * 0.4 * Math.sin(ry) }));
 };
-const chest = (add, x, y, z, ry = 0) => {
+export const chest = (add, x, y, z, ry = 0) => {
   add('planks', box(0.9, 0.5, 0.55, { x, y: y + 0.25, z, ry }));
   add('iron', box(0.92, 0.07, 0.57, { x, y: y + 0.38, z, ry }));
   add('planksDark', box(0.92, 0.14, 0.57, { x, y: y + 0.55, z, ry }));
 };
-const rug = (add, x, y, z, w, d, ry = 0) => add('clothRed', box(w, 0.025, d, { x, y: y + 0.02, z, ry }));
+export const rug = (add, x, y, z, w, d, ry = 0) => add('clothRed', box(w, 0.025, d, { x, y: y + 0.02, z, ry }));
 function hearth(add, fx, def) {
   const x = def.w * 0.18;
   const z = -def.d / 2 + 0.55;
@@ -205,61 +205,22 @@ function hearth(add, fx, def) {
   fx.lights.push({ p: V(x, 1.1, z + 0.5), kind: 'torch' });
 }
 
+// 붙박이: 벽난로·기본 침대만. 나머지 가구는 집에 놓은 물건이 자리(slot)에 선다(models/furniture.js)
 function decor0(tier, def) {
   const { add, parts, fx } = kit();
-  const hw = def.w / 2;
-  const hd = def.d / 2;
   hearth(add, fx, def);
-  bed(add, -hw + 0.8, 0, -hd + 1.25, 0);
-  if (tier === 'hut') {
-    table(add, hw - 1.2, 0, 0.3, 1.1, 0.8);
-    chair(add, hw - 1.2, 0, 1.0, Math.PI);
-    chest(add, hw - 0.5, 0, -0.9, Math.PI / 2);
-    return { parts, fx };
-  }
-  table(add, 1.2, 0, 0.6, 1.9, 1.0);
-  for (const s of [-1, 1]) {
-    chair(add, 1.2 + s * 0.5, 0, 1.35, Math.PI);
-    chair(add, 1.2 + s * 0.5, 0, -0.15, 0);
-  }
-  rug(add, 1.2, 0, 0.6, 2.6, 1.8);
-  shelf(add, hw - 0.3, 0, 1.6, -Math.PI / 2, 1.6);
-  chest(add, hw - 0.5, 0, -hd + 1.7, Math.PI / 2);
-  if (tier === 'manor') {
-    bed(add, -hw + 2.0, 0, -hd + 1.25, 0);
-    table(add, -1.0, 0, 1.0, 2.4, 1.1);
-    for (const s of [-1, 0, 1]) chair(add, -1.0 + s * 0.7, 0, 1.75, Math.PI);
-    shelf(add, -hw + 0.3, 0, 0.2, Math.PI / 2, 1.8);
-    rug(add, -1.0, 0, 1.0, 3.2, 2.0);
-  }
+  bed(add, -def.w / 2 + 0.8, 0, -def.d / 2 + 1.25, 0);
   return { parts, fx };
 }
 
-function decor1(tier, def) {
-  const { add, parts, fx } = kit();
-  const hw = def.w / 2;
-  const hd = def.d / 2;
-  const y = def.floorH;
-  bed(add, hw - 0.8, y, -hd + 1.3, 0);
-  chest(add, hw - 0.5, y, hd - 0.6, -Math.PI / 2);
-  if (tier !== 'hut') {
-    bed(add, hw - 2.0, y, -hd + 1.3, 0);
-    shelf(add, -hw + 0.3, y, -1.0, Math.PI / 2, 1.8);
-    rug(add, 0.5, y, 0, 2.6, 2.0);
-  }
-  if (tier === 'manor') {
-    bed(add, hw - 3.2, y, -hd + 1.3, 0);
-    table(add, 0.5, y, hd - 1.2, 2.0, 0.9);
-    chair(add, 0.5, y, hd - 0.4, Math.PI);
-    shelf(add, -hw + 0.3, y, 1.8, Math.PI / 2, 1.8);
-    chest(add, -hw + 1.6, y, -hd + 0.6, 0);
-  }
+function decor1() {
+  const { parts, fx } = kit();
   return { parts, fx };
 }
 
 // 집 하나의 조각 모음. 화면(town-view)이 조각별로 묶음을 만들어 보이고 감춘다.
 export function homeKit(tier, def) {
-  const out = { base: base(tier, def), roof: roof(tier, def), slab: slab(tier, def), stairs: stairs(tier, def), decor0: decor0(tier, def), decor1: decor1(tier, def), walls: {} };
+  const out = { base: base(tier, def), roof: roof(tier, def), slab: slab(tier, def), stairs: stairs(tier, def), decor0: decor0(tier, def), decor1: decor1(), walls: {} };
   for (const side of ['front', 'back', 'left', 'right']) {
     out.walls[side] = { w0: wall(tier, def, side, 0, false), w0low: wall(tier, def, side, 0, true), w1: wall(tier, def, side, 1, false), w1low: wall(tier, def, side, 1, true) };
   }

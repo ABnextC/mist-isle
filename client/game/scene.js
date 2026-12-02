@@ -20,6 +20,8 @@ export function createScene(canvas, { tier, textures }) {
   scene.fog = new THREE.FogExp2(0x9fb0c0, 0.003);
   let fogMul = 1;
   let fogNow = 1;
+  let indoorTo = 0; // 집 안이면 1: 하늘빛·안개·해 빛내림을 죽이고 따뜻한 약한 빛으로(v3.24)
+  let indoor = 0;
   const sunNdc = new THREE.Vector3();
   const raysCol = new THREE.Color();
   const camera = new THREE.PerspectiveCamera(52, 1, 0.12, 6000);
@@ -97,7 +99,16 @@ export function createScene(canvas, { tier, textures }) {
       key.intensity = 0.9 * night;
       placeKey(sky.moonDir, focus);
     }
-    fill.intensity = 0.55 * night;
+    indoor += (indoorTo - indoor) * 0.08;
+    if (indoor < 0.002) indoor = 0;
+    fill.intensity = Math.max(0.55 * night, 0.7 * indoor);
+    if (indoor > 0) {
+      fill.color.setRGB(0.62, 0.5, 0.38).lerp(raysCol.setRGB(0.35, 0.42, 0.6), night * (1 - indoor));
+      fill.groundColor.setRGB(0.12, 0.08, 0.05);
+    } else {
+      fill.color.setHex(0x5a6c90);
+      fill.groundColor.setHex(0x161a1e);
+    }
     post.setNight(night);
     // 빛내림(v2.0): 해가 화면 앞쪽에 있고 낮을수록 짙다(안개가 짙으면 더)
     {
@@ -105,7 +116,7 @@ export function createScene(canvas, { tier, textures }) {
       const front = sunNdc.z < 1 ? 1 : 0;
       const onScreen = 1 - THREE.MathUtils.smoothstep(Math.max(Math.abs(sunNdc.x), Math.abs(sunNdc.y)), 1.1, 1.9);
       const low = 0.45 + 0.55 * (1 - THREE.MathUtils.smoothstep(st.sunElev, 0.15, 0.8));
-      const k = front * onScreen * low * Math.max(0, 1 - night * 1.4) * THREE.MathUtils.smoothstep(st.sunElev, -0.02, 0.06) * (0.32 + 0.22 * fogNow);
+      const k = (1 - indoor) * front * onScreen * low * Math.max(0, 1 - night * 1.4) * THREE.MathUtils.smoothstep(st.sunElev, -0.02, 0.06) * (0.32 + 0.22 * fogNow);
       raysCol.copy(sky.sunColor).multiplyScalar(0.55);
       post.setRays(sunNdc.x * 0.5 + 0.5, sunNdc.y * 0.5 + 0.5, k, raysCol, t);
     }
@@ -116,9 +127,9 @@ export function createScene(canvas, { tier, textures }) {
     scene.fog.color.copy(sky.fogColor);
     // 늪(v0.6)에선 안개가 짙다: fogMul을 천천히 따라간다
     fogNow += (fogMul - fogNow) * 0.02;
-    scene.fog.density = lerp(lerp(0.0026, 0.0042, st.gold), 0.0085, night) * fogNow;
-    scene.environmentIntensity = lerp(lerp(0.7, 1.0, st.gold), 1.2, night);
-    renderer.toneMappingExposure = lerp(lerp(0.66, 1.1, st.gold), 1.3, night);
+    scene.fog.density = lerp(lerp(0.0026, 0.0042, st.gold), 0.0085, night) * fogNow * (1 - 0.85 * indoor);
+    scene.environmentIntensity = lerp(lerp(0.7, 1.0, st.gold), 1.2, night) * (1 - 0.82 * indoor);
+    renderer.toneMappingExposure = lerp(lerp(0.66, 1.1, st.gold), 1.3, night) * (1 + 0.3 * indoor);
     return st;
   }
 
@@ -180,6 +191,7 @@ export function createScene(canvas, { tier, textures }) {
   return {
     renderer, scene, camera, key, setTime, applyTier, resize, warm, portrait,
     setFog(m) { fogMul = m; },
+    setIndoor(k) { indoorTo = k; },
     post,
     render: () => post.render(),
     get tier() { return current; },

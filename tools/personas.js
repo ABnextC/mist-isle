@@ -66,7 +66,7 @@ export function runPersona(data, prof, { days, seed }) {
   const toolStars = [];
   game.on('gather.failed', (ev) => { fails[ev.reason] = (fails[ev.reason] || 0) + 1; });
   game.on('cmd.rejected', (ev) => { rejects[ev.reason] = (rejects[ev.reason] || 0) + 1; });
-  game.on('move.blocked', () => { blocked++; });
+  game.on('move.blocked', (ev) => { blocked++; if (process.env.BLOCKLOG) console.error(`BLOCK ${prof.name} ${ev.x.toFixed(0)} ${ev.z.toFixed(0)} -> ${ev.dest ? ev.dest.map((v) => v.toFixed(0)).join(',') : '-'}`); });
   game.on('recall.done', () => { recalls++; });
   // v0.4 정착지: 어느 마을에 몇 번 들렀나, 운송·사업
   const visits = {};

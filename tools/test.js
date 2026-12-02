@@ -11,7 +11,7 @@ import {
 } from '../core/formulas.js';
 import { makeAlly } from '../core/systems/allies.js';
 import { keyOf, effectiveProps, countItem } from '../core/inventory.js';
-import { fitsHabitat, regionAt, makeTerrain } from '../core/terrain.js';
+import { fitsHabitat, regionAt, makeTerrain, makeWorld } from '../core/terrain.js';
 import { deserialize, serialize } from '../core/save.js';
 const serializeOf = (g) => serialize(g.state);
 import * as L from '../client/game/playlog-core.js';
@@ -1367,7 +1367,7 @@ test('v0.5 세이브(1장 끝)를 불러오면 2장이 이어지고, 옛 등불�
   const g = loadGame({ data, save: old });
   const st = g.state;
   eq(st.meta.dataVersion, cfg.dataVersion);
-  eq(st.meta.engine, '3.13.0');
+  eq(st.meta.engine, '3.14.0');
   const count = (groups, t) => Object.values(groups).filter((x) => x.type === t && !x.site && x.x < 600).length; // 등대섬만(v0.6 본섬 무리 빼고)
   for (const t of ['crab', 'deer', 'boar', 'wolf', 'mist_wolf']) eq(count(st.mobGroups, t), count(before.mobGroups, t), `${t} 무리 수`);
   eq(count(st.mobGroups, 'mist_wraith'), data.creatures.mist_wraith.groups, '밤 망령 무리');
@@ -1375,7 +1375,7 @@ test('v0.5 세이브(1장 끝)를 불러오면 2장이 이어지고, 옛 등불�
   ok(ruins, '옛 등불터 무리');
   eq(ruins.mobs.map((id) => st.mobs[id].type).sort().join(), 'mist_wraith,mist_wraith,mist_wraith,mist_wraith,mist_wraith,stone_haetae', '해태 하나와 망령 다섯');
   for (const s of ['lookout', 'camp', 'cove']) eq(Object.values(st.mobGroups).filter((x) => x.site === s).length, 1, `${s} 무리는 하나`);
-  // 있던 짐승 무리는 그 자리(새 자리와 겹친 것만 옮긴다)
+  // 있던 짐승 무리는 그 자리(새 자리와 겹친 것, v3.14 해안선에 잠긴 가장자리 것만 옮긴다)
   const W = world(g);
   const newSites = ['old_lantern', 'mainland_wreck'].map((s) => sitePos(W, s));
   let kept = 0;
@@ -1384,7 +1384,7 @@ test('v0.5 세이브(1장 끝)를 불러오면 2장이 이어지고, 옛 등불�
     ok(now, `무리 ${id} 남음`);
     if (now.x === grp.x && now.z === grp.z) kept++;
   }
-  ok(kept >= Object.keys(before.mobGroups).length - 3, `제자리 무리 ${kept}`);
+  ok(kept >= Object.keys(before.mobGroups).length - 8, `제자리 무리 ${kept}/${Object.keys(before.mobGroups).length}`);
   for (const c of newSites) {
     for (const n of Object.values(st.nodes)) ok(Math.hypot(n.x - c.x, n.z - c.z) > c.r + 3, `${c.id} 안 노드 ${n.type}`);
     for (const grp of Object.values(st.mobGroups)) if (!grp.site && !grp.temp) ok(Math.hypot(grp.x - c.x, grp.z - c.z) > c.r + 10, `${c.id} 곁 ${grp.type} 무리`);
@@ -1501,7 +1501,7 @@ test('두 섬: 지역은 좌표로 나뉘고, 본섬에 마을 둘·산지·짐�
   for (const n of nodes) ok(fitsHabitat(g.terrain, regionAt(data.lists.regions, n.x), data.nodes[n.type], n.x, n.z), `${n.type} 서식지`);
   const sw = data.lists.regions[1];
   const wet = [];
-  for (let x = 1040; x <= 1420; x += 20) for (let z = 360; z <= 430; z += 10) wet.push(g.terrain.height(x, z));
+  for (let x = 1060; x <= 1400; x += 20) for (let z = 360; z <= 410; z += 10) wet.push(g.terrain.height(x, z)); // (v3.14: 가장자리는 바닷가라 안쪽만)
   ok(wet.filter((h) => h < 0).length > wet.length * 0.3 && wet.every((h) => h > sw.terrain.wadeDepth), '늪: 얕은 물웅덩이(걸을 수 있음)');
   ok(g.terrain.walkable(1110, 366) && g.terrain.height(1110, 366) > 0.5, '물안개 마을은 마른 땅');
   ok(!g.terrain.walkable(700, 30), '섬 사이 바다는 못 걷는다');
@@ -1559,7 +1559,7 @@ test('v0.5.2 세이브(데이터 9)를 불러오면 본섬이 생기고 AI 개�
   for (const ag of s.econ.agents) ag.home = ag.home === 's_valley' ? 's_forest' : 's_lighthouse';
   const g = loadGame({ data, save: JSON.stringify(obj) });
   const st = g.state;
-  eq(st.meta.engine, '3.13.0');
+  eq(st.meta.engine, '3.14.0');
   eq(st.meta.dataVersion, data.config.dataVersion, '데이터 버전');
   ok(st.settlements.s_port && st.settlements.s_valley, '본섬 두 마을');
   ok(Object.values(st.nodes).filter((n) => onMain(n.x)).length > 150, '본섬 노드');
@@ -2554,6 +2554,7 @@ test('적대 규칙: 4장 전엔 아무도 못 치고, 깃발을 올리거나 �
   ok(pvpOn(C, a), '분쟁 구역에선 늘 켜진다');
   eq(g.dispatch({ type: 'PVP_FLAG', actor: 'p1', on: true }).ok, true);
   g.advance(data.config.pvp.minOnSec + 1);
+  Object.assign(a, { x: r.x + 30, z: r.z }); // (기다리는 동안 무리에게 쓰러져 자리가 바뀔 수 있다)
   eq(g.dispatch({ type: 'PVP_FLAG', actor: 'p1', on: false }).error, 'disputed', '분쟁 구역 안에선 못 내린다');
   near(pvpBonus(C, a), data.config.pvp.flagBonus + data.config.pvp.disputedBonus, 1e-9, '분쟁 구역 보너스');
 });
@@ -3035,7 +3036,7 @@ test('이주 34→35→36: 탈것·길잡이 돌·귀걸이 자리를 만들고,
   obj.state.meta.dataVersion = 34;
   const g2 = loadGame({ data, save: JSON.stringify(obj) });
   const a = g2.state.actors.p1;
-  eq(g2.state.meta.engine, '3.13.0');
+  eq(g2.state.meta.engine, '3.14.0');
   ok(a.mounts && a.mounts.own.length === 0 && a.riding === null);
   ok(a.equip && 'ear' in a.equip, '이주 35→36: 귀걸이 자리');
   ok(a.ways.w_lighthouse != null && a.ways.w_forest != null && a.ways.w_gull != null, '등대섬 마을 돌');
@@ -3719,13 +3720,20 @@ test('들쭉날쭉한 해안선: 달무리 만은 사방이 바다로 열린 섬
   ok(edge > 150, `해안선이 길다(${edge})`);
   const sz = t1.shoreZ(4230);
   ok(sz > 20 && sz < 120 && Math.abs(t1.height(4230, sz + 3) - t1.height(4230, sz - 3)) > 0.2, '남쪽 해안선 표');
-  // 앞 네 지역 지형 해시(v3.5 값)
+  // 앞 네 지역(v3.14 월드 통일): 서·동·북 가장자리는 바닷가가 되었지만, 가장자리에서 먼 안쪽과 남쪽 바닷가 높이는 한 칸도 안 변한다(해안선 없는 옛 지형과 견준다)
   let h = 0;
+  let hOld = 0;
   for (const r of R.slice(0, 4)) {
+    ok(r.terrain.coast, `${r.id}에 해안선`);
     const t = makeTerrain(r, 12345);
-    for (let x = r.bounds[0]; x <= r.bounds[2]; x += 9) for (let z = r.bounds[1]; z <= r.bounds[3]; z += 9) h = (h * 31 + Math.round(t.height(x, z) * 1000)) | 0;
+    const to = makeTerrain({ ...r, terrain: { ...r.terrain, coast: undefined } }, 12345);
+    for (let x = r.bounds[0]; x <= r.bounds[2]; x += 9) for (let z = r.bounds[1]; z <= r.bounds[3]; z += 9) {
+      if (Math.min(x - r.bounds[0], r.bounds[2] - x, r.bounds[3] - z) < r.terrain.coast.reach) continue;
+      h = (h * 31 + Math.round(t.height(x, z) * 1000)) | 0;
+      hOld = (hOld * 31 + Math.round(to.height(x, z) * 1000)) | 0;
+    }
   }
-  eq(h, -1987942709, '앞 네 지역 높이 해시');
+  eq(h, hOld, '안쪽 높이는 옛 지형과 같다');
 });
 
 test('달무리 만: 마을·자리·노드·짐승이 걸을 수 있는 땅에 서고, 심장 만에서 배로 오간다', () => {
@@ -3833,7 +3841,7 @@ test('저장 이주 40→41: 옛 저장은 달무리 만이 생기고, 있던 �
   ok(n(s2.mobGroups, (m) => m.x > 4000) >= 8, '새 무리');
   ok(n(s2.nodes, (m) => m.x > 4000) >= 60, '새 노드');
   ok(s2.settlements.s_moon && s2.settlements.s_salt, '새 마을');
-  eq(s2.meta.engine, '3.13.0');
+  eq(s2.meta.engine, '3.14.0');
 });
 
 test('사람 플레이 기록: 기록·요약·막힌 의뢰·자르기', () => {
@@ -3872,7 +3880,7 @@ test('저장 이주 42→43: 엔진 표시만 바뀐다', () => {
   const st = JSON.parse(JSON.stringify(g.state));
   st.meta.engine = '3.7.0';
   const out = deserialize(JSON.stringify({ format: 'mist-isle-save', dataVersion: 42, state: st }), data);
-  eq((out.state || out).meta.engine, '3.13.0');
+  eq((out.state || out).meta.engine, '3.14.0');
 });
 
 test('콘텐츠 깊이(v3.9): 새 재료마다 얻는 길과 쓰는 길이 있고, 레시피 재료는 모두 실존한다', () => {
@@ -3944,7 +3952,7 @@ test('저장 이주 43→44: 옛 저장에 새 산지·무리가 생기고, 있�
   ok(Object.keys(s2.veins).length > before.veins, '산지가 늘었다');
   ok(Object.values(s2.mobGroups).some((m) => m.type === 'ash_bear') && Object.values(s2.mobGroups).some((m) => m.type === 'mist_boar'), '새 무리');
   eq(Object.values(s2.mobGroups).filter((m) => !['ash_bear', 'mist_boar', 'frost_bear', 'core_wraith'].includes(m.type)).length, before.groups, '있던 무리 그대로');
-  eq(s2.meta.engine, '3.13.0');
+  eq(s2.meta.engine, '3.14.0');
 });
 
 test('콘텐츠 깊이(v3.9): 노드 자리는 소수 첫째 자리로 맞춘 뒤에도 서식지 안이다(여러 시드)', () => {
@@ -3980,7 +3988,8 @@ test('분해(v3.10): 작업대 앞에서 만든 장비를 풀면 재료 20~40%�
   ok(got[0].frac >= 0.2 && got[0].frac <= 0.4, `몫 ${got[0].frac}`);
   const rec = data.recipes.rc_leather_vest;
   for (const x of got[0].got) { const sl = rec.slots.find((s) => s.item === x.item); ok(sl, x.item); ok(x.qty <= Math.ceil(sl.qty * 0.4), `${x.item} ${x.qty}`); }
-  ok(g.state.lots.Lsalv_leather, '회수품 묶음');
+  // (몫은 굴림이라 가죽이 0개일 수도 있다) 돌려받은 재료마다 회수품 묶음이 있다
+  for (const x of got[0].got) ok(g.state.lots['Lsalv_' + x.item], `회수품 묶음 ${x.item}`);
   // 돌려받은 건 다시 쓸 수 있다: 같은 묶음끼리 쌓인다
   const have = [...a.bag, ...storeOf(a, owner.id)].filter((x) => x.item === 'leather' || x.item === 'cloth_reed');
   ok(got[0].got.length === 0 || have.length > 0, '가방·창고에 들어옴');
@@ -4228,6 +4237,67 @@ test('이주 46→47(v3.12): 이야기 자리 둘레에 서 있던 무리는 구
   ok(!nearStory(C, data.regions.swamp_shore, R2.rival.home[0], R2.rival.home[1]), '옮겨짐');
   ok(Math.hypot(R2.x - site.x, R2.z - site.z) > site.r + 40, '몸도 옮겨짐');
   eq([st.actors[keep.id].x, st.actors[keep.id].z].join(), k0.join(), '멀리 있던 무리는 그대로');
+});
+
+console.log('월드 통일 (v3.14)');
+
+test('월드 통일: 옛 네 지역은 서·동·북이 모두 바다로 열린 울퉁불퉁한 바닷가이고, 노드·짐승·마을·사람은 뭍에 선다(여러 시드)', () => {
+  for (const seed of [7, 11, 23]) {
+    const g = createGame({ data, seed, actors: [{ id: 'p1', kind: 'player' }] });
+    const T = g.terrain;
+    for (const r of data.lists.regions.slice(0, 4)) {
+      const [x0, z0, x1, z1] = r.bounds;
+      // 가장자리 한가운데 바깥은 바다, 서·동·북 모두
+      for (const [x, z] of [[x0 - 30, (z0 + z1) / 2], [x1 + 30, (z0 + z1) / 2], [(x0 + x1) / 2, z1 + 30]]) ok(T.height(x, z) < -0.3, `${r.id} 바깥은 바다 ${x},${z}`);
+      // 해안선이 직선이 아니다: 서쪽 해안선 x가 z에 따라 오간다
+      const xs = [];
+      for (let z = z0 + 120; z < z1 - 60; z += 20) { let x = x0 - 60; while (x < x0 + 120 && T.height(x, z) < 0.3) x += 2; xs.push(x); }
+      ok(Math.max(...xs) - Math.min(...xs) > 10, `${r.id} 서쪽 해안선이 들쭉날쭉(${Math.min(...xs)}~${Math.max(...xs)})`);
+    }
+    const bad = [];
+    const chk = (k, o, id) => { if (!T.walkable(o.x, o.z)) bad.push(`${k} ${id} ${o.x.toFixed(0)},${o.z.toFixed(0)}`); };
+    for (const n of Object.values(g.state.nodes)) chk('node', n, n.id);
+    for (const m of Object.values(g.state.mobs)) chk('mob', m, m.id);
+    for (const a of Object.values(g.state.actors)) chk('actor', a, a.id);
+    for (const s of Object.values(g.state.settlements)) chk('town', s, s.id);
+    eq(bad.length, 0, `시드 ${seed} 물에 선 것: ${bad.slice(0, 5).join(' / ')}`);
+  }
+});
+
+test('이주 48→49(v3.14): 해안선에 잠긴 자리에 서 있던 노드·짐승 무리·사람은 안쪽 뭍으로 옮겨지고, 멀쩡한 것은 그대로다', () => {
+  const g = createGame({ data, seed: 49, actors: [{ id: 'p1', kind: 'player' }] });
+  const r = data.lists.regions[0];
+  const TO = makeTerrain({ ...r, terrain: { ...r.terrain, coast: undefined } }, g.state.meta.worldSeed);
+  // 옛 지형으론 뭍이지만 새 지형으론 바다·모래가 된 점을 서쪽 가장자리에서 찾는다
+  let spot = null;
+  for (let z = 140; z < 360 && !spot; z += 4) for (let x = r.bounds[0] + 22; x < r.bounds[0] + 60 && !spot; x += 2) if (TO.height(x, z) > 1.5 && g.terrain.height(x, z) < 0.3) spot = [x, z];
+  ok(spot, '잠긴 자리가 있다');
+  const n0 = Object.values(g.state.nodes).find((n) => n.x > 100 && n.x < 300 && n.z > 100 && n.z < 300);
+  const keep = [n0.x, n0.z];
+  const obj = JSON.parse(serializeOf(g));
+  obj.dataVersion = 48;
+  obj.state.meta.dataVersion = 48;
+  const S = obj.state;
+  const node = Object.values(S.nodes).find((n) => n.id !== n0.id);
+  Object.assign(node, { x: spot[0], z: spot[1] });
+  const grp = Object.values(S.mobGroups)[0];
+  const dg = [spot[0] - grp.x, spot[1] - grp.z];
+  grp.x = spot[0]; grp.z = spot[1];
+  for (const id of grp.mobs) { S.mobs[id].x += dg[0]; S.mobs[id].z += dg[1]; }
+  Object.assign(S.actors.p1, { x: spot[0], z: spot[1] });
+  const st = deserialize(JSON.stringify(obj), data);
+  const W = makeWorld(data.lists.regions, st.meta.worldSeed);
+  const n2 = st.nodes[node.id];
+  ok(W.walkable(n2.x, n2.z) && W.height(n2.x, n2.z) > 0.8 && Math.hypot(n2.x - spot[0], n2.z - spot[1]) < 120, `노드가 뭍으로(${n2.x},${n2.z})`);
+  const g2 = st.mobGroups[grp.id];
+  ok(W.walkable(g2.x, g2.z) && W.height(g2.x, g2.z) > 0.8, '무리 자리가 뭍');
+  for (const id of grp.mobs) ok(W.walkable(st.mobs[id].x, st.mobs[id].z), '짐승도 같이');
+  ok(W.walkable(st.actors.p1.x, st.actors.p1.z) && W.height(st.actors.p1.x, st.actors.p1.z) > 0.8, '사람이 뭍으로');
+  eq([st.nodes[n0.id].x, st.nodes[n0.id].z].join(), keep.join(), '멀쩡한 노드는 그대로');
+  // 옮긴 짐승 무리도 이어서 돈다(목적지 없는 wander로 짐승 틱이 죽던 것)
+  const g3 = loadGame({ data, save: JSON.stringify(obj) });
+  g3.advance(40);
+  ok(g3.state.tick > 0, '옮긴 뒤에도 돈다');
 });
 
 console.log(`\n${pass}개 통과, ${fail}개 실패`);

@@ -51,6 +51,21 @@ export function spotIn(ctx, band) {
     if (nearStory(ctx, region, x, z)) continue;
     return [r3(x), r3(z)];
   }
+  // 뭍이 드문 구역(늪 북쪽은 해안선이 파고들어 더 드물다, v3.14)은 무작위로 못 찾을 수 있다. 격자를 무작위 시작점부터 훑는다
+  const step = 8;
+  const nx = Math.max(1, Math.floor((S.x1 - S.x0) / step));
+  const nz = Math.max(1, Math.floor((S.z1 - S.z0) / step));
+  const start = Math.floor(ctx.rng.next() * nx * nz);
+  for (let j = 0; j < nx * nz; j++) {
+    const q = (start + j) % (nx * nz);
+    const x = S.x0 + (q % nx) * step + step / 2;
+    const z = S.z0 + Math.floor(q / nx) * step + step / 2;
+    if (!ctx.terrain.walkable(x, z) || ctx.terrain.height(x, z) < -0.45) continue; // 늪은 발목 물도 걷는다
+    if (Object.values(ctx.state.actors).some((o) => o.kind === 'rival' && Math.hypot(o.x - x, o.z - z) < 12)) continue; // 한 점에 겹쳐 서지 않게
+    if (region.settlements.some((s) => Math.hypot(s.x - x, s.z - z) < s.radius + 20)) continue;
+    if (nearStory(ctx, region, x, z)) continue;
+    return [r3(x), r3(z)];
+  }
   return null;
 }
 

@@ -1,0 +1,1832 @@
+[
+ {
+  "id": "persona_sol",
+  "name": "솔",
+  "role": "느긋한 채집러",
+  "grade": "보통",
+  "weapon": "spear",
+  "read": 0.45,
+  "block": 0.35,
+  "quality": 0.3,
+  "level": 45,
+  "chapters": [
+   {
+    "id": "ch1",
+    "name": "1장 · 검은 돛",
+    "start": 1,
+    "end": 13,
+    "mainLevels": [
+     1,
+     2,
+     5,
+     5,
+     8,
+     10,
+     10,
+     10
+    ],
+    "quests": 15,
+    "downs": 6,
+    "minutes": {
+     "fight": 5,
+     "grind": 4,
+     "travel": 30,
+     "life": 18,
+     "rest": 6,
+     "wait": 27
+    }
+   },
+   {
+    "id": "ch2",
+    "name": "2장 · 꺼져 가는 등불",
+    "start": 13,
+    "end": 17.4,
+    "mainLevels": [
+     11,
+     12,
+     12,
+     13,
+     13,
+     14,
+     14,
+     15
+    ],
+    "quests": 9,
+    "downs": 0,
+    "minutes": {
+     "fight": 1,
+     "grind": 4,
+     "travel": 4,
+     "life": 4,
+     "rest": 0,
+     "wait": 0
+    }
+   },
+   {
+    "id": "ch3",
+    "name": "3장 · 늪의 불씨",
+    "start": 17.4,
+    "end": 23.5,
+    "mainLevels": [
+     15,
+     16,
+     17,
+     18,
+     18,
+     19,
+     20,
+     21
+    ],
+    "quests": 16,
+    "downs": 0,
+    "minutes": {
+     "fight": 2,
+     "grind": 4,
+     "travel": 15,
+     "life": 15,
+     "rest": 0,
+     "wait": 44
+    }
+   },
+   {
+    "id": "ch4",
+    "name": "4장 · 잿빛 함대",
+    "start": 23.5,
+    "end": 29.7,
+    "mainLevels": [
+     21,
+     22,
+     22,
+     23,
+     24,
+     25,
+     26,
+     26,
+     27
+    ],
+    "quests": 13,
+    "downs": 0,
+    "minutes": {
+     "fight": 2,
+     "grind": 4,
+     "travel": 16,
+     "life": 9,
+     "rest": 1,
+     "wait": 0
+    }
+   },
+   {
+    "id": "ch5",
+    "name": "5장 · 불과 서리의 탑",
+    "start": 29.7,
+    "end": 35.8,
+    "mainLevels": [
+     27,
+     28,
+     29,
+     30,
+     30,
+     31,
+     32,
+     33
+    ],
+    "quests": 14,
+    "downs": 2,
+    "minutes": {
+     "fight": 5,
+     "grind": 4,
+     "travel": 12,
+     "life": 9,
+     "rest": 3,
+     "wait": 17
+    }
+   },
+   {
+    "id": "ch6",
+    "name": "6장 · 안개의 심장",
+    "start": 35.8,
+    "end": 41.5,
+    "mainLevels": [
+     34,
+     34,
+     36,
+     36,
+     39,
+     39,
+     40
+    ],
+    "quests": 10,
+    "downs": 2,
+    "minutes": {
+     "fight": 5,
+     "grind": 4,
+     "travel": 14,
+     "life": 6,
+     "rest": 5,
+     "wait": 0
+    }
+   },
+   {
+    "id": "ch7",
+    "name": "7장 · 달무리 만",
+    "start": 41.5,
+    "end": 45.9,
+    "mainLevels": [
+     40,
+     40,
+     41,
+     42,
+     44
+    ],
+    "quests": 7,
+    "downs": 0,
+    "minutes": {
+     "fight": 3,
+     "grind": 4,
+     "travel": 14,
+     "life": 7,
+     "rest": 9,
+     "wait": 0
+    }
+   }
+  ],
+  "fails": [],
+  "hard": [
+   {
+    "quest": "q5_supplies",
+    "name": "빼앗긴 보급품",
+    "level": 8,
+    "mine": 7,
+    "downs": 1
+   },
+   {
+    "quest": "c5_fifth",
+    "name": "다섯째 등심",
+    "level": 31,
+    "mine": 34,
+    "downs": 1
+   }
+  ],
+  "kills": 325,
+  "downs": 10,
+  "taken": 10100,
+  "downBy": {
+   "빼앗긴 보급품|raider_thrower|ch1": 1,
+   "빼앗긴 보급품|raider_axe|ch1": 1,
+   "빼앗긴 보급품|raider_lt|ch1": 1,
+   "갈고리 도철|raider_axe|ch1": 1,
+   "갈고리 도철|mist_wolf|ch1": 2,
+   "다섯째 등심|marine|ch5": 1,
+   "다섯째 등심|marine_spear|ch5": 1,
+   "폭풍을 앞지르는 말|mist_boar|ch6": 1,
+   "폭풍을 앞지르는 말|storm_wolf|ch6": 1
+  },
+  "side": 31,
+  "repairs": 9,
+  "broken": 0,
+  "hours": 5.6,
+  "time": {
+   "life": 69,
+   "travel": 104,
+   "fight": 23,
+   "grind": 28,
+   "rest": 24,
+   "wait": 88
+  },
+  "travel": {
+   "ft": 4,
+   "ftSilver": 74,
+   "mounts": [
+    {
+     "id": "pony",
+     "ch": "ch1",
+     "lv": 6,
+     "quest": true
+    },
+    {
+     "id": "horse",
+     "ch": "ch3",
+     "lv": 20,
+     "quest": false
+    },
+    {
+     "id": "mist_deer",
+     "ch": "ch4",
+     "lv": 29,
+     "quest": true
+    },
+    {
+     "id": "storm_steed",
+     "ch": "ch6",
+     "lv": 40,
+     "quest": true
+    }
+   ],
+   "rideKm": 41.3,
+   "walkKm": 3.8,
+   "ways": 17,
+   "silver": 24571,
+   "up": 10,
+   "upWay": 2,
+   "upSavedM": 476
+  }
+ },
+ {
+  "id": "persona_moru",
+  "name": "모루",
+  "role": "수치 최적화 장인",
+  "grade": "고수",
+  "weapon": "sword",
+  "read": 0.85,
+  "block": 0.25,
+  "quality": 3,
+  "level": 44,
+  "chapters": [
+   {
+    "id": "ch1",
+    "name": "1장 · 검은 돛",
+    "start": 1,
+    "end": 12.1,
+    "mainLevels": [
+     1,
+     2,
+     5,
+     5,
+     8,
+     10,
+     10,
+     10
+    ],
+    "quests": 14,
+    "downs": 1,
+    "minutes": {
+     "fight": 4,
+     "grind": 8,
+     "travel": 23,
+     "life": 18,
+     "rest": 3,
+     "wait": 14
+    }
+   },
+   {
+    "id": "ch2",
+    "name": "2장 · 꺼져 가는 등불",
+    "start": 12.1,
+    "end": 17,
+    "mainLevels": [
+     11,
+     12,
+     12,
+     13,
+     13,
+     14,
+     14,
+     15
+    ],
+    "quests": 10,
+    "downs": 0,
+    "minutes": {
+     "fight": 1,
+     "grind": 3,
+     "travel": 4,
+     "life": 6,
+     "rest": 0,
+     "wait": 0
+    }
+   },
+   {
+    "id": "ch3",
+    "name": "3장 · 늪의 불씨",
+    "start": 17,
+    "end": 23,
+    "mainLevels": [
+     15,
+     16,
+     17,
+     18,
+     18,
+     19,
+     20,
+     21
+    ],
+    "quests": 14,
+    "downs": 1,
+    "minutes": {
+     "fight": 2,
+     "grind": 3,
+     "travel": 11,
+     "life": 15,
+     "rest": 0,
+     "wait": 11
+    }
+   },
+   {
+    "id": "ch4",
+    "name": "4장 · 잿빛 함대",
+    "start": 23,
+    "end": 29.6,
+    "mainLevels": [
+     21,
+     22,
+     22,
+     23,
+     24,
+     25,
+     26,
+     26,
+     27
+    ],
+    "quests": 13,
+    "downs": 1,
+    "minutes": {
+     "fight": 6,
+     "grind": 3,
+     "travel": 17,
+     "life": 15,
+     "rest": 1,
+     "wait": 36
+    }
+   },
+   {
+    "id": "ch5",
+    "name": "5장 · 불과 서리의 탑",
+    "start": 29.6,
+    "end": 35.3,
+    "mainLevels": [
+     27,
+     28,
+     29,
+     30,
+     30,
+     31,
+     32,
+     33
+    ],
+    "quests": 12,
+    "downs": 1,
+    "minutes": {
+     "fight": 6,
+     "grind": 3,
+     "travel": 8,
+     "life": 4,
+     "rest": 1,
+     "wait": 16
+    }
+   },
+   {
+    "id": "ch6",
+    "name": "6장 · 안개의 심장",
+    "start": 35.3,
+    "end": 41.1,
+    "mainLevels": [
+     34,
+     34,
+     36,
+     36,
+     39,
+     39,
+     40
+    ],
+    "quests": 11,
+    "downs": 0,
+    "minutes": {
+     "fight": 5,
+     "grind": 3,
+     "travel": 12,
+     "life": 6,
+     "rest": 0,
+     "wait": 0
+    }
+   },
+   {
+    "id": "ch7",
+    "name": "7장 · 달무리 만",
+    "start": 41.1,
+    "end": 44.9,
+    "mainLevels": [
+     40,
+     40,
+     41,
+     42,
+     44
+    ],
+    "quests": 6,
+    "downs": 0,
+    "minutes": {
+     "fight": 3,
+     "grind": 3,
+     "travel": 11,
+     "life": 2,
+     "rest": 3,
+     "wait": 0
+    }
+   }
+  ],
+  "fails": [],
+  "hard": [],
+  "kills": 307,
+  "downs": 4,
+  "taken": 5525,
+  "downBy": {
+   "빼앗긴 보급품|raider|ch1": 1,
+   "가라앉은 탑|mist_wraith|ch3": 1,
+   "잿빛 요새|marine_spear|ch4": 1,
+   "다섯째 등심|marine|ch5": 1
+  },
+  "side": 27,
+  "repairs": 4,
+  "broken": 0,
+  "hours": 4.8,
+  "time": {
+   "life": 64,
+   "travel": 86,
+   "fight": 28,
+   "grind": 27,
+   "rest": 8,
+   "wait": 77
+  },
+  "travel": {
+   "ft": 27,
+   "ftSilver": 359,
+   "mounts": [
+    {
+     "id": "pony",
+     "ch": "ch1",
+     "lv": 5,
+     "quest": true
+    },
+    {
+     "id": "horse",
+     "ch": "ch3",
+     "lv": 19,
+     "quest": false
+    },
+    {
+     "id": "mist_deer",
+     "ch": "ch4",
+     "lv": 29,
+     "quest": true
+    },
+    {
+     "id": "storm_steed",
+     "ch": "ch6",
+     "lv": 40,
+     "quest": true
+    }
+   ],
+   "rideKm": 44.1,
+   "walkKm": 3.2,
+   "ways": 17,
+   "silver": 23844,
+   "up": 4,
+   "upWay": 3,
+   "upSavedM": 388
+  }
+ },
+ {
+  "id": "persona_harang",
+  "name": "하랑",
+  "role": "시세 차익 상인",
+  "grade": "숙련",
+  "weapon": "spear",
+  "read": 0.65,
+  "block": 0.3,
+  "quality": 1.5,
+  "level": 43,
+  "chapters": [
+   {
+    "id": "ch1",
+    "name": "1장 · 검은 돛",
+    "start": 1,
+    "end": 12.1,
+    "mainLevels": [
+     1,
+     2,
+     5,
+     5,
+     8,
+     10,
+     10,
+     10
+    ],
+    "quests": 12,
+    "downs": 1,
+    "minutes": {
+     "fight": 4,
+     "grind": 12,
+     "travel": 24,
+     "life": 15,
+     "rest": 4,
+     "wait": 0
+    }
+   },
+   {
+    "id": "ch2",
+    "name": "2장 · 꺼져 가는 등불",
+    "start": 12.1,
+    "end": 17.3,
+    "mainLevels": [
+     11,
+     12,
+     12,
+     13,
+     13,
+     14,
+     14,
+     15
+    ],
+    "quests": 11,
+    "downs": 0,
+    "minutes": {
+     "fight": 1,
+     "grind": 2,
+     "travel": 4,
+     "life": 6,
+     "rest": 1,
+     "wait": 2
+    }
+   },
+   {
+    "id": "ch3",
+    "name": "3장 · 늪의 불씨",
+    "start": 17.3,
+    "end": 22.7,
+    "mainLevels": [
+     15,
+     16,
+     17,
+     18,
+     18,
+     19,
+     20,
+     21
+    ],
+    "quests": 12,
+    "downs": 1,
+    "minutes": {
+     "fight": 2,
+     "grind": 2,
+     "travel": 7,
+     "life": 14,
+     "rest": 0,
+     "wait": 13
+    }
+   },
+   {
+    "id": "ch4",
+    "name": "4장 · 잿빛 함대",
+    "start": 22.7,
+    "end": 28.6,
+    "mainLevels": [
+     21,
+     22,
+     22,
+     23,
+     24,
+     25,
+     26,
+     26,
+     27
+    ],
+    "quests": 11,
+    "downs": 0,
+    "minutes": {
+     "fight": 2,
+     "grind": 2,
+     "travel": 10,
+     "life": 6,
+     "rest": 0,
+     "wait": 0
+    }
+   },
+   {
+    "id": "ch5",
+    "name": "5장 · 불과 서리의 탑",
+    "start": 28.6,
+    "end": 34.1,
+    "mainLevels": [
+     27,
+     28,
+     29,
+     30,
+     30,
+     31,
+     32,
+     33
+    ],
+    "quests": 10,
+    "downs": 2,
+    "minutes": {
+     "fight": 6,
+     "grind": 2,
+     "travel": 9,
+     "life": 2,
+     "rest": 3,
+     "wait": 4
+    }
+   },
+   {
+    "id": "ch6",
+    "name": "6장 · 안개의 심장",
+    "start": 34.1,
+    "end": 39.9,
+    "mainLevels": [
+     34,
+     34,
+     36,
+     36,
+     39,
+     39,
+     40
+    ],
+    "quests": 8,
+    "downs": 3,
+    "minutes": {
+     "fight": 5,
+     "grind": 7,
+     "travel": 21,
+     "life": 6,
+     "rest": 5,
+     "wait": 0
+    }
+   },
+   {
+    "id": "ch7",
+    "name": "7장 · 달무리 만",
+    "start": 39.9,
+    "end": 43.4,
+    "mainLevels": [
+     40,
+     40,
+     41,
+     42,
+     44
+    ],
+    "quests": 5,
+    "downs": 0,
+    "minutes": {
+     "fight": 2,
+     "grind": 2,
+     "travel": 10,
+     "life": 3,
+     "rest": 3,
+     "wait": 0
+    }
+   }
+  ],
+  "fails": [],
+  "hard": [
+   {
+    "quest": "c5_fifth",
+    "name": "다섯째 등심",
+    "level": 31,
+    "mine": 32,
+    "downs": 1
+   },
+   {
+    "quest": "sq_storm_steed",
+    "name": "폭풍을 앞지르는 말",
+    "level": 41,
+    "mine": 39,
+    "downs": 1
+   }
+  ],
+  "kills": 307,
+  "downs": 7,
+  "taken": 7203,
+  "downBy": {
+   "빼앗긴 보급품|raider_thrower|ch1": 1,
+   "가라앉은 탑|mist_wraith|ch3": 1,
+   "서리 늑대 가죽|rv_snow_2|ch5": 1,
+   "다섯째 등심|marine_spear|ch5": 1,
+   "채굴 장치|mist_boar|ch6": 1,
+   "폭풍을 앞지르는 말|mist_boar|ch6": 1,
+   "폭풍을 앞지르는 말|storm_wraith|ch6": 1
+  },
+  "side": 16,
+  "repairs": 5,
+  "broken": 0,
+  "hours": 3.7,
+  "time": {
+   "life": 52,
+   "travel": 86,
+   "fight": 22,
+   "grind": 30,
+   "rest": 16,
+   "wait": 19
+  },
+  "travel": {
+   "ft": 17,
+   "ftSilver": 186,
+   "mounts": [
+    {
+     "id": "pony",
+     "ch": "ch1",
+     "lv": 5,
+     "quest": true
+    },
+    {
+     "id": "horse",
+     "ch": "ch3",
+     "lv": 19,
+     "quest": false
+    },
+    {
+     "id": "mist_deer",
+     "ch": "ch4",
+     "lv": 28,
+     "quest": true
+    },
+    {
+     "id": "storm_steed",
+     "ch": "ch6",
+     "lv": 39,
+     "quest": true
+    }
+   ],
+   "rideKm": 36.1,
+   "walkKm": 3.5,
+   "ways": 17,
+   "silver": 20693,
+   "up": 7,
+   "upWay": 3,
+   "upSavedM": 458
+  }
+ },
+ {
+  "id": "persona_saebyeok",
+  "name": "새벽",
+  "role": "탐험·수집가",
+  "grade": "보통",
+  "weapon": "spear",
+  "read": 0.45,
+  "block": 0.3,
+  "quality": 0.5,
+  "level": 48,
+  "chapters": [
+   {
+    "id": "ch1",
+    "name": "1장 · 검은 돛",
+    "start": 1,
+    "end": 12.4,
+    "mainLevels": [
+     1,
+     2,
+     5,
+     5,
+     8,
+     10,
+     10,
+     10
+    ],
+    "quests": 22,
+    "downs": 3,
+    "minutes": {
+     "fight": 6,
+     "grind": 6,
+     "travel": 24,
+     "life": 26,
+     "rest": 3,
+     "wait": 19
+    }
+   },
+   {
+    "id": "ch2",
+    "name": "2장 · 꺼져 가는 등불",
+    "start": 12.4,
+    "end": 17.8,
+    "mainLevels": [
+     11,
+     12,
+     12,
+     13,
+     13,
+     14,
+     14,
+     15
+    ],
+    "quests": 12,
+    "downs": 0,
+    "minutes": {
+     "fight": 1,
+     "grind": 6,
+     "travel": 8,
+     "life": 6,
+     "rest": 1,
+     "wait": 2
+    }
+   },
+   {
+    "id": "ch3",
+    "name": "3장 · 늪의 불씨",
+    "start": 17.8,
+    "end": 25.5,
+    "mainLevels": [
+     15,
+     16,
+     17,
+     18,
+     18,
+     19,
+     20,
+     21
+    ],
+    "quests": 25,
+    "downs": 1,
+    "minutes": {
+     "fight": 2,
+     "grind": 6,
+     "travel": 25,
+     "life": 25,
+     "rest": 1,
+     "wait": 11
+    }
+   },
+   {
+    "id": "ch4",
+    "name": "4장 · 잿빛 함대",
+    "start": 25.5,
+    "end": 31.7,
+    "mainLevels": [
+     21,
+     22,
+     22,
+     23,
+     24,
+     25,
+     26,
+     26,
+     27
+    ],
+    "quests": 16,
+    "downs": 0,
+    "minutes": {
+     "fight": 3,
+     "grind": 6,
+     "travel": 21,
+     "life": 14,
+     "rest": 1,
+     "wait": 22
+    }
+   },
+   {
+    "id": "ch5",
+    "name": "5장 · 불과 서리의 탑",
+    "start": 31.7,
+    "end": 38.3,
+    "mainLevels": [
+     27,
+     28,
+     29,
+     30,
+     30,
+     31,
+     32,
+     33
+    ],
+    "quests": 18,
+    "downs": 3,
+    "minutes": {
+     "fight": 6,
+     "grind": 6,
+     "travel": 17,
+     "life": 10,
+     "rest": 5,
+     "wait": 15
+    }
+   },
+   {
+    "id": "ch6",
+    "name": "6장 · 안개의 심장",
+    "start": 38.3,
+    "end": 44.2,
+    "mainLevels": [
+     34,
+     34,
+     36,
+     36,
+     39,
+     39,
+     40
+    ],
+    "quests": 13,
+    "downs": 0,
+    "minutes": {
+     "fight": 5,
+     "grind": 6,
+     "travel": 21,
+     "life": 7,
+     "rest": 6,
+     "wait": 3
+    }
+   },
+   {
+    "id": "ch7",
+    "name": "7장 · 달무리 만",
+    "start": 44.2,
+    "end": 48.6,
+    "mainLevels": [
+     40,
+     40,
+     41,
+     42,
+     44
+    ],
+    "quests": 7,
+    "downs": 0,
+    "minutes": {
+     "fight": 3,
+     "grind": 6,
+     "travel": 14,
+     "life": 9,
+     "rest": 12,
+     "wait": 0
+    }
+   }
+  ],
+  "fails": [],
+  "hard": [],
+  "kills": 357,
+  "downs": 7,
+  "taken": 10643,
+  "downBy": {
+   "빛바랜 항해일지|raider_captain|ch1": 1,
+   "물수리의 종|raider_captain|ch1": 1,
+   "빼앗긴 보급품|raider|ch1": 1,
+   "가라앉은 탑|mist_wraith|ch3": 1,
+   "서리 늑대 가죽|rv_snow_2|ch5": 1,
+   "넷째 탑|ash_wolf|ch5": 1,
+   "다섯째 등심|marine|ch5": 1
+  },
+  "side": 60,
+  "repairs": 7,
+  "broken": 0,
+  "hours": 6.6,
+  "time": {
+   "life": 98,
+   "travel": 130,
+   "fight": 27,
+   "grind": 43,
+   "rest": 29,
+   "wait": 72
+  },
+  "travel": {
+   "ft": 5,
+   "ftSilver": 86,
+   "mounts": [
+    {
+     "id": "pony",
+     "ch": "ch1",
+     "lv": 7,
+     "quest": true
+    },
+    {
+     "id": "horse",
+     "ch": "ch3",
+     "lv": 21,
+     "quest": false
+    },
+    {
+     "id": "mist_deer",
+     "ch": "ch4",
+     "lv": 31,
+     "quest": true
+    },
+    {
+     "id": "storm_steed",
+     "ch": "ch6",
+     "lv": 43,
+     "quest": true
+    }
+   ],
+   "rideKm": 52.5,
+   "walkKm": 4.6,
+   "ways": 18,
+   "silver": 29722,
+   "up": 7,
+   "upWay": 2,
+   "upSavedM": 374
+  }
+ },
+ {
+  "id": "persona_mujin",
+  "name": "무진",
+  "role": "PvP·영지전 전투광",
+  "grade": "숙련",
+  "weapon": "axe",
+  "read": 0.65,
+  "block": 0.15,
+  "quality": 1,
+  "level": 49,
+  "chapters": [
+   {
+    "id": "ch1",
+    "name": "1장 · 검은 돛",
+    "start": 1,
+    "end": 14.1,
+    "mainLevels": [
+     1,
+     2,
+     5,
+     5,
+     8,
+     10,
+     10,
+     10
+    ],
+    "quests": 15,
+    "downs": 3,
+    "minutes": {
+     "fight": 5,
+     "grind": 20,
+     "travel": 37,
+     "life": 17,
+     "rest": 8,
+     "wait": 25
+    }
+   },
+   {
+    "id": "ch2",
+    "name": "2장 · 꺼져 가는 등불",
+    "start": 14.1,
+    "end": 18.8,
+    "mainLevels": [
+     11,
+     12,
+     12,
+     13,
+     13,
+     14,
+     14,
+     15
+    ],
+    "quests": 12,
+    "downs": 0,
+    "minutes": {
+     "fight": 1,
+     "grind": 15,
+     "travel": 6,
+     "life": 6,
+     "rest": 1,
+     "wait": 6
+    }
+   },
+   {
+    "id": "ch3",
+    "name": "3장 · 늪의 불씨",
+    "start": 18.8,
+    "end": 25.7,
+    "mainLevels": [
+     15,
+     16,
+     17,
+     18,
+     18,
+     19,
+     20,
+     21
+    ],
+    "quests": 23,
+    "downs": 0,
+    "minutes": {
+     "fight": 1,
+     "grind": 15,
+     "travel": 18,
+     "life": 24,
+     "rest": 0,
+     "wait": 12
+    }
+   },
+   {
+    "id": "ch4",
+    "name": "4장 · 잿빛 함대",
+    "start": 25.7,
+    "end": 31.7,
+    "mainLevels": [
+     21,
+     22,
+     22,
+     23,
+     24,
+     25,
+     26,
+     26,
+     27
+    ],
+    "quests": 15,
+    "downs": 0,
+    "minutes": {
+     "fight": 3,
+     "grind": 15,
+     "travel": 18,
+     "life": 8,
+     "rest": 0,
+     "wait": 40
+    }
+   },
+   {
+    "id": "ch5",
+    "name": "5장 · 불과 서리의 탑",
+    "start": 31.7,
+    "end": 37.4,
+    "mainLevels": [
+     27,
+     28,
+     29,
+     30,
+     30,
+     31,
+     32,
+     33
+    ],
+    "quests": 14,
+    "downs": 1,
+    "minutes": {
+     "fight": 5,
+     "grind": 15,
+     "travel": 12,
+     "life": 6,
+     "rest": 2,
+     "wait": 12
+    }
+   },
+   {
+    "id": "ch6",
+    "name": "6장 · 안개의 심장",
+    "start": 37.4,
+    "end": 43.4,
+    "mainLevels": [
+     34,
+     34,
+     36,
+     36,
+     39,
+     39,
+     40
+    ],
+    "quests": 13,
+    "downs": 0,
+    "minutes": {
+     "fight": 4,
+     "grind": 15,
+     "travel": 16,
+     "life": 6,
+     "rest": 4,
+     "wait": 3
+    }
+   },
+   {
+    "id": "ch7",
+    "name": "7장 · 달무리 만",
+    "start": 43.4,
+    "end": 49.3,
+    "mainLevels": [
+     40,
+     40,
+     41,
+     42,
+     44
+    ],
+    "quests": 7,
+    "downs": 2,
+    "minutes": {
+     "fight": 2,
+     "grind": 15,
+     "travel": 24,
+     "life": 3,
+     "rest": 15,
+     "wait": 0
+    }
+   }
+  ],
+  "fails": [],
+  "hard": [],
+  "kills": 492,
+  "downs": 6,
+  "taken": 8323,
+  "downBy": {
+   "빼앗긴 보급품|raider_axe|ch1": 1,
+   "갈고리 도철|raider_spear|ch1": 1,
+   "갈고리 도철|raider_scout|ch1": 1,
+   "다섯째 등심|marine_spear|ch5": 1,
+   "달무리 선돌|tide_wolf|ch7": 2
+  },
+  "side": 46,
+  "repairs": 3,
+  "broken": 0,
+  "hours": 7.7,
+  "time": {
+   "life": 69,
+   "travel": 130,
+   "fight": 23,
+   "grind": 111,
+   "rest": 31,
+   "wait": 97
+  },
+  "travel": {
+   "ft": 18,
+   "ftSilver": 260,
+   "mounts": [
+    {
+     "id": "pony",
+     "ch": "ch1",
+     "lv": 6,
+     "quest": true
+    },
+    {
+     "id": "horse",
+     "ch": "ch3",
+     "lv": 21,
+     "quest": false
+    },
+    {
+     "id": "mist_deer",
+     "ch": "ch4",
+     "lv": 31,
+     "quest": true
+    },
+    {
+     "id": "storm_steed",
+     "ch": "ch6",
+     "lv": 42,
+     "quest": true
+    }
+   ],
+   "rideKm": 56.2,
+   "walkKm": 3.9,
+   "ways": 18,
+   "silver": 27831,
+   "up": 6,
+   "upWay": 1,
+   "upSavedM": 240
+  }
+ },
+ {
+  "id": "persona_ren",
+  "name": "렌",
+  "role": "뉴월드 경력자",
+  "grade": "숙련",
+  "weapon": "sword",
+  "read": 0.65,
+  "block": 0.3,
+  "quality": 1.5,
+  "level": 48,
+  "chapters": [
+   {
+    "id": "ch1",
+    "name": "1장 · 검은 돛",
+    "start": 1,
+    "end": 13.3,
+    "mainLevels": [
+     1,
+     2,
+     5,
+     5,
+     8,
+     10,
+     10,
+     10
+    ],
+    "quests": 22,
+    "downs": 4,
+    "minutes": {
+     "fight": 5,
+     "grind": 8,
+     "travel": 28,
+     "life": 25,
+     "rest": 4,
+     "wait": 23
+    }
+   },
+   {
+    "id": "ch2",
+    "name": "2장 · 꺼져 가는 등불",
+    "start": 13.3,
+    "end": 18.3,
+    "mainLevels": [
+     11,
+     12,
+     12,
+     13,
+     13,
+     14,
+     14,
+     15
+    ],
+    "quests": 12,
+    "downs": 0,
+    "minutes": {
+     "fight": 1,
+     "grind": 8,
+     "travel": 7,
+     "life": 6,
+     "rest": 0,
+     "wait": 2
+    }
+   },
+   {
+    "id": "ch3",
+    "name": "3장 · 늪의 불씨",
+    "start": 18.3,
+    "end": 25.7,
+    "mainLevels": [
+     15,
+     16,
+     17,
+     18,
+     18,
+     19,
+     20,
+     21
+    ],
+    "quests": 25,
+    "downs": 0,
+    "minutes": {
+     "fight": 2,
+     "grind": 8,
+     "travel": 17,
+     "life": 25,
+     "rest": 0,
+     "wait": 39
+    }
+   },
+   {
+    "id": "ch4",
+    "name": "4장 · 잿빛 함대",
+    "start": 25.7,
+    "end": 31.8,
+    "mainLevels": [
+     21,
+     22,
+     22,
+     23,
+     24,
+     25,
+     26,
+     26,
+     27
+    ],
+    "quests": 16,
+    "downs": 0,
+    "minutes": {
+     "fight": 4,
+     "grind": 8,
+     "travel": 18,
+     "life": 14,
+     "rest": 1,
+     "wait": 45
+    }
+   },
+   {
+    "id": "ch5",
+    "name": "5장 · 불과 서리의 탑",
+    "start": 31.8,
+    "end": 38.3,
+    "mainLevels": [
+     27,
+     28,
+     29,
+     30,
+     30,
+     31,
+     32,
+     33
+    ],
+    "quests": 18,
+    "downs": 2,
+    "minutes": {
+     "fight": 7,
+     "grind": 8,
+     "travel": 14,
+     "life": 9,
+     "rest": 2,
+     "wait": 16
+    }
+   },
+   {
+    "id": "ch6",
+    "name": "6장 · 안개의 심장",
+    "start": 38.3,
+    "end": 44.4,
+    "mainLevels": [
+     34,
+     34,
+     36,
+     36,
+     39,
+     39,
+     40
+    ],
+    "quests": 13,
+    "downs": 0,
+    "minutes": {
+     "fight": 6,
+     "grind": 8,
+     "travel": 22,
+     "life": 6,
+     "rest": 5,
+     "wait": 2
+    }
+   },
+   {
+    "id": "ch7",
+    "name": "7장 · 달무리 만",
+    "start": 44.4,
+    "end": 48.9,
+    "mainLevels": [
+     40,
+     40,
+     41,
+     42,
+     44
+    ],
+    "quests": 7,
+    "downs": 2,
+    "minutes": {
+     "fight": 3,
+     "grind": 8,
+     "travel": 17,
+     "life": 5,
+     "rest": 11,
+     "wait": 0
+    }
+   }
+  ],
+  "fails": [],
+  "hard": [],
+  "kills": 385,
+  "downs": 8,
+  "taken": 8472,
+  "downBy": {
+   "빛바랜 항해일지|raider_captain|ch1": 1,
+   "물수리의 종|raider_spear|ch1": 1,
+   "빼앗긴 보급품|raider_thrower|ch1": 1,
+   "갈고리 도철|raider_axe|ch1": 1,
+   "서리 늑대 가죽|rv_snow_2|ch5": 1,
+   "다섯째 등심|marine_spear|ch5": 1,
+   "달무리 선돌|tide_wolf|ch7": 2
+  },
+  "side": 60,
+  "repairs": 9,
+  "broken": 0,
+  "hours": 7.5,
+  "time": {
+   "life": 90,
+   "travel": 123,
+   "fight": 28,
+   "grind": 56,
+   "rest": 23,
+   "wait": 128
+  },
+  "travel": {
+   "ft": 37,
+   "ftSilver": 465,
+   "mounts": [
+    {
+     "id": "pony",
+     "ch": "ch1",
+     "lv": 7,
+     "quest": true
+    },
+    {
+     "id": "horse",
+     "ch": "ch3",
+     "lv": 21,
+     "quest": false
+    },
+    {
+     "id": "mist_deer",
+     "ch": "ch4",
+     "lv": 31,
+     "quest": true
+    },
+    {
+     "id": "storm_steed",
+     "ch": "ch6",
+     "lv": 43,
+     "quest": true
+    }
+   ],
+   "rideKm": 56.4,
+   "walkKm": 4.7,
+   "ways": 18,
+   "silver": 29420,
+   "up": 8,
+   "upWay": 1,
+   "upSavedM": 238
+  }
+ },
+ {
+  "id": "persona_kongi",
+  "name": "콩이",
+  "role": "입문자(모바일 겸용)",
+  "grade": "뉴비",
+  "weapon": "sword",
+  "read": 0.2,
+  "block": 0.5,
+  "quality": 0,
+  "level": 45,
+  "chapters": [
+   {
+    "id": "ch1",
+    "name": "1장 · 검은 돛",
+    "start": 1,
+    "end": 12.1,
+    "mainLevels": [
+     1,
+     2,
+     5,
+     5,
+     8,
+     10,
+     10,
+     10
+    ],
+    "quests": 14,
+    "downs": 1,
+    "minutes": {
+     "fight": 3,
+     "grind": 8,
+     "travel": 24,
+     "life": 20,
+     "rest": 7,
+     "wait": 13
+    }
+   },
+   {
+    "id": "ch2",
+    "name": "2장 · 꺼져 가는 등불",
+    "start": 12.1,
+    "end": 16.8,
+    "mainLevels": [
+     11,
+     12,
+     12,
+     13,
+     13,
+     14,
+     14,
+     15
+    ],
+    "quests": 9,
+    "downs": 0,
+    "minutes": {
+     "fight": 1,
+     "grind": 3,
+     "travel": 4,
+     "life": 4,
+     "rest": 1,
+     "wait": 0
+    }
+   },
+   {
+    "id": "ch3",
+    "name": "3장 · 늪의 불씨",
+    "start": 16.8,
+    "end": 23.4,
+    "mainLevels": [
+     15,
+     16,
+     17,
+     18,
+     18,
+     19,
+     20,
+     21
+    ],
+    "quests": 17,
+    "downs": 1,
+    "minutes": {
+     "fight": 2,
+     "grind": 3,
+     "travel": 17,
+     "life": 18,
+     "rest": 1,
+     "wait": 14
+    }
+   },
+   {
+    "id": "ch4",
+    "name": "4장 · 잿빛 함대",
+    "start": 23.4,
+    "end": 29.6,
+    "mainLevels": [
+     21,
+     22,
+     22,
+     23,
+     24,
+     25,
+     26,
+     26,
+     27
+    ],
+    "quests": 13,
+    "downs": 4,
+    "minutes": {
+     "fight": 5,
+     "grind": 9,
+     "travel": 14,
+     "life": 16,
+     "rest": 1,
+     "wait": 24
+    }
+   },
+   {
+    "id": "ch5",
+    "name": "5장 · 불과 서리의 탑",
+    "start": 29.6,
+    "end": 35.1,
+    "mainLevels": [
+     27,
+     28,
+     29,
+     30,
+     30,
+     31,
+     32,
+     33
+    ],
+    "quests": 11,
+    "downs": 1,
+    "minutes": {
+     "fight": 4,
+     "grind": 3,
+     "travel": 10,
+     "life": 7,
+     "rest": 3,
+     "wait": 4
+    }
+   },
+   {
+    "id": "ch6",
+    "name": "6장 · 안개의 심장",
+    "start": 35.1,
+    "end": 42.3,
+    "mainLevels": [
+     34,
+     34,
+     36,
+     36,
+     39,
+     39,
+     40
+    ],
+    "quests": 9,
+    "downs": 7,
+    "minutes": {
+     "fight": 7,
+     "grind": 15,
+     "travel": 41,
+     "life": 15,
+     "rest": 19,
+     "wait": 0
+    }
+   },
+   {
+    "id": "ch7",
+    "name": "7장 · 달무리 만",
+    "start": 42.3,
+    "end": 45.8,
+    "mainLevels": [
+     40,
+     40,
+     41,
+     42,
+     44
+    ],
+    "quests": 5,
+    "downs": 4,
+    "minutes": {
+     "fight": 2,
+     "grind": 3,
+     "travel": 11,
+     "life": 6,
+     "rest": 7,
+     "wait": 0
+    }
+   }
+  ],
+  "fails": [],
+  "hard": [
+   {
+    "quest": "c4_fort",
+    "name": "잿빛 요새",
+    "level": 26,
+    "mine": 27,
+    "downs": 3
+   },
+   {
+    "quest": "c6_keeper",
+    "name": "첫 등지기",
+    "level": 39,
+    "mine": 40,
+    "downs": 3
+   }
+  ],
+  "kills": 401,
+  "downs": 18,
+  "taken": 16749,
+  "downBy": {
+   "빼앗긴 보급품|raider_axe|ch1": 1,
+   "가라앉은 탑|mist_wraith|ch3": 1,
+   "잿빛 요새|marine_spear|ch4": 1,
+   "잿빛 요새|marine_captain|ch4": 2,
+   "잿빛 요새|marine|ch4": 1,
+   "갱도 앞 늑대|rv_snow_2|ch5": 1,
+   "첫 등지기|storm_wraith|ch6": 4,
+   "첫 등지기|storm_wolf|ch6": 2,
+   "첫 등지기|mist_boar|ch6": 1,
+   "달무리 선돌|tide_wolf|ch7": 4
+  },
+  "side": 25,
+  "repairs": 16,
+  "broken": 0,
+  "hours": 6.1,
+  "time": {
+   "life": 85,
+   "travel": 122,
+   "fight": 23,
+   "grind": 45,
+   "rest": 38,
+   "wait": 55
+  },
+  "travel": {
+   "ft": 6,
+   "ftSilver": 101,
+   "mounts": [
+    {
+     "id": "pony",
+     "ch": "ch1",
+     "lv": 5,
+     "quest": true
+    },
+    {
+     "id": "horse",
+     "ch": "ch3",
+     "lv": 19,
+     "quest": false
+    },
+    {
+     "id": "mist_deer",
+     "ch": "ch4",
+     "lv": 29,
+     "quest": true
+    },
+    {
+     "id": "storm_steed",
+     "ch": "ch6",
+     "lv": 41,
+     "quest": true
+    }
+   ],
+   "rideKm": 49.5,
+   "walkKm": 3.4,
+   "ways": 18,
+   "silver": 22527,
+   "up": 18,
+   "upWay": 6,
+   "upSavedM": 454
+  }
+ }
+]

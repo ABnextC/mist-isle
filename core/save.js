@@ -2,7 +2,7 @@
 // 자동 패치가 잦으니 데이터 구조가 바뀌면 여기에 옮기는 함수를 하나씩 더한다.
 
 import { makeRng, seedState } from './rng.js';
-import { makeTerrain, makeWorld, fitsHabitat, hashStr } from './terrain.js';
+import { makeTerrain, makeWorld, fitsHabitat, hashStr, regionAt } from './terrain.js';
 import { stationLayout, stationAt } from './world.js';
 import { pickCenter, pickNodeSpot, openVein } from './systems/veins.js';
 import { initCombat, emptyEquip } from './systems/combat.js';
@@ -48,6 +48,74 @@ function relocateNodes(st, data, ctx) {
       }
     }
   }
+}
+
+
+// v3.14 월드 통일: 해안선이 가장자리에 파고들어 바다·모래가 된 자리의 노드·짐승·사람을 안쪽으로 옮긴다.
+// 옛 지형(coast 없는)과 새 지형을 견줘서, 옛날엔 멀쩡히 서 있던 뭍이 낮아진 곳만 건드린다(늪의 물웅덩이 같은 원래 낮은 곳은 그대로).
+export function coastFix(st, data) {
+  const rs = data.lists.regions;
+  const ctx = migrationCtx(st, data, 0x314c05);
+  const T = ctx.terrain;
+  const TO = makeWorld(rs.map((r) => (r.terrain.coast ? { ...r, terrain: { ...r.terrain, coast: undefined } } : r)), st.meta.worldSeed);
+  const bad = (x, z) => {
+    if (!regionAt(rs, x).terrain.coast) return false;
+    const hn = T.height(x, z);
+    const ho = TO.height(x, z);
+    return (!T.walkable(x, z) && TO.walkable(x, z)) || (hn < 0.5 && hn < ho - 0.5);
+  };
+  const pull = (x, z) => {
+    const r = regionAt(rs, x);
+    const cx = (r.bounds[0] + r.bounds[2]) / 2;
+    const cz = (r.bounds[1] + r.bounds[3]) / 2;
+    const len = Math.hypot(cx - x, cz - z) || 1;
+    for (let i = 1; i <= 60; i++) {
+      const px = Math.round((x + ((cx - x) / len) * i * 5) * 1000) / 1000;
+      const pz = Math.round((z + ((cz - z) / len) * i * 5) * 1000) / 1000;
+      if (!bad(px, pz) && T.walkable(px, pz) && T.height(px, pz) >= Math.min(0.9, TO.height(px, pz) - 0.3)) return [px, pz];
+    }
+    return null;
+  };
+  // 옮긴 짐승은 목적지·쫓던 것을 버리고 쉰다(wander인데 dest가 없으면 짐승 틱이 죽는다)
+  const calm = (m) => { m.dest = null; m.target = null; m.mode = 'idle'; m.until = st.t; };
+  const moved = { nodes: 0, mobs: 0, groups: 0, actors: 0 };
+  for (const g of Object.values(st.mobGroups || {})) {
+    if (!bad(g.x, g.z)) continue;
+    const p = pull(g.x, g.z);
+    if (!p) continue;
+    const dx = p[0] - g.x;
+    const dz = p[1] - g.z;
+    g.x = p[0];
+    g.z = p[1];
+    for (const id of g.mobs || []) {
+      const m = st.mobs[id];
+      if (m) { m.x = Math.round((m.x + dx) * 1000) / 1000; m.z = Math.round((m.z + dz) * 1000) / 1000; calm(m); }
+    }
+    moved.groups++;
+  }
+  for (const m of Object.values(st.mobs || {})) {
+    if (!bad(m.x, m.z)) continue;
+    const p = pull(m.x, m.z);
+    if (p) { m.x = p[0]; m.z = p[1]; calm(m); moved.mobs++; }
+  }
+  for (const n of Object.values(st.nodes || {})) {
+    if (!bad(n.x, n.z)) continue;
+    const p = pull(n.x, n.z);
+    if (p) { n.x = p[0]; n.z = p[1]; moved.nodes++; }
+  }
+  for (const a of Object.values(st.actors || {})) {
+    const home = a.rival?.home;
+    if (home && bad(home[0], home[1])) { const p = pull(home[0], home[1]); if (p) a.rival.home = p; }
+    if (!bad(a.x, a.z)) continue;
+    const p = pull(a.x, a.z);
+    if (!p) continue;
+    a.x = p[0];
+    a.z = p[1];
+    a.move = a.dest = a.nav = null;
+    if (a.rival) a.rival.target = null;
+    moved.actors++;
+  }
+  return moved;
 }
 
 export const SAVE_FORMAT = 'mist-isle-save';
@@ -806,6 +874,15 @@ const MIGRATIONS = [
     to: 48,
     run(st) {
       st.meta.engine = '3.13.0';
+    },
+  },
+  {
+    // v3.14 월드 통일: 옛 네 지역의 서·동·북 가장자리가 울퉁불퉁한 바닷가가 되었다. 바다·모래가 된 자리에 서 있던 것은 안쪽으로 옮긴다
+    from: 48,
+    to: 49,
+    run(st, data) {
+      st.meta.engine = '3.14.0';
+      coastFix(st, data);
     },
   },
 ];

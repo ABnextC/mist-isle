@@ -58,6 +58,21 @@ export function makeTerrain(region, worldSeed) {
   const [x0, z0, x1, z1] = region.bounds;
   const SW = T.swamp || null;
   const SH = T.shape || null;
+  // 해안선(v3.14, 월드 통일): 옛 지역의 서·동·북 가장자리를 숲 벽 대신 달무리 만처럼 울퉁불퉁한 바닷가로 바꾼다.
+  // 남쪽 바닷가(shoreZ)와 가장자리에서 먼 안쪽 높이는 그대로 두고, 가장자리 가까이만 모래·바다로 이어 붙인다.
+  const CO = !SH && T.coast ? T.coast : null;
+  // 해안선 위치는 가장자리에서 in(m)만큼 안쪽과 out(m)만큼 바깥 사이를 잡음으로 오간다. 안쪽 최대(in)는 옛 내용물(노드·짐승·마을)이 닿는 곳보다 바깥에 둔다
+  const coastEdge = CO
+    ? (x, z) => {
+      const n01 = (a, b, sd) => Math.max(0, Math.min(1, 0.5 + 1.7 * (0.65 * valueNoise(a / CO.scale, b, s + sd) + 0.35 * valueNoise(a / (CO.scale * 0.4), b + 3.1, s + sd + 5) - 0.5)));
+      const dW = x - (x0 + CO.in - CO.out * n01(z, 0.5, 301));
+      const dE = x1 - CO.in + CO.out * n01(z, 1.5, 331) - x;
+      const dN = z1 - CO.in + CO.out * n01(x, 2.5, 361) - z;
+      // 모서리는 부드럽게 둥글린다(소프트 최소)
+      const k = CO.round;
+      return -k * Math.log(Math.exp(-dW / k) + Math.exp(-dE / k) + Math.exp(-dN / k));
+    }
+    : null;
   // 불규칙한 섬(v3.6): 둥근 사각(초타원) 해안선에 낮은 주파수 잡음을 얹는다. 네 방향이 모두 바다로 열린다.
   // coastD: 해안선에서 뭍 쪽으로 잰 거리(m, 바다는 음수). 남쪽 바닷가 함수 shoreZ(x)는 이 선을 남쪽에서 처음 만나는 z로 정해 둔다(마을·산지 배치가 그대로 쓴다)
   const coastD = SH
@@ -114,7 +129,16 @@ export function makeTerrain(region, worldSeed) {
       const k = smoothstep(SW.z0 - SW.fade, SW.z0 + SW.fade, z + (valueNoise(x / 40, 9.5, s + 13) - 0.5) * 24);
       if (k > 0) h = h * (1 - k) + (SW.level + (fbm(x / 26, z / 26, s + 91, 3) - 0.5) * SW.amp) * k;
     }
-    if (!SH) {
+    if (CO) {
+      if (Math.min(x - x0, x1 - x, z1 - z) < CO.reach) {
+        const de = coastEdge(x, z);
+        const k = smoothstep(0, CO.fade, de);
+        if (k < 1) {
+          const he = de < 0 ? Math.max(T.seaFloor, de * 0.16) : T.beach * smoothstep(0, 18, de);
+          h = Math.min(h, he * (1 - k) + h * k); // 낮추기만 한다(남쪽 바다·늪은 그대로)
+        }
+      }
+    } else if (!SH) {
       const edge = Math.max(smoothstep(x0 + 32, x0, x), smoothstep(x1 - 32, x1, x), smoothstep(z1 - 32, z1, z));
       if (edge > 0) h += edge * T.ridge * (0.75 + 0.5 * fbm(x / 18, z / 18, s + 77, 2));
     }
@@ -141,8 +165,10 @@ export function makeTerrain(region, worldSeed) {
   }
 
   // 섬 가장자리(edge m)는 빽빽한 숲이라 들어갈 수 없다. 남쪽은 바다라 열어 둔다.
-  const E = T.edge ?? 1;
-  const walkable = (x, z) => x >= x0 + E && x <= x1 - E && z >= z0 + 1 && z <= z1 - E && height(x, z) > T.wadeDepth;
+  const E = CO ? 1 : (T.edge ?? 1); // 해안선이 있으면 바다·높이로 막힌다
+  const walkable = CO
+    ? (x, z) => height(x, z) > T.wadeDepth // 해안선이 울퉁불퉁해 바깥 모래밭도 걷는다. 바다 깊이로만 막힌다
+    : (x, z) => x >= x0 + E && x <= x1 - E && z >= z0 + 1 && z <= z1 - E && height(x, z) > T.wadeDepth;
 
   return {
     height,

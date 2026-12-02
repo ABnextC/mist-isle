@@ -23,7 +23,15 @@
       "ridge": 22,
       "townHeight": 1.8,
       "wadeDepth": -1.1,
-      "edge": 20
+      "edge": 20,
+      "coast": {
+        "in": 36,
+        "out": 40,
+        "scale": 70,
+        "round": 40,
+        "fade": 44,
+        "reach": 140
+      }
     },
     "settlements": [
       {
@@ -1406,6 +1414,14 @@
         "fade": 36,
         "level": -0.12,
         "amp": 1.6
+      },
+      "coast": {
+        "in": 36,
+        "out": 40,
+        "scale": 70,
+        "round": 40,
+        "fade": 44,
+        "reach": 140
       }
     },
     "settlements": [
@@ -2948,7 +2964,15 @@
       "ridge": 30,
       "townHeight": 2,
       "wadeDepth": -1.1,
-      "edge": 20
+      "edge": 20,
+      "coast": {
+        "in": 36,
+        "out": 40,
+        "scale": 70,
+        "round": 40,
+        "fade": 44,
+        "reach": 140
+      }
     },
     "settlements": [
       {
@@ -3739,7 +3763,15 @@
       "ridge": 22,
       "townHeight": 2,
       "wadeDepth": -1.1,
-      "edge": 20
+      "edge": 20,
+      "coast": {
+        "in": 36,
+        "out": 40,
+        "scale": 70,
+        "round": 40,
+        "fade": 44,
+        "reach": 140
+      }
     },
     "settlements": [
       {

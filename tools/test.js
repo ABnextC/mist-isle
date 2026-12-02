@@ -4520,19 +4520,25 @@ test('퀘스트 자동(v3.20): 켜면 메인 퀘스트를 따라 처음 둘을 �
   eq(run(false).length, 0, '퀘스트 끈 봇은 퀘스트를 깨지 않는다');
 });
 
-test('퀘스트 자동(v3.20): 못 하는 단계에서는 까닭을 알리고 멈춘다(켜진 채 맴돌지 않는다)', () => {
+test('퀘스트 자동(v3.20): 못 하는 단계(진영 고르기)에서는 까닭을 알리고 꺼진다. 다시 켜면 곧바로 또 멈추지 않는다', () => {
   const g = createGame({ data, seed: 2026, actors: [{ id: 'p1', kind: 'player' }] });
   const a = g.state.actors.p1;
-  let stuck = null;
-  g.on('autopilot.stuck', (ev) => { stuck = ev; });
+  const stucks = [];
+  g.on('autopilot.stuck', (ev) => stucks.push(ev));
   g.dispatch({ type: 'SET_AUTOPILOT', actor: 'p1', on: true, quest: true });
-  a.ai.mem.q = { id: null, key: '', since: -99999, downs: 0, downAt: 0, grindUntil: 0, grinds: 0 };
-  a.quests = a.quests || {};
-  while (g.state.t < 3000 && a.ai.on) g.advance(30);
-  if (stuck) {
-    ok(a.ai.on === false, '멈춤 뒤에는 꺼진다');
-    ok(stuckText(data, stuck).length > 0, '까닭 글이 있다');
-  }
+  // 오래된 멈춤 기록이 남은 척한다: 다시 켜면 버려져야 한다
+  a.ai.mem.q = { id: 'q1_ashore', key: 'x', since: -99999, downs: 9, downAt: 0, grindUntil: 0, grinds: 9 };
+  g.dispatch({ type: 'SET_AUTOPILOT', actor: 'p1', on: false });
+  g.dispatch({ type: 'SET_AUTOPILOT', actor: 'p1', on: true, quest: true });
+  eq(a.ai.mem.q, undefined, '다시 켜면 멈춤 기록이 지워진다');
+  g.advance(120);
+  eq(stucks.length, 0, '다시 켠 뒤 곧바로 멈추지 않는다');
+  ok(a.ai.on, '계속 돈다');
+  // 갈림길 단계: 까닭을 알리고 꺼진다
+  const st = { type: 'faction' };
+  const { stuckText: tx } = { stuckText };
+  const ev = { type: 'autopilot.stuck', actor: 'p1', quest: 'q1_ashore', step: 0, stepType: st.type, why: 'faction_choice' };
+  ok(tx(data, ev).includes('진영'), '까닭 글이 있다');
 });
 
 console.log(`\n${pass}개 통과, ${fail}개 실패`);

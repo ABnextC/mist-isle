@@ -1218,7 +1218,7 @@ test('1~3장(등대섬 → 본섬)을 처음부터: 생활 단계·대장간 사
     } else if (['gather', 'craft', 'dismantle', 'survey'].includes(step.type)) {
       // 새 단계(v3.11): 실제 명령은 따로 시험한다. 여기선 알림이 이어지는지 본다. 탐사는 받은 도구로 진짜 쓴다
       if (step.type === 'survey') {
-        if (!a.bag.some((e) => data.items[e.item].survey)) a.bag.push(kit('tool_survey_1', 50, 'u_sv_main'));
+        ok(a.bag.some((e) => data.items[e.item].survey), `${id} 탐사 추는 앞 단계 보상으로 이미 가방에 있다`);
         ok(g.dispatch({ type: 'SURVEY', actor: 'p1' }).ok, `${id} 탐사`);
       } else for (let k = 0; k < (step.count || 1); k++) questNote(g._ctx, a, step.type, { item: step.items?.[0], node: step.nodes?.[0], skill: step.skill });
       g.advance(1.1);
@@ -4071,6 +4071,14 @@ test('이주 45→46(v3.11): 하던 퀘스트가 새 단계 번호의 같은 일
     c3_steps: { step: 1, n: 0, used: [], t: 0 },
   };
   void a;
+  // 측량 천막을 첫 단계 뒤(경비병 단계)까지 하다 만 사람: 탐사 추가 없으니 하나 받는다
+  const mid = JSON.parse(JSON.stringify(obj));
+  mid.state.actors.p1.quests.active = { c3_survey: { step: 1, n: 0, used: [], t: 0 } };
+  const m2 = deserialize(JSON.stringify(mid), data).actors.p1;
+  ok(m2.bag.some((e) => data.items[e.item].survey && e.stats?.durability > 0), '탐사 추를 쥐여 준다');
+  const had = JSON.parse(JSON.stringify(mid));
+  had.state.actors.p1.bag.push({ uid: 'u_own', item: 'tool_survey_2', stats: { durability: 80 }, dur: 80, maxDur: 80, broken: false });
+  eq(deserialize(JSON.stringify(had), data).actors.p1.bag.filter((e) => data.items[e.item].survey).length, 1, '이미 있으면 더 주지 않는다');
   const st = deserialize(JSON.stringify(obj), data);
   const act = st.actors.p1.quests.active;
   eq(act.c3_survey.step, 4, '측량 일지 읽기는 한 칸 뒤로');

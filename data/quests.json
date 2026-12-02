@@ -7890,43 +7890,37 @@
         "sq_wi_copper"
       ],
       "name": "낡은 장비 풀기",
-      "summary": "재간이 쓸모 없어진 구리 무기와 가죽 갑옷을 풀어 쇠와 가죽을 되찾아 보자고 한다.",
+      "summary": "재간이 쓸모 없어진 가죽 갑옷을 풀어 재료를 되찾아 보자고 한다.",
       "intro": [
-        "버려 둔 낡은 장비가 쌓였어. 그냥 버리긴 아깝지.",
-        "대장간이나 갑주 작업대에서 풀면 쓴 재료가 조금 돌아와. 얼마나 돌아오는지는 솜씨 나름이야.",
-        "장비 두 점만 풀어 봐. 어떻게 되는지 같이 보자."
+        "버려 둔 낡은 갑옷이 쌓였어. 그냥 버리긴 아깝지.",
+        "갑주 작업대에서 풀면 쓴 재료가 조금 돌아와. 얼마나 돌아오는지는 솜씨 나름이야.",
+        "가죽 갑옷 두 점만 풀어 봐. 어떻게 되는지 같이 보자."
       ],
       "steps": [
         {
           "type": "have",
           "any": [
-            "wpn_sword_copper",
-            "wpn_spear_copper",
-            "wpn_club",
             "arm_leather_hood",
             "arm_leather_pants",
             "arm_leather_vest"
           ],
           "count": 2,
-          "text": "풀어 버릴 구리 무기나 가죽 장비 두 점 마련하기",
+          "text": "풀어 버릴 가죽 갑옷 두 점 마련하기 (입지 않은 것)",
           "goal": {
-            "station": "forge"
+            "station": "armorbench"
           }
         },
         {
           "type": "dismantle",
           "items": [
-            "wpn_sword_copper",
-            "wpn_spear_copper",
-            "wpn_club",
             "arm_leather_hood",
             "arm_leather_pants",
             "arm_leather_vest"
           ],
           "count": 2,
-          "text": "작업대 앞에서 장비 두 점 풀기 (제작 창 → 분해)",
+          "text": "갑주 작업대 앞에서 가죽 갑옷 두 점 풀기 (제작 창 → 분해)",
           "goal": {
-            "station": "forge"
+            "station": "armorbench"
           }
         },
         {
@@ -7959,43 +7953,37 @@
         "sq_ki_oak"
       ],
       "name": "쇠붙이 되살리기",
-      "summary": "무쇠가 못 쓰게 된 철 장비를 풀어 철을 되살리자고 한다.",
+      "summary": "무쇠가 못 쓰게 된 철 갑옷을 풀어 철을 되살리자고 한다.",
       "intro": [
-        "능선 전투에서 망가진 칼과 투구가 산더미야.",
+        "능선 전투에서 망가진 투구와 정강이받이가 산더미야.",
         "철은 귀하니까 그냥 쌓아 둘 수 없지. 풀어서 다시 불에 넣자.",
-        "철 장비 두 점만 풀어 줘. 돌려받는 몫은 얼마 안 되지만 그게 철이야."
+        "철 갑옷 두 점만 풀어 줘. 돌려받는 몫은 얼마 안 되지만 그게 철이야."
       ],
       "steps": [
         {
           "type": "have",
           "any": [
-            "wpn_sword_iron",
-            "wpn_spear_iron",
-            "wpn_battleaxe_iron",
-            "wpn_hammer_iron",
             "arm_iron_helm",
-            "arm_iron_greaves"
+            "arm_iron_greaves",
+            "arm_iron_cuirass"
           ],
           "count": 2,
-          "text": "풀어 버릴 철 무기나 철 갑옷 두 점 마련하기",
+          "text": "풀어 버릴 철 갑옷 두 점 마련하기 (입지 않은 것)",
           "goal": {
-            "station": "forge"
+            "station": "armorbench"
           }
         },
         {
           "type": "dismantle",
           "items": [
-            "wpn_sword_iron",
-            "wpn_spear_iron",
-            "wpn_battleaxe_iron",
-            "wpn_hammer_iron",
             "arm_iron_helm",
-            "arm_iron_greaves"
+            "arm_iron_greaves",
+            "arm_iron_cuirass"
           ],
           "count": 2,
-          "text": "작업대 앞에서 철 장비 두 점 풀기 (제작 창 → 분해)",
+          "text": "갑주 작업대 앞에서 철 갑옷 두 점 풀기 (제작 창 → 분해)",
           "goal": {
-            "station": "forge"
+            "station": "armorbench"
           }
         },
         {

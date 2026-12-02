@@ -12,6 +12,7 @@ import { emptyTerritory, initTerritory } from './systems/territory.js';
 import { initMobs, groupSpot } from './systems/mobs.js';
 import { emptyQuests, startQuest, firstQuest } from './systems/quests.js';
 import { makeClock } from './clock.js';
+import { convertStats, starOf } from './formulas.js';
 import { newSettlement, initProjects, settlementDaily, finishIfFull } from './settlements.js';
 
 // 마이그레이션에서 산지·짐승을 새로 놓을 때 쓰는 작은 실행 문맥
@@ -749,11 +750,22 @@ const MIGRATIONS = [
     // v3.11 퀘스트 단계 다양화: 채집·제작·분해·탐사 단계가 끼어 몇몇 부탁의 단계 번호가 바뀐다. 하던 사람은 새 번호의 같은 일로 옮긴다
     from: 45,
     to: 46,
-    run(st) {
+    run(st, data) {
       st.meta.engine = '3.11.0';
       // [퀘스트, 하던 단계 이상이면 더할 수, 그 단계부터]
       const SHIFT = { c3_survey: [3, 1], sq_lh_fish: [0, 1], sq_fo_mush: [0, 1], sq_wi_dye: [0, 1], sq_wi_copper: [0, 1], sq_lh_drift: [0, 1], sq_ki_oak: [0, 1], fq_fl_sail: [0, 1], sq_ga_food: [0, 1], sq_in_soup: [0, 1], sq_va_bridge: [0, 2], fq_sc_sample: [0, 2] };
+      const hasSurvey = (a) => [a.bag || [], ...Object.values(a.storages || {})].some((l) => l.some((e) => data.items[e.item]?.survey));
       for (const a of Object.values(st.actors || {})) {
+        // 측량 천막: 탐사 추는 첫 단계 보상이라, 첫 단계를 지난 채 하던 사람(경비병·기계 단계)은 도구가 없다. 하나 쥐여 준다
+        const cs = a.quests?.active?.c3_survey;
+        if (cs && cs.step >= 1 && cs.step < 3 && !hasSurvey(a)) {
+          const def = data.items.tool_survey_1;
+          const scores = Object.fromEntries(Object.keys(def.statConvert).map((k) => [k, def.score ?? 40]));
+          const stats = convertStats(def.statConvert, scores);
+          const entry = { uid: `it_${st.nextId++}`, item: def.id, stats, scores, star: def.grade ?? starOf(def.score ?? 40, data.config.stars), masterwork: false, crafter: '여울', dur: stats.durability ?? null, maxDur: stats.durability ?? null, broken: false };
+          if ((a.bag || []).length < data.config.bag.slots) a.bag.push(entry);
+          else (a.storages[a.home] = a.storages[a.home] || []).push(entry);
+        }
         for (const [id, [from, by]] of Object.entries(SHIFT)) {
           const p = a.quests?.active?.[id];
           if (!p || p.step < from) continue;

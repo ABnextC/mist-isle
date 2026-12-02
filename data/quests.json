@@ -1402,7 +1402,15 @@
         {
           "type": "go",
           "site": "survey_tent",
-          "text": "늪 탑 아래 본토 측량 천막으로 가기"
+          "text": "늪 탑 아래 본토 측량 천막으로 가기",
+          "reward": {
+            "items": [
+              {
+                "item": "tool_survey_1",
+                "qty": 1
+              }
+            ]
+          }
         },
         {
           "type": "kill",
@@ -1421,6 +1429,11 @@
           ],
           "count": 1,
           "text": "쇠통처럼 생긴 기계 살피기"
+        },
+        {
+          "type": "survey",
+          "count": 1,
+          "text": "기계가 재던 늪 산지를 탐사 추로 직접 재 보기 (☰ 탐사 → 살펴보기)"
         },
         {
           "type": "use",
@@ -2908,12 +2921,22 @@
       "summary": "순덕이 국에 넣을 미역을 찾는다. 바닷가 바위에 붙은 걸 따 오면 된다.",
       "steps": [
         {
+          "type": "gather",
+          "items": [
+            "seaweed"
+          ],
+          "count": 4,
+          "text": "바닷가 바위에서 미역 4번 따기",
+          "goal": {
+            "node": [
+              "node_seaweed"
+            ]
+          }
+        },
+        {
           "type": "talk",
           "npc": "seondeok",
-          "text": "순덕에게 미역 4 건네기",
-          "take": {
-            "seaweed": 4
-          },
+          "text": "순덕에게 미역 가져다주기",
           "say": [
             "이 정도면 한 솥 끓이겠네.",
             "국 끓으면 한 그릇 떠 줄 테니 들고 가."
@@ -2943,12 +2966,22 @@
       "summary": "막동이 등대 불 지킬 땔감을 모은다. 마른 표류목이 필요하다.",
       "steps": [
         {
+          "type": "gather",
+          "items": [
+            "log_drift"
+          ],
+          "count": 6,
+          "text": "해변에서 표류목 6번 줍기",
+          "goal": {
+            "node": [
+              "node_driftwood"
+            ]
+          }
+        },
+        {
           "type": "talk",
           "npc": "makdong",
-          "text": "막동에게 표류목 6 건네기",
-          "take": {
-            "log_drift": 6
-          },
+          "text": "막동에게 땔감 가져다주기",
           "say": [
             "우와, 이거면 사흘은 버티겠어요!",
             "해림 할머니한테 칭찬받겠다."
@@ -2972,12 +3005,22 @@
       "summary": "솔이가 약을 지을 버섯을 찾는다.",
       "steps": [
         {
+          "type": "gather",
+          "items": [
+            "mushroom"
+          ],
+          "count": 5,
+          "text": "숲에서 버섯 5번 따기",
+          "goal": {
+            "node": [
+              "node_mushroom"
+            ]
+          }
+        },
+        {
           "type": "talk",
           "npc": "soli",
-          "text": "솔이에게 버섯 5 건네기",
-          "take": {
-            "mushroom": 5
-          },
+          "text": "솔이에게 버섯 바구니 보이기",
           "say": [
             "향이 좋네요. 그늘에서 잘 자란 거예요.",
             "이건 고마움의 표시예요. 산딸기 말랭이, 걷다가 드세요."
@@ -3288,13 +3331,31 @@
       "summary": "한솔이 개울 다리를 고칠 널빤지와 못을 모은다.",
       "steps": [
         {
+          "type": "craft",
+          "items": [
+            "lumber_birch"
+          ],
+          "count": 4,
+          "text": "제재대에서 자작 목재 4번 켜기",
+          "goal": {
+            "station": "sawbench"
+          }
+        },
+        {
+          "type": "craft",
+          "items": [
+            "nails_copper"
+          ],
+          "count": 1,
+          "text": "대장간에서 구리 못 한 벌 만들기",
+          "goal": {
+            "station": "forge"
+          }
+        },
+        {
           "type": "talk",
           "npc": "hansol",
-          "text": "한솔에게 자작 목재 8·구리 못 10 건네기",
-          "take": {
-            "lumber_birch": 8,
-            "nails_copper": 10
-          },
+          "text": "한솔에게 널빤지와 못 보이기",
           "say": [
             "결이 곧네요. 좋은 목재예요.",
             "다리 다 놓으면 첫 번째로 건너세요."
@@ -3352,12 +3413,20 @@
       "summary": "재간의 대장간에 구리가 떨어졌다.",
       "steps": [
         {
+          "type": "craft",
+          "items": [
+            "ingot_copper"
+          ],
+          "count": 4,
+          "text": "제련로에서 구리 주괴 4번 뽑기",
+          "goal": {
+            "station": "smelter"
+          }
+        },
+        {
           "type": "talk",
           "npc": "jaegan",
-          "text": "재간에게 구리 주괴 6 건네기",
-          "take": {
-            "ingot_copper": 6
-          },
+          "text": "재간에게 구리 주괴 보이기",
           "say": [
             "이야, 이제 망치질 좀 하겠네.",
             "덤이야. 못 한 줌 쳐 줄게."
@@ -3387,12 +3456,22 @@
       "summary": "미루가 갈대 천을 붉게 물들일 산딸기를 찾는다.",
       "steps": [
         {
+          "type": "gather",
+          "items": [
+            "berry"
+          ],
+          "count": 10,
+          "text": "산딸기 10번 따기",
+          "goal": {
+            "node": [
+              "node_berry"
+            ]
+          }
+        },
+        {
           "type": "talk",
           "npc": "miru",
-          "text": "미루에게 산딸기 10 건네기",
-          "take": {
-            "berry": 10
-          },
+          "text": "미루에게 산딸기 가져다주기",
           "say": [
             "이 빛깔 좀 봐요. 늪 노을 같아요.",
             "물들인 천은 여울 사람들 옷이 될 거예요."
@@ -3416,12 +3495,20 @@
       "summary": "금순의 주막에 손님이 몰려 국이 모자란다.",
       "steps": [
         {
+          "type": "craft",
+          "items": [
+            "food_soup"
+          ],
+          "count": 2,
+          "text": "부엌에서 국 2번 끓이기",
+          "goal": {
+            "station": "kitchen"
+          }
+        },
+        {
           "type": "talk",
           "npc": "jumo",
-          "text": "금순에게 국 3 건네기",
-          "take": {
-            "food_soup": 3
-          },
+          "text": "금순에게 국 보이기",
           "say": [
             "살았다! 오늘 밤 손님은 다 받겠네.",
             "자, 이건 품삯. 국값보다 후하게 쳤어."
@@ -3586,12 +3673,22 @@
       "summary": "무쇠의 숯가마에 참나무 통나무가 필요하다. 능선엔 참나무가 없다.",
       "steps": [
         {
+          "type": "gather",
+          "items": [
+            "log_oak"
+          ],
+          "count": 4,
+          "text": "참나무 4번 베기",
+          "goal": {
+            "node": [
+              "node_oak"
+            ]
+          }
+        },
+        {
           "type": "talk",
           "npc": "musoe",
-          "text": "무쇠에게 참나무 통나무 6 건네기",
-          "take": {
-            "log_oak": 6
-          },
+          "text": "무쇠에게 참나무 통나무 보이기",
           "say": [
             "이 무게 좀 봐. 이게 진짜 숯감이지.",
             "사흘 뒤 숯이 나오면 마을이 따뜻해질 거야."
@@ -3696,12 +3793,20 @@
       "summary": "보름이 야영지 사람들 먹일 고기 요리를 모은다.",
       "steps": [
         {
+          "type": "craft",
+          "items": [
+            "food_meat"
+          ],
+          "count": 2,
+          "text": "부엌에서 구운 고기 2번 굽기",
+          "goal": {
+            "station": "kitchen"
+          }
+        },
+        {
           "type": "talk",
           "npc": "boreum",
-          "text": "보름에게 구운 고기 4 건네기",
-          "take": {
-            "food_meat": 4
-          },
+          "text": "보름에게 구운 고기 보이기",
           "say": [
             "오늘 밤은 다들 배부르게 자겠네요.",
             "심장 앞에서 먹는 밥이라니, 언젠가 이야깃거리가 될 거예요."
@@ -4171,12 +4276,20 @@
       "summary": "자유 선단 배의 찢긴 돛을 기울 천이 필요하다.",
       "steps": [
         {
+          "type": "craft",
+          "items": [
+            "cloth_reed"
+          ],
+          "count": 4,
+          "text": "베틀에서 갈대 천 4번 짜기",
+          "goal": {
+            "station": "loom"
+          }
+        },
+        {
           "type": "talk",
           "npc": "boatswain",
-          "text": "억쇠에게 갈대 천 6 건네기",
-          "take": {
-            "cloth_reed": 6
-          },
+          "text": "억쇠에게 갈대 천 보이기",
           "say": [
             "좋아, 이걸로 큰 돛 하나는 다시 편다."
           ],
@@ -4244,6 +4357,29 @@
       "name": "영맥 표본",
       "summary": "안개 학회가 영맥이 흐르는 돌과 원석을 모은다.",
       "steps": [
+        {
+          "type": "talk",
+          "npc": "scribe",
+          "text": "글보에게 탐사 추 받기",
+          "say": [
+            "표본을 모으기 전에 어디에 영맥이 도는지 알아야 해요.",
+            "이 탐사 추를 들고 땅을 재 보세요. ☰ 메뉴에서 탐사를 열면 돼요."
+          ],
+          "reply": "받겠습니다",
+          "reward": {
+            "items": [
+              {
+                "item": "tool_survey_1",
+                "qty": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "survey",
+          "count": 1,
+          "text": "탐사 추로 영맥이 도는 산지 재 보기"
+        },
         {
           "type": "talk",
           "npc": "scribe",
@@ -6734,11 +6870,16 @@
       "summary": "솔이가 숲머리 약제대에서 물약을 달여 보라고 한다.",
       "steps": [
         {
-          "type": "have",
-          "need": {
-            "potion_stamina": 1
-          },
-          "text": "숲머리 약제대에서 기력 물약 달이기 — 수액 1 + 산딸기 3"
+          "type": "craft",
+          "items": [
+            "potion_stamina"
+          ],
+          "count": 1,
+          "text": "숲머리 약제대에서 기력 물약 달이기 — 수액 1 + 산딸기 3",
+          "goal": {
+            "station": "alembic",
+            "at": "s_forest"
+          }
         },
         {
           "type": "talk",
@@ -6748,10 +6889,7 @@
             "색이 맑네요. 처음 치곤 잘했어요.",
             "물약은 G를 누르면 바로 마셔요. 싸움 중에 꼭 기억해요."
           ],
-          "reply": "알았어",
-          "take": {
-            "potion_stamina": 1
-          }
+          "reply": "알았어"
         }
       ],
       "reward": {
@@ -7743,6 +7881,144 @@
         ]
       },
       "level": 43
+    },
+    {
+      "id": "sq_wi_scrap",
+      "kind": "side",
+      "giver": "jaegan",
+      "requires": [
+        "sq_wi_copper"
+      ],
+      "name": "낡은 장비 풀기",
+      "summary": "재간이 쓸모 없어진 구리 무기와 가죽 갑옷을 풀어 쇠와 가죽을 되찾아 보자고 한다.",
+      "intro": [
+        "버려 둔 낡은 장비가 쌓였어. 그냥 버리긴 아깝지.",
+        "대장간이나 갑주 작업대에서 풀면 쓴 재료가 조금 돌아와. 얼마나 돌아오는지는 솜씨 나름이야.",
+        "장비 두 점만 풀어 봐. 어떻게 되는지 같이 보자."
+      ],
+      "steps": [
+        {
+          "type": "have",
+          "any": [
+            "wpn_sword_copper",
+            "wpn_spear_copper",
+            "wpn_club",
+            "arm_leather_hood",
+            "arm_leather_pants",
+            "arm_leather_vest"
+          ],
+          "count": 2,
+          "text": "풀어 버릴 구리 무기나 가죽 장비 두 점 마련하기",
+          "goal": {
+            "station": "forge"
+          }
+        },
+        {
+          "type": "dismantle",
+          "items": [
+            "wpn_sword_copper",
+            "wpn_spear_copper",
+            "wpn_club",
+            "arm_leather_hood",
+            "arm_leather_pants",
+            "arm_leather_vest"
+          ],
+          "count": 2,
+          "text": "작업대 앞에서 장비 두 점 풀기 (제작 창 → 분해)",
+          "goal": {
+            "station": "forge"
+          }
+        },
+        {
+          "type": "talk",
+          "npc": "jaegan",
+          "text": "재간에게 풀어 낸 재료 보이기",
+          "say": [
+            "돌아온 게 적어도 실망하지 마. 솜씨가 늘수록 더 건져.",
+            "수고했어. 이건 품삯이야."
+          ],
+          "reply": "고맙습니다"
+        }
+      ],
+      "reward": {
+        "silver": 130,
+        "items": [
+          {
+            "item": "nails_copper",
+            "qty": 10
+          }
+        ]
+      },
+      "level": 18
+    },
+    {
+      "id": "sq_ki_scrap",
+      "kind": "side",
+      "giver": "musoe",
+      "requires": [
+        "sq_ki_oak"
+      ],
+      "name": "쇠붙이 되살리기",
+      "summary": "무쇠가 못 쓰게 된 철 장비를 풀어 철을 되살리자고 한다.",
+      "intro": [
+        "능선 전투에서 망가진 칼과 투구가 산더미야.",
+        "철은 귀하니까 그냥 쌓아 둘 수 없지. 풀어서 다시 불에 넣자.",
+        "철 장비 두 점만 풀어 줘. 돌려받는 몫은 얼마 안 되지만 그게 철이야."
+      ],
+      "steps": [
+        {
+          "type": "have",
+          "any": [
+            "wpn_sword_iron",
+            "wpn_spear_iron",
+            "wpn_battleaxe_iron",
+            "wpn_hammer_iron",
+            "arm_iron_helm",
+            "arm_iron_greaves"
+          ],
+          "count": 2,
+          "text": "풀어 버릴 철 무기나 철 갑옷 두 점 마련하기",
+          "goal": {
+            "station": "forge"
+          }
+        },
+        {
+          "type": "dismantle",
+          "items": [
+            "wpn_sword_iron",
+            "wpn_spear_iron",
+            "wpn_battleaxe_iron",
+            "wpn_hammer_iron",
+            "arm_iron_helm",
+            "arm_iron_greaves"
+          ],
+          "count": 2,
+          "text": "작업대 앞에서 철 장비 두 점 풀기 (제작 창 → 분해)",
+          "goal": {
+            "station": "forge"
+          }
+        },
+        {
+          "type": "talk",
+          "npc": "musoe",
+          "text": "무쇠에게 풀어 낸 철 보이기",
+          "say": [
+            "으음, 이 정도면 쓸 만하다.",
+            "불에 다시 넣으면 새 칼날이 돼. 수고했어."
+          ],
+          "reply": "그럼 이만"
+        }
+      ],
+      "reward": {
+        "silver": 280,
+        "items": [
+          {
+            "item": "ingot_iron",
+            "qty": 2
+          }
+        ]
+      },
+      "level": 29
     }
   ]
 }

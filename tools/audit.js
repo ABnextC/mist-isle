@@ -9,7 +9,7 @@
 import { loadData } from './load-data.js';
 import { createGame } from '../core/game.js';
 import { npcPos, objPos, sitePos } from '../core/world.js';
-import { stepNpc, npcShown, questKill, talkDue, giverNow, strandedQuests, startQuest } from '../core/systems/quests.js';
+import { stepNpc, npcShown, questKill, talkDue, giverNow, strandedQuests, startQuest, questNote } from '../core/systems/quests.js';
 import { regionAt } from '../core/terrain.js';
 import { keyOf } from '../core/inventory.js';
 
@@ -205,9 +205,11 @@ function auditQuest(q) {
       else {
         const it = st.any[0];
         if (data.items[it].kind === 'equipment') {
-          const e = { uid: `au_${it}`, item: it, stats: {}, scores: {}, star: 2, masterwork: false, crafter: 'p1', dur: 100, maxDur: 100, broken: false };
-          a.bag.push(e);
-          if (st.equip) g.dispatch({ type: 'EQUIP', actor: 'p1', uid: e.uid });
+          for (let k = 0; k < (st.count || 1); k++) {
+            const e = { uid: `au_${it}_${k}`, item: it, stats: {}, scores: {}, star: 2, masterwork: false, crafter: 'p1', dur: 100, maxDur: 100, broken: false };
+            a.bag.push(e);
+            if (st.equip && k === 0) g.dispatch({ type: 'EQUIP', actor: 'p1', uid: e.uid });
+          }
         } else give(it, st.count || 1);
       }
       settle();
@@ -241,6 +243,9 @@ function auditQuest(q) {
       const r = g.dispatch({ type: 'EAT', actor: 'p1', key: keyOf(e) });
       if (!r.ok) return fail(`eat:${r.error}`);
       settle();
+    } else if (['gather', 'craft', 'dismantle', 'survey'].includes(st.type)) {
+      // 새 단계(v3.11): 실제 명령은 시험이 보고, 여기서는 대상 알림만 그대로 보내 다음 단계로 이어지는지 본다
+      for (let k = 0; k < (st.count || 1) && a.quests.active[q.id]?.step === s0; k++) questNote(C, a, st.type, { item: st.items?.[0], node: st.nodes?.[0], skill: st.skill });
     } else if (st.type === 'defend' || st.type === 'store' || st.type === 'sell' || st.type === 'repair' || st.type === 'project' || st.type === 'faction') {
       // 이 단계들은 기능 테스트가 본다: 넘긴 셈 친다(사람이 막히는지는 1)·3)이 본다)
       if (st.type === 'faction' && !a.faction?.id) a.faction = { id: data.factions.list[0].id, inf: 0, done: {} };

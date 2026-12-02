@@ -372,7 +372,7 @@ function anyDamaged(ctx, a) {
   });
 }
 
-// 명령이 알리는 생활 단계: 먹기(eat)·맡기기(store)·고치기(repair)·팔기(sell). info.at: 그 일을 한 마을
+// 명령이 알리는 생활 단계: 먹기(eat)·맡기기(store)·고치기(repair)·팔기(sell), v3.11: 채집(gather)·제작(craft)·분해(dismantle)·탐사(survey). info.at: 그 일을 한 마을
 export function questNote(ctx, a, kind, info = {}) {
   const Q = a.quests;
   if (!Q) return;
@@ -381,6 +381,10 @@ export function questNote(ctx, a, kind, info = {}) {
     const st = stepOf(ctx, a, id);
     if (!st || st.type !== kind) continue;
     if (st.at && info.at !== st.at) continue;
+    // 새 단계(v3.11): 채집·제작·분해·탐사는 물건·노드·기술로 걸러 센다
+    if (st.items && !st.items.includes(info.item)) continue;
+    if (st.nodes && !st.nodes.includes(info.node)) continue;
+    if (st.skill && st.skill !== info.skill) continue;
     p.n += 1;
     const need = st.count || 1;
     ctx.emit('quest.progress', { actor: a.id, quest: id, n: p.n, need });
@@ -509,7 +513,7 @@ export function stepGoal(ctx, a, id) {
     return best;
   }
   // 생활 단계: 길잡이 힌트(goal)를 따른다. 사업은 그 마을 게시판
-  const gl = st.goal || {};
+  const gl = st.type === 'gather' && st.nodes && !st.goal?.node ? { ...st.goal, node: st.nodes } : st.goal || {};
   if (st.type === 'project') return boardGoalOf(ctx, a, ctx.data.projects[st.project].at);
   if (gl.node) {
     // 가지기 단계는 아직 모자란 물건의 노드부터

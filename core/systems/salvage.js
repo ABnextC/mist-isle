@@ -5,6 +5,7 @@ import { addEntry, slotsNeeded } from '../inventory.js';
 import { stationFor, localStore, storeOf } from '../world.js';
 import { settlementAt } from '../world.js';
 import { addXp } from './progress.js';
+import { questNote } from './quests.js';
 
 export function recipeOf(ctx, item) {
   return Object.values(ctx.data.recipes).find((r) => r.type === 'craft' && r.output.item === item) || null;
@@ -76,4 +77,5 @@ export function dismantle(ctx, a, p) {
   a.stats.dismantle = (a.stats.dismantle || 0) + 1;
   addXp(ctx, a, r.skill, Math.max(1, Math.round(r.xp * ctx.cfg.dismantle.xp)));
   ctx.emit('dismantle', { actor: a.id, uid: e.uid, item: e.item, frac, got });
+  questNote(ctx, a, 'dismantle', { item: e.item, skill: r.skill });
 }

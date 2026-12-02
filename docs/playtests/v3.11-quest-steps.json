@@ -1,0 +1,22 @@
+{
+ "version": "v3.11",
+ "tests": 155,
+ "audit": {
+  "quests": 168,
+  "questFails": 0
+ },
+ "ui_audit": {
+  "problems": 0,
+  "pageerrors": 0
+ },
+ "campaign": {
+  "chapters": "7명 모두 7장",
+  "fails": "콩이 c7_stones 1건(v3.10 코드에서도 동일)"
+ },
+ "steps": {
+  "talkOnlyQuests": "51→40",
+  "talkShare": "57→54%",
+  "stepKinds": "12→16",
+  "nonBondQuests": 138
+ }
+}

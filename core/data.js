@@ -2,7 +2,7 @@
 // 브라우저는 fetch로, Node는 fs로 읽은 원본을 넘긴다.
 
 // 퀘스트 단계 종류(v0.5.2에 생활 단계를 더했다)
-export const STEP_TYPES = ['talk', 'go', 'kill', 'use', 'defend', 'have', 'eat', 'store', 'repair', 'sell', 'project', 'faction'];
+export const STEP_TYPES = ['talk', 'go', 'kill', 'use', 'defend', 'have', 'eat', 'store', 'repair', 'sell', 'project', 'faction', 'gather', 'craft', 'dismantle', 'survey'];
 export const DATA_FILES = ['config', 'items', 'recipes', 'nodes', 'skills', 'regions', 'stations', 'agents', 'creatures', 'projects', 'npcs', 'quests', 'unlocks', 'factions', 'housing', 'guilds', 'weapons', 'expeditions', 'rivals', 'territory', 'travel'];
 
 export function buildData(raw) {
@@ -183,6 +183,9 @@ export function buildData(raw) {
       // 생활 단계(v0.5.2): 가지기·먹기·맡기기·고치기·팔기·마을 사업
       for (const it of [...Object.keys(st.need || {}), ...(st.any || []), ...(st.orAny || [])]) if (!items[it]) problems.push(`퀘스트 ${q.id}: 단계 물건 ${it} 없음`);
       if (st.type === 'have' && !st.need && !st.any?.length) problems.push(`퀘스트 ${q.id}: 가질 물건 없음`);
+      for (const it of st.items || []) if (!items[it]) problems.push(`퀘스트 ${q.id}: 단계 대상 물건 ${it} 없음`);
+      for (const n of st.nodes || []) if (!raw.nodes.some((x) => x.id === n)) problems.push(`퀘스트 ${q.id}: 단계 대상 노드 ${n} 없음`);
+      if (['gather', 'craft'].includes(st.type) && !st.items?.length && !st.nodes?.length && !st.skill) problems.push(`퀘스트 ${q.id}: ${st.type} 단계에 대상이 없음`);
       if (st.type === 'project' && !projects[st.project]) problems.push(`퀘스트 ${q.id}: 사업 ${st.project} 없음`);
       if (st.at && !settlements[st.at]) problems.push(`퀘스트 ${q.id}: 마을 ${st.at} 없음`);
       for (const n of st.goal?.node || []) if (!raw.nodes.some((x) => x.id === n)) problems.push(`퀘스트 ${q.id}: 길잡이 노드 ${n} 없음`);

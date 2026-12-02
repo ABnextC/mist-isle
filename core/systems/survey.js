@@ -1,6 +1,7 @@
 // 탐사(v3.10, 설계 6.5): 탐사 도구로 주변 산지의 방향·거리·속성 범위를 보고, 마을 게시판에서 산지 소문을 읽는다.
 // 정확한 자리는 알려 주지 않는다. 좋은 도구일수록 멀리 보고, 값이 정확하다.
 import { regionAt } from '../terrain.js';
+import { questNote } from './quests.js';
 
 const DIRS = ['동', '북동', '북', '북서', '서', '남서', '남', '남동'];
 // z가 커지는 쪽이 북(지도 위), x가 커지는 쪽이 동
@@ -52,4 +53,5 @@ export function survey(ctx, a, p) {
     if (e.dur <= 0) e.broken = true;
   }
   ctx.emit('survey.done', { actor: a.id, count: a.survey.found.length, tool: e.item });
+  questNote(ctx, a, 'survey', {});
 }

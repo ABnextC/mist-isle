@@ -6,6 +6,7 @@ import { addEntry, slotsNeeded } from '../inventory.js';
 import { craftScores, convertStats, starOf, masterworkChance, rollQty, avg } from '../formulas.js';
 import { settlementAt, storeOf } from '../world.js';
 import { addXp, mark } from './progress.js';
+import { questNote } from './quests.js';
 
 export function craftingTick(ctx) {
   for (const a of Object.values(ctx.state.actors)) {
@@ -85,4 +86,5 @@ function completeJob(ctx, actor, job) {
   actor.stats.craft[r.id] = (actor.stats.craft[r.id] || 0) + 1;
   addXp(ctx, actor, r.skill, r.xp);
   ctx.emit('craft.done', ev);
+  questNote(ctx, actor, 'craft', { item: outDef.id, recipe: r.id, skill: r.skill });
 }

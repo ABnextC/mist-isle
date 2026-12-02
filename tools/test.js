@@ -11,7 +11,8 @@ import {
 } from '../core/formulas.js';
 import { keyOf, effectiveProps, countItem } from '../core/inventory.js';
 import { fitsHabitat, regionAt, makeTerrain } from '../core/terrain.js';
-import { deserialize } from '../core/save.js';
+import { deserialize, serialize } from '../core/save.js';
+const serializeOf = (g) => serialize(g.state);
 import * as L from '../client/game/playlog-core.js';
 import { fracOf } from '../core/systems/salvage.js';
 import { allOrders, bookOf } from '../core/market.js';
@@ -37,7 +38,7 @@ import { rankOf, xpMult, extraChance, feeMult, recipeAllowed, tasksOf, factionOn
 import { addXp } from '../core/systems/progress.js';
 import { plotPos, homeOf, comfortOf } from '../core/systems/housing.js';
 import { hireable, guildLevel } from '../core/systems/guilds.js';
-import { stepText } from '../core/systems/quests.js';
+import { stepText, stepGoal, questNote } from '../core/systems/quests.js';
 import { readFileSync } from 'node:fs';
 import { stepWith, sanitizeCmd } from '../core/net.js';
 import { startServer } from '../server/index.js';
@@ -1214,6 +1215,13 @@ test('1~3장(등대섬 → 본섬)을 처음부터: 생활 단계·대장간 사
       ok(g.dispatch({ type: 'CONTRIBUTE', actor: 'p1', project: step.project, silver: def.silver - g.state.projects[step.project].silver }).ok, '은화 내기');
       ok(g.state.projects[step.project].done, '대장간이 선다');
       g.advance(1.1);
+    } else if (['gather', 'craft', 'dismantle', 'survey'].includes(step.type)) {
+      // 새 단계(v3.11): 실제 명령은 따로 시험한다. 여기선 알림이 이어지는지 본다. 탐사는 받은 도구로 진짜 쓴다
+      if (step.type === 'survey') {
+        if (!a.bag.some((e) => data.items[e.item].survey)) a.bag.push(kit('tool_survey_1', 50, 'u_sv_main'));
+        ok(g.dispatch({ type: 'SURVEY', actor: 'p1' }).ok, `${id} 탐사`);
+      } else for (let k = 0; k < (step.count || 1); k++) questNote(g._ctx, a, step.type, { item: step.items?.[0], node: step.nodes?.[0], skill: step.skill });
+      g.advance(1.1);
     } else if (step.type === 'defend') {
       const s = sitePos(W, step.site);
       if (!p.ev) {
@@ -1357,7 +1365,7 @@ test('v0.5 세이브(1장 끝)를 불러오면 2장이 이어지고, 옛 등불�
   const g = loadGame({ data, save: old });
   const st = g.state;
   eq(st.meta.dataVersion, cfg.dataVersion);
-  eq(st.meta.engine, '3.10.0');
+  eq(st.meta.engine, '3.11.0');
   const count = (groups, t) => Object.values(groups).filter((x) => x.type === t && !x.site && x.x < 600).length; // 등대섬만(v0.6 본섬 무리 빼고)
   for (const t of ['crab', 'deer', 'boar', 'wolf', 'mist_wolf']) eq(count(st.mobGroups, t), count(before.mobGroups, t), `${t} 무리 수`);
   eq(count(st.mobGroups, 'mist_wraith'), data.creatures.mist_wraith.groups, '밤 망령 무리');
@@ -1549,7 +1557,7 @@ test('v0.5.2 세이브(데이터 9)를 불러오면 본섬이 생기고 AI 개�
   for (const ag of s.econ.agents) ag.home = ag.home === 's_valley' ? 's_forest' : 's_lighthouse';
   const g = loadGame({ data, save: JSON.stringify(obj) });
   const st = g.state;
-  eq(st.meta.engine, '3.10.0');
+  eq(st.meta.engine, '3.11.0');
   eq(st.meta.dataVersion, data.config.dataVersion, '데이터 버전');
   ok(st.settlements.s_port && st.settlements.s_valley, '본섬 두 마을');
   ok(Object.values(st.nodes).filter((n) => onMain(n.x)).length > 150, '본섬 노드');
@@ -1981,15 +1989,16 @@ test('부가 의뢰: 앞 이야기를 마치면 마을 사람에게 받고(머�
   eq(g.dispatch({ type: 'QUEST_ACCEPT', actor: 'p1', quest: 'sq_lh_fish' }).error, 'too_far', '순덕 곁이 아니다');
   at('seondeok');
   ok(g.dispatch({ type: 'QUEST_ACCEPT', actor: 'p1', quest: 'sq_lh_fish' }).ok, '받기');
-  eq(npcMark(W, a, 'seondeok'), '!', '건넬 차례');
-  eq(g.dispatch({ type: 'TALK', actor: 'p1', npc: 'seondeok' }).error, 'need_items');
-  a.bag.push({ item: 'seaweed', lot: null, bonus: null, qty: 5 });
+  // v3.11: 이제 미역은 직접 따야 한다(채집 단계). 따는 일을 알린 뒤에야 순덕에게 보일 차례가 된다
+  ok(npcMark(W, a, 'seondeok') !== '?', '따기 전엔 이야기를 이어 갈 차례가 아니다');
+  for (let k = 0; k < 4; k++) questNote(g._ctx, a, 'gather', { item: 'seaweed', node: 'node_seaweed', skill: 'harvesting' });
+  eq(npcMark(W, a, 'seondeok'), '?', '보일 차례');
   const s0 = a.silver;
   ok(g.dispatch({ type: 'TALK', actor: 'p1', npc: 'seondeok' }).ok, '건넨다');
   g.advance(0.2);
   ok(a.quests.done.sq_lh_fish != null, '끝');
   eq(a.silver, s0 + 40);
-  eq(countItem([a.bag], 'seaweed'), 1, '넷만 가져간다');
+  eq(countItem([a.bag], 'seaweed'), 0, '이제는 건네지 않는다(직접 땄다는 알림만 센다)');
   ok(countItem([a.bag, storeOf(a, a.home)], 'food_soup') >= 2, '국 보상');
   eq(g.dispatch({ type: 'QUEST_ACCEPT', actor: 'p1', quest: 'sq_lh_fish' }).error, 'not_available', '다시는 못 받는다');
 });
@@ -3024,7 +3033,7 @@ test('이주 34→35→36: 탈것·길잡이 돌·귀걸이 자리를 만들고,
   obj.state.meta.dataVersion = 34;
   const g2 = loadGame({ data, save: JSON.stringify(obj) });
   const a = g2.state.actors.p1;
-  eq(g2.state.meta.engine, '3.10.0');
+  eq(g2.state.meta.engine, '3.11.0');
   ok(a.mounts && a.mounts.own.length === 0 && a.riding === null);
   ok(a.equip && 'ear' in a.equip, '이주 35→36: 귀걸이 자리');
   ok(a.ways.w_lighthouse != null && a.ways.w_forest != null && a.ways.w_gull != null, '등대섬 마을 돌');
@@ -3725,7 +3734,7 @@ test('저장 이주 40→41: 옛 저장은 달무리 만이 생기고, 있던 �
   ok(n(s2.mobGroups, (m) => m.x > 4000) >= 8, '새 무리');
   ok(n(s2.nodes, (m) => m.x > 4000) >= 60, '새 노드');
   ok(s2.settlements.s_moon && s2.settlements.s_salt, '새 마을');
-  eq(s2.meta.engine, '3.10.0');
+  eq(s2.meta.engine, '3.11.0');
 });
 
 test('사람 플레이 기록: 기록·요약·막힌 의뢰·자르기', () => {
@@ -3764,7 +3773,7 @@ test('저장 이주 42→43: 엔진 표시만 바뀐다', () => {
   const st = JSON.parse(JSON.stringify(g.state));
   st.meta.engine = '3.7.0';
   const out = deserialize(JSON.stringify({ format: 'mist-isle-save', dataVersion: 42, state: st }), data);
-  eq((out.state || out).meta.engine, '3.10.0');
+  eq((out.state || out).meta.engine, '3.11.0');
 });
 
 test('콘텐츠 깊이(v3.9): 새 재료마다 얻는 길과 쓰는 길이 있고, 레시피 재료는 모두 실존한다', () => {
@@ -3836,7 +3845,7 @@ test('저장 이주 43→44: 옛 저장에 새 산지·무리가 생기고, 있�
   ok(Object.keys(s2.veins).length > before.veins, '산지가 늘었다');
   ok(Object.values(s2.mobGroups).some((m) => m.type === 'ash_bear') && Object.values(s2.mobGroups).some((m) => m.type === 'mist_boar'), '새 무리');
   eq(Object.values(s2.mobGroups).filter((m) => !['ash_bear', 'mist_boar', 'frost_bear', 'core_wraith'].includes(m.type)).length, before.groups, '있던 무리 그대로');
-  eq(s2.meta.engine, '3.10.0');
+  eq(s2.meta.engine, '3.11.0');
 });
 
 test('콘텐츠 깊이(v3.9): 노드 자리는 소수 첫째 자리로 맞춘 뒤에도 서식지 안이다(여러 시드)', () => {
@@ -3928,6 +3937,149 @@ test('도구 레시피(v3.10): 탐사 도구 셋을 소품 작업대에서 만�
   }
   ok(data.items.tool_survey_3.survey.range > data.items.tool_survey_1.survey.range);
   ok(data.items.tool_survey_3.survey.err < data.items.tool_survey_1.survey.err);
+});
+
+
+console.log('퀘스트 단계(v3.11)');
+const activate = (a, id, step = 0) => { a.quests.active[id] = { step, n: 0, used: [], t: 0 }; return a.quests.active[id]; };
+
+test('단계 종류(v3.11): 채집·제작·분해·탐사 단계는 대상이 실제로 있고, 새 부탁 둘은 이어진다', () => {
+  const NEW = ['gather', 'craft', 'dismantle', 'survey'];
+  const seen = {};
+  for (const q of data.lists.quests) for (const st of q.steps) {
+    if (!NEW.includes(st.type)) continue;
+    seen[st.type] = (seen[st.type] || 0) + 1;
+    ok((st.count || 1) >= 1, `${q.id} 횟수`);
+    if (st.type === 'gather') for (const it of st.items) ok(data.lists.nodes.some((n) => n.item === it || (n.items || []).includes?.(it) || JSON.stringify(n).includes(`"${it}"`)), `${q.id} 채집 ${it}`);
+    if (st.type === 'craft') for (const it of st.items) ok(data.lists.recipes.some((r) => r.output.item === it), `${q.id} 제작 ${it}`);
+    if (st.type === 'dismantle') for (const it of st.items) ok(data.lists.recipes.some((r) => r.output.item === it && r.type === 'craft'), `${q.id} 분해 ${it}`);
+  }
+  for (const t of NEW) ok(seen[t] >= 1, `${t} 단계가 쓰인다`);
+  for (const id of ['sq_wi_scrap', 'sq_ki_scrap']) {
+    const q = data.quests[id];
+    ok(q && q.giver && data.npcs[q.giver], id);
+    ok(q.steps.some((x) => x.type === 'dismantle'), `${id} 분해`);
+    eq(q.steps[q.steps.length - 1].type, 'talk', `${id} 끝은 대화`);
+  }
+  // 길잡이: 채집·제작 단계는 목표 자리를 가리킨다
+  const g = createGame({ data, seed: 41 });
+  const a = g.state.actors.p1;
+  for (const id of ['sq_lh_fish', 'sq_wi_copper', 'sq_fo_potion']) {
+    activate(a, id);
+    ok(stepGoal(g._ctx, a, id), `${id} 길잡이`);
+    ok(/\(0\/\d+\)|\S/.test(stepText(g._ctx, a, id)), `${id} 글`);
+  }
+});
+
+test('채집 단계(v3.11): 그 물건을 캘 때만 세고, 다 캐면 다음 단계로 넘어간다', () => {
+  const g = createGame({ data, seed: 42 });
+  const a = g.state.actors.p1;
+  const p = activate(a, 'sq_lh_fish');
+  a.bag.push(kit('tool_sickle_stone', 50, 'u_sk311'));
+  a.skills.harvesting.level = 30;
+  const near = (type) => Object.values(g.state.nodes).filter((n) => n.type === type && n.charges > 0).sort((x, y) => Math.hypot(x.x - a.x, x.z - a.z) - Math.hypot(y.x - a.x, y.z - a.z))[0];
+  const go = (type) => {
+    const n = near(type);
+    a.x = n.x; a.z = n.z;
+    a.skills[data.nodes[type].skill].level = Math.max(a.skills[data.nodes[type].skill].level, data.nodes[type].level || 1);
+    const r = g.dispatch({ type: 'GATHER', actor: 'p1', node: n.id });
+    g.advance(8);
+    return r;
+  };
+  const other = Object.keys(data.nodes).find((id) => id !== 'node_seaweed' && !data.nodes[id].tier && data.nodes[id].skill === 'harvesting' && Object.values(g.state.nodes).some((n) => n.type === id));
+  if (other) { const r = go(other); if (r.ok) eq(p.n, 0, '다른 물건은 세지 않는다'); }
+  let guard = 0;
+  while (a.quests.active.sq_lh_fish?.step === 0 && guard++ < 12) {
+    const r = go('node_seaweed');
+    ok(r.ok, r.error);
+  }
+  eq(a.quests.active.sq_lh_fish.step, 1, '미역 4번 뒤 대화 단계');
+  ok(guard <= 6 && guard >= 4, `횟수 ${guard}`);
+});
+
+test('제작 단계(v3.11): 만든 물건이 맞아야 세고, 끝나면 다음 단계로 넘어간다', () => {
+  const g = createGame({ data, seed: 43 });
+  const a = g.state.actors.p1;
+  const town = Object.values(g.state.settlements).find((t) => t.stations.some((s) => s.type === 'smelter') && t.stations.some((s) => s.type === 'sawbench'));
+  const at = (type) => { const s = town.stations.find((x) => x.type === type); a.x = s.x + 2; a.z = s.z; };
+  a.skills.smelting.level = 30;
+  a.skills.sawing.level = 30;
+  const p = activate(a, 'sq_wi_copper');
+  const lots = Object.values(g.state.lots).filter((l) => l.item === 'ore_copper');
+  ok(lots.length, '구리 광석 묶음');
+  // 다른 걸 만들면 세지 않는다
+  at('sawbench');
+  const lotB = Object.values(g.state.lots).find((l) => l.item === 'log_drift');
+  a.bag.push({ item: 'log_drift', lot: lotB.id, bonus: null, qty: 3 }, { item: 'sap_birch', lot: null, bonus: null, qty: 1 });
+  const r0 = g.dispatch({ type: 'CRAFT', actor: 'p1', recipe: 'rc_lumber_drift' });
+  if (r0.ok) { g.advance(10); eq(p.n, 0, '다른 제작은 세지 않는다'); }
+  at('smelter');
+  for (let i = 0; i < 4; i++) {
+    a.bag.push({ item: 'ore_copper', lot: lots[0].id, bonus: null, qty: 3 });
+    const r = g.dispatch({ type: 'CRAFT', actor: 'p1', recipe: 'rc_ingot_copper', refineProp: 'toughness' });
+    ok(r.ok, r.error);
+    g.advance(8);
+    if (i < 3) eq(a.quests.active.sq_wi_copper.n, i + 1, `제작 ${i + 1}번`);
+  }
+  eq(a.quests.active.sq_wi_copper.step, 1, '4번 뒤 대화 단계');
+});
+
+test('분해 단계(v3.11): 정해진 장비를 풀어야 세고, 풀면 다음 대화로 넘어간다', () => {
+  const g = createGame({ data, seed: 44 });
+  const a = g.state.actors.p1;
+  const owner = Object.values(g.state.settlements).find((t) => t.stations.some((s) => s.type === 'armorbench'));
+  const bench = owner.stations.find((s) => s.type === 'armorbench');
+  a.x = bench.x + 2; a.z = bench.z;
+  const p = activate(a, 'sq_wi_scrap', 1);
+  const mk = (uid, item) => ({ uid, item, stats: { armor: 6, durability: 140 }, star: 2, dur: 140, maxDur: 140, broken: false });
+  a.bag.push(mk('d1', 'arm_leather_vest'), mk('d2', 'arm_leather_pants'), mk('d3', 'arm_iron_helm'));
+  const r3 = g.dispatch({ type: 'DISMANTLE', actor: 'p1', uid: 'd3' });
+  if (r3.ok) eq(p.n, 0, '목록 밖 장비는 세지 않는다');
+  ok(g.dispatch({ type: 'DISMANTLE', actor: 'p1', uid: 'd1' }).ok);
+  eq(a.quests.active.sq_wi_scrap.n, 1);
+  ok(g.dispatch({ type: 'DISMANTLE', actor: 'p1', uid: 'd2' }).ok);
+  eq(a.quests.active.sq_wi_scrap.step, 2, '재간에게 돌아가기');
+});
+
+test('탐사 단계(v3.11): 탐사 추를 받고, 땅을 재 보면 다음 단계로 넘어간다', () => {
+  const g = createGame({ data, seed: 45 });
+  const a = g.state.actors.p1;
+  const q = data.quests.c3_survey;
+  const idx = q.steps.findIndex((s) => s.type === 'survey');
+  ok(idx > 0, '메인 퀘스트에 탐사 단계');
+  ok(q.steps[0].reward?.items?.some((i) => i.item === 'tool_survey_1'), '앞 단계에서 탐사 추를 준다');
+  const p = activate(a, 'c3_survey', idx);
+  eq(g.dispatch({ type: 'SURVEY', actor: 'p1' }).error, 'no_survey_tool');
+  eq(p.step, idx, '도구 없이는 안 넘어간다');
+  a.bag.push({ uid: 'u_sv9', item: 'tool_survey_1', stats: { durability: 50 }, dur: 50, maxDur: 50, broken: false });
+  ok(g.dispatch({ type: 'SURVEY', actor: 'p1' }).ok);
+  eq(a.quests.active.c3_survey.step, idx + 1, '탐사 뒤 다음 단계');
+});
+
+test('이주 45→46(v3.11): 하던 퀘스트가 새 단계 번호의 같은 일로 옮겨진다', () => {
+  const g = createGame({ data, seed: 46 });
+  const a = g.state.actors.p1;
+  const obj = JSON.parse(serializeOf(g));
+  obj.dataVersion = 45;
+  obj.state.meta.dataVersion = 45;
+  const A = obj.state.actors.p1;
+  A.quests.active = {
+    c3_survey: { step: 3, n: 0, used: [], t: 0 },
+    sq_va_bridge: { step: 0, n: 0, used: [], t: 0 },
+    fq_sc_sample: { step: 0, n: 0, used: [], t: 0 },
+    sq_lh_fish: { step: 0, n: 2, used: [], t: 0 },
+    c3_steps: { step: 1, n: 0, used: [], t: 0 },
+  };
+  void a;
+  const st = deserialize(JSON.stringify(obj), data);
+  const act = st.actors.p1.quests.active;
+  eq(act.c3_survey.step, 4, '측량 일지 읽기는 한 칸 뒤로');
+  eq(act.sq_va_bridge.step, 2);
+  eq(act.fq_sc_sample.step, 2);
+  eq(act.sq_lh_fish.step, 1);
+  eq(act.sq_lh_fish.n, 0);
+  eq(act.c3_steps.step, 1, '다른 퀘스트는 그대로');
+  eq(st.meta.dataVersion, data.config.dataVersion);
 });
 
 console.log(`\n${pass}개 통과, ${fail}개 실패`);

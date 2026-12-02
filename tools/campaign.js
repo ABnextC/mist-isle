@@ -409,9 +409,11 @@ export function runCampaign(data, pid, { seed }) {
       } else {
         const item = step.any[0];
         if (data.items[item].kind === 'equipment') {
-          const e = gearItem(item, 40);
-          a.bag.push(e);
-          if (step.equip) g.dispatch({ type: 'EQUIP', actor: 'p1', uid: e.uid });
+          for (let k = 0; k < (step.count || 1); k++) {
+            const e = gearItem(item, 40);
+            a.bag.push(e);
+            if (step.equip && k === 0) g.dispatch({ type: 'EQUIP', actor: 'p1', uid: e.uid });
+          }
         } else give(item, step.count || 1);
         T.life += 40;
       }
@@ -486,7 +488,7 @@ export function runCampaign(data, pid, { seed }) {
       const e = a.bag.find((x) => data.items[x.item].kind === 'consumable');
       return !!e && g.dispatch({ type: 'EAT', actor: 'p1', key: keyOf(e) }).ok;
     }
-    if (step.type === 'store' || step.type === 'sell' || step.type === 'repair' || step.type === 'project') {
+    if (['store', 'sell', 'repair', 'project', 'gather', 'craft', 'dismantle', 'survey'].includes(step.type)) {
       // 생활 단계: 해낸 셈 치고 넘긴다(그 기능이 되는지는 테스트가 본다)
       T.life += 90;
       p.step++;

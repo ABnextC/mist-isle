@@ -745,6 +745,26 @@ const MIGRATIONS = [
       st.meta.engine = '3.10.0';
     },
   },
+  {
+    // v3.11 퀘스트 단계 다양화: 채집·제작·분해·탐사 단계가 끼어 몇몇 부탁의 단계 번호가 바뀐다. 하던 사람은 새 번호의 같은 일로 옮긴다
+    from: 45,
+    to: 46,
+    run(st) {
+      st.meta.engine = '3.11.0';
+      // [퀘스트, 하던 단계 이상이면 더할 수, 그 단계부터]
+      const SHIFT = { c3_survey: [3, 1], sq_lh_fish: [0, 1], sq_fo_mush: [0, 1], sq_wi_dye: [0, 1], sq_wi_copper: [0, 1], sq_lh_drift: [0, 1], sq_ki_oak: [0, 1], fq_fl_sail: [0, 1], sq_ga_food: [0, 1], sq_in_soup: [0, 1], sq_va_bridge: [0, 2], fq_sc_sample: [0, 2] };
+      for (const a of Object.values(st.actors || {})) {
+        for (const [id, [from, by]] of Object.entries(SHIFT)) {
+          const p = a.quests?.active?.[id];
+          if (!p || p.step < from) continue;
+          p.step += by;
+          p.n = 0;
+          p.used = [];
+          delete p.ev;
+        }
+      }
+    },
+  },
 ];
 
 // v0.5.2: 1~2장 퀘스트에 생활 단계가 끼었다. 하던 단계 번호를 새 번호로(앞에 낀 단계는 건너뛴다)

@@ -12,6 +12,7 @@ import { extraChance } from './factions.js';
 import { addEntry, slotsNeeded } from '../inventory.js';
 import { rollQty, skillYieldBonus, round3 } from '../formulas.js';
 import { addXp } from './progress.js';
+import { questNote } from './quests.js';
 import { combatMove, equipLoad } from './combat.js';
 import { finishSkin } from './mobs.js';
 
@@ -234,4 +235,5 @@ function resolveGather(ctx, actor) {
     actor: actor.id, node: node.id, nodeType: type.id, skill: type.skill,
     item: item.id, lot: vein.lot, qty, byproducts: kept, xp: type.xp,
   });
+  questNote(ctx, actor, 'gather', { item: item.id, node: type.id, skill: type.skill });
 }

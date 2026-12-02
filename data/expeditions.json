@@ -331,7 +331,7 @@
       "icon": "🌙",
       "site": "moon_stones",
       "requires": "c7_stones",
-      "level": 46,
+      "level": 50,
       "minutes": 14,
       "desc": "밀물이 들면 선돌 밑에서 물이 올라온다. 조수에 홀린 것들과 밀물의 여왕이 그곳을 지킨다.",
       "waves": [

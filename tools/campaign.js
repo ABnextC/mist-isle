@@ -52,6 +52,7 @@ const GEAR = {
   ch4: { metal: 'iron', armor: 'iron' },
   ch5: { metal: 'iron', armor: 'iron' },
   ch6: { metal: 'mist', armor: 'mist' },
+  ch7: { metal: 'mist', armor: 'mist' },
 };
 const ARMOR = {
   leather: { head: 'arm_leather_hood', chest: 'arm_leather_vest', legs: 'arm_leather_pants' },

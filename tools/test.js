@@ -1244,7 +1244,7 @@ test('1~3장(등대섬 → 본섬)을 처음부터: 생활 단계·대장간 사
   ok(a.faction.inf >= 450, '4장 세력 보상 영향력');
   ok(countItem([a.bag, storeOf(a, a.home)], 'food_jerky') >= 4, '선단 몫 육포');
   eq(a.faction?.id, 'fleet', '세력');
-  eq(events.filter((e) => e.type === 'quest.wave').length, 14, '습격 셋(v3.1) + 난파선 둘 + 항구 포위 셋 + 서리 고개 셋 + 안개 폭풍 셋');
+  eq(events.filter((e) => e.type === 'quest.wave').length, 17, '습격 셋(v3.1) + 난파선 둘 + 항구 포위 셋 + 서리 고개 셋 + 안개 폭풍 셋 + 달무리 선돌 셋(v3.7)');
   ok(a.marks?.lantern_mark != null && events.some((e) => e.type === 'quest.grant'), '등불의 각인');
   ok(events.some((e) => e.type === 'quest.stepReward' && e.reward.items.some((x) => x.item === 'wpn_sword_copper')), '강두의 구리 검');
   ok(a.bag.some((e) => e.item === 'wpn_sword_iron' && e.crafter === '숲머리 대장장이'), '숲머리 대장장이의 철 검');
@@ -1355,7 +1355,7 @@ test('v0.5 세이브(1장 끝)를 불러오면 2장이 이어지고, 옛 등불�
   const g = loadGame({ data, save: old });
   const st = g.state;
   eq(st.meta.dataVersion, cfg.dataVersion);
-  eq(st.meta.engine, '3.6.0');
+  eq(st.meta.engine, '3.7.0');
   const count = (groups, t) => Object.values(groups).filter((x) => x.type === t && !x.site && x.x < 600).length; // 등대섬만(v0.6 본섬 무리 빼고)
   for (const t of ['crab', 'deer', 'boar', 'wolf', 'mist_wolf']) eq(count(st.mobGroups, t), count(before.mobGroups, t), `${t} 무리 수`);
   eq(count(st.mobGroups, 'mist_wraith'), data.creatures.mist_wraith.groups, '밤 망령 무리');
@@ -1547,7 +1547,7 @@ test('v0.5.2 세이브(데이터 9)를 불러오면 본섬이 생기고 AI 개�
   for (const ag of s.econ.agents) ag.home = ag.home === 's_valley' ? 's_forest' : 's_lighthouse';
   const g = loadGame({ data, save: JSON.stringify(obj) });
   const st = g.state;
-  eq(st.meta.engine, '3.6.0');
+  eq(st.meta.engine, '3.7.0');
   eq(st.meta.dataVersion, data.config.dataVersion, '데이터 버전');
   ok(st.settlements.s_port && st.settlements.s_valley, '본섬 두 마을');
   ok(Object.values(st.nodes).filter((n) => onMain(n.x)).length > 150, '본섬 노드');
@@ -3022,7 +3022,7 @@ test('이주 34→35→36: 탈것·길잡이 돌·귀걸이 자리를 만들고,
   obj.state.meta.dataVersion = 34;
   const g2 = loadGame({ data, save: JSON.stringify(obj) });
   const a = g2.state.actors.p1;
-  eq(g2.state.meta.engine, '3.6.0');
+  eq(g2.state.meta.engine, '3.7.0');
   ok(a.mounts && a.mounts.own.length === 0 && a.riding === null);
   ok(a.equip && 'ear' in a.equip, '이주 35→36: 귀걸이 자리');
   ok(a.ways.w_lighthouse != null && a.ways.w_forest != null && a.ways.w_gull != null, '등대섬 마을 돌');
@@ -3665,6 +3665,48 @@ test('달무리 만 이야기: 6장 끝에서 7장이 이어지고, 의뢰의 �
   ok(data.expeditions.ex_moon || data.lists.expeditions?.some((e) => e.id === 'ex_moon'), '원정');
 });
 
+test('원정 달무리 선돌 아래: 이야기(c7_stones)를 밟아야 열리고, 물결 셋 뒤 밀물의 여왕이 나와 달무리 망령을 부르며, 깨면 보상을 받는다', () => {
+  const g = createGame({ data, seed: 9, actors: [{ id: 'p1', kind: 'player' }] });
+  const a = g.state.actors.p1;
+  const C = g._ctx;
+  const ex = data.expeditions.ex_moon;
+  const s = sitePos(C, ex.site);
+  Object.assign(a, { x: s.x + s.r + 4, z: s.z });
+  eq(g.dispatch({ type: 'EXP_START', actor: 'p1', ex: ex.id }).error, 'locked', '이야기 전엔 닫혀 있다');
+  a.quests.done.c7_stones = 1;
+  const evs = [];
+  g.on('exp.clear', (e) => evs.push(e));
+  g.on('exp.fail', (e) => evs.push(e));
+  ok(g.dispatch({ type: 'EXP_START', actor: 'p1', ex: ex.id }).ok, '시작');
+  const wipe = (all) => {
+    const run = Object.values(g.state.runs)[0];
+    const gr = g.state.mobGroups[run.group];
+    for (const id of [...gr.mobs]) if (g.state.mobs[id] && g.state.mobs[id].hp > 0) hurtMob(C, g.state.mobs[id], a, all ? 1e6 : 1);
+    // 두목이 부른 무리는 무리 목록 밖일 수 있어 자리 둘레도 훑는다
+    for (const m of Object.values(g.state.mobs)) if (m.hp > 0 && Math.hypot(m.x - s.x, m.z - s.z) < 80 && m.type !== 'moon_stag') hurtMob(C, m, a, 1e6);
+  };
+  let boss = null;
+  let summoned = false;
+  for (let i = 0; i < 20 && !evs.length; i++) {
+    const run = Object.values(g.state.runs)[0];
+    a.cb.hp = a.cb.maxHp;
+    if (run?.boss) {
+      const m = Object.values(g.state.mobs).find((x) => x.type === 'ex_tide_queen');
+      if (m) {
+        boss = m;
+        // 체력을 절반 아래로 깎으면 단계(0.6)가 돌아 달무리 망령을 부른다
+        if (!summoned) { hurtMob(C, m, a, m.hp - Math.floor(m.hp * 0.5)); summoned = Object.values(g.state.mobs).some((x) => x.type === 'moon_wraith' && x.hp > 0); }
+      }
+    }
+    wipe(true);
+    g.advance(1.1);
+  }
+  ok(boss, '밀물의 여왕이 나왔다');
+  ok(summoned, '단계가 돌아 달무리 망령을 부른다');
+  eq(evs[0]?.ex, ex.id, `깼다 ${JSON.stringify(evs[0])}`);
+  ok(countItem([a.bag, storeOf(a, a.home)], 'pearl_raw') >= 2, '달무리 진주');
+});
+
 test('저장 이주 40→41: 옛 저장은 달무리 만이 생기고, 있던 무리·노드는 그대로다', () => {
   const g = createGame({ data, seed: 5 });
   const st = JSON.parse(JSON.stringify(g.state));
@@ -3681,7 +3723,7 @@ test('저장 이주 40→41: 옛 저장은 달무리 만이 생기고, 있던 �
   ok(n(s2.mobGroups, (m) => m.x > 4000) >= 8, '새 무리');
   ok(n(s2.nodes, (m) => m.x > 4000) >= 60, '새 노드');
   ok(s2.settlements.s_moon && s2.settlements.s_salt, '새 마을');
-  eq(s2.meta.engine, '3.6.0');
+  eq(s2.meta.engine, '3.7.0');
 });
 
 console.log(`\n${pass}개 통과, ${fail}개 실패`);

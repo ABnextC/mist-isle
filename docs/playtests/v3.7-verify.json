@@ -1,0 +1,254 @@
+{
+  "note": "v3.7 정리·검증 원자료",
+  "tests": 139,
+  "audit": {
+    "quests": 166,
+    "problems": 0
+  },
+  "ch7": [
+    [
+      "솔",
+      0,
+      1,
+      44.7,
+      4,
+      4,
+      45.2,
+      4,
+      [
+        {
+          "quest": "c7_stones",
+          "name": "달무리 선돌",
+          "step": 0,
+          "level": 44,
+          "mine": 44,
+          "why": null
+        }
+      ]
+    ],
+    [
+      "모루",
+      0,
+      1,
+      45.6,
+      0,
+      5,
+      46.4,
+      7,
+      []
+    ],
+    [
+      "하랑",
+      1,
+      1,
+      43,
+      1,
+      3,
+      43.3,
+      5,
+      []
+    ],
+    [
+      "새벽",
+      0,
+      1,
+      47,
+      8,
+      6,
+      48.2,
+      6,
+      [
+        {
+          "quest": "c7_stones",
+          "name": "달무리 선돌",
+          "step": 0,
+          "level": 44,
+          "mine": 47,
+          "why": null
+        }
+      ]
+    ],
+    [
+      "무진",
+      0,
+      1,
+      45.2,
+      4,
+      3,
+      48.1,
+      7,
+      []
+    ],
+    [
+      "렌",
+      0,
+      1,
+      46.5,
+      7,
+      6,
+      48.2,
+      7,
+      []
+    ],
+    [
+      "콩이",
+      1,
+      1,
+      44.8,
+      5,
+      3,
+      44.7,
+      5,
+      [
+        {
+          "quest": "c7_stones",
+          "name": "달무리 선돌",
+          "step": 0,
+          "level": 44,
+          "mine": 44,
+          "why": null
+        }
+      ]
+    ]
+  ],
+  "ch7Cols": [
+    "persona",
+    "downsBefore",
+    "fightMinBefore",
+    "endLvBefore",
+    "downsAfter",
+    "fightMinAfter",
+    "endLvAfter",
+    "quests",
+    "fails"
+  ],
+  "render": {
+    "low": {
+      "wreck_coast": {
+        "calls": 575,
+        "tris": 2307209,
+        "geo": 427,
+        "tex": 57,
+        "tier": "낮음",
+        "region": 200
+      },
+      "swamp_shore": {
+        "calls": 662,
+        "tris": 2183277,
+        "geo": 649,
+        "tex": 55,
+        "tier": "낮음",
+        "region": 1230
+      },
+      "ember_ridge": {
+        "calls": 813,
+        "tris": 2114331,
+        "geo": 797,
+        "tex": 58,
+        "tier": "낮음",
+        "region": 2230
+      },
+      "mist_heart": {
+        "calls": 1435,
+        "tris": 2124439,
+        "geo": 1749,
+        "tex": 60,
+        "tier": "낮음",
+        "region": 3230
+      },
+      "moon_bay": {
+        "calls": 646,
+        "tris": 1159866,
+        "geo": 560,
+        "tex": 50,
+        "tier": "낮음",
+        "region": 4230
+      }
+    },
+    "medium": {
+      "wreck_coast": {
+        "calls": 662,
+        "tris": 2864004,
+        "geo": 470,
+        "tex": 74,
+        "tier": "중간",
+        "region": 200
+      },
+      "swamp_shore": {
+        "calls": 1123,
+        "tris": 3692334,
+        "geo": 1033,
+        "tex": 77,
+        "tier": "중간",
+        "region": 1230
+      },
+      "ember_ridge": {
+        "calls": 939,
+        "tris": 2866538,
+        "geo": 883,
+        "tex": 74,
+        "tier": "중간",
+        "region": 2230
+      },
+      "mist_heart": {
+        "calls": 543,
+        "tris": 2417762,
+        "geo": 522,
+        "tex": 71,
+        "tier": "중간",
+        "region": 3230
+      },
+      "moon_bay": {
+        "calls": 697,
+        "tris": 1545351,
+        "geo": 595,
+        "tex": 65,
+        "tier": "중간",
+        "region": 4230
+      }
+    },
+    "high": {
+      "wreck_coast": {
+        "calls": 778,
+        "tris": 4094838,
+        "geo": 590,
+        "tex": 83,
+        "tier": "높음",
+        "region": 200
+      },
+      "swamp_shore": {
+        "calls": 1278,
+        "tris": 5440386,
+        "geo": 1147,
+        "tex": 89,
+        "tier": "높음",
+        "region": 1230
+      },
+      "ember_ridge": {
+        "calls": 1126,
+        "tris": 4254936,
+        "geo": 955,
+        "tex": 83,
+        "tier": "높음",
+        "region": 2230
+      },
+      "mist_heart": {
+        "calls": 1651,
+        "tris": 4181246,
+        "geo": 1868,
+        "tex": 85,
+        "tier": "높음",
+        "region": 3230
+      },
+      "moon_bay": {
+        "calls": 437,
+        "tris": 1933822,
+        "geo": 306,
+        "tex": 73,
+        "tier": "높음",
+        "region": 4230
+      }
+    }
+  },
+  "dataVersion": 42
+}

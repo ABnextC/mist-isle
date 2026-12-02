@@ -7589,8 +7589,8 @@
           "mobs": [
             "tide_crab"
           ],
-          "count": 6,
-          "text": "조수 집게 6마리 물리치기"
+          "count": 12,
+          "text": "조수 집게 12마리 물리치기"
         },
         {
           "type": "talk",
@@ -7616,6 +7616,24 @@
       "name": "달무리 선돌",
       "summary": "선돌 위 등잔에 불씨를 올린다. 그 밑으로 원정이 열린다.",
       "steps": [
+        {
+          "type": "defend",
+          "site": "moon_stones",
+          "text": "달무리 선돌에서 밀려드는 조수 무리 막기",
+          "waves": [
+            {
+              "tide_wolf": 2
+            },
+            {
+              "tide_wolf": 1,
+              "moon_wraith": 1
+            },
+            {
+              "moon_wraith": 2,
+              "tide_crab": 1
+            }
+          ]
+        },
         {
           "type": "use",
           "objs": [
@@ -7724,7 +7742,7 @@
           }
         ]
       },
-      "level": 42
+      "level": 43
     }
   ]
 }

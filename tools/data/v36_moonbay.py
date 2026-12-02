@@ -112,11 +112,11 @@ if 'tide_crab' not in ids:
         o['regions'] = kw.get('regions', {})
         C.append(o)
         return o
-    clone('storm_wolf', 'tide_wolf', name='조수 늑대', model='mist_wolf', level=37, hp=250, dmg=23, regions={'moon_bay': {'groups': 4, 'zone': 'moonlit', 'zband': [305, 440], 'habitat': [2, 60]}})
-    clone('storm_wraith', 'moon_wraith', name='달무리 망령', level=38, hp=210, dmg=24, regions={'moon_bay': {'groups': 3, 'zone': 'moonlit', 'zband': [310, 440], 'habitat': [2, 60]}})
-    cr = clone('ash_wolf', 'tide_crab', name='조수 집게', icon='🦀', model='crab', level=36, hp=210, dmg=22, regions={'moon_bay': {'groups': 4, 'zone': None, 'habitat': [1.5, 24]}})
-    clone('storm_wolf', 'moon_stag', name='달무리 사슴', icon='🦌', model='deer', level=39, hp=290, dmg=25, regions={})
-    qn = clone('ex_keeper', 'ex_tide_queen', name='밀물의 여왕', icon='🌊', model='yeogang_wraith', level=46, hp=2600, regions={})
+    clone('storm_wolf', 'tide_wolf', name='조수 늑대', model='mist_wolf', level=43, hp=330, dmg=29, regions={'moon_bay': {'groups': 4, 'zone': 'moonlit', 'zband': [305, 440], 'habitat': [2, 60]}})
+    clone('storm_wraith', 'moon_wraith', name='달무리 망령', level=44, hp=285, dmg=30, regions={'moon_bay': {'groups': 3, 'zone': 'moonlit', 'zband': [310, 440], 'habitat': [2, 60]}})
+    cr = clone('ash_wolf', 'tide_crab', name='조수 집게', icon='🦀', model='crab', level=42, hp=285, dmg=28, regions={'moon_bay': {'groups': 4, 'zone': None, 'habitat': [1.5, 24]}})
+    clone('storm_wolf', 'moon_stag', name='달무리 사슴', icon='🦌', model='deer', level=45, hp=390, dmg=31, regions={})
+    qn = clone('ex_keeper', 'ex_tide_queen', name='밀물의 여왕', icon='🌊', model='yeogang_wraith', level=50, hp=3600, regions={})
     qn['phases'] = [{'at': 0.6, 'summon': {'moon_wraith': 2}, 'haste': 1.1, 'note': '밀물의 여왕이(가) 조수에 홀린 무리를 부른다.'},
                     {'at': 0.3, 'haste': 1.25, 'note': '밀물의 여왕의 눈빛이 짙어진다.'}]
     for x in C:
@@ -127,7 +127,7 @@ if 'tide_crab' not in ids:
 # ── 원정 ──
 E = load('expeditions')
 if not any(x['id'] == 'ex_moon' for x in E['list']):
-    E['list'].append({'id': 'ex_moon', 'name': '달무리 선돌 아래', 'icon': '🌙', 'site': 'moon_stones', 'requires': 'c7_stones', 'level': 46, 'minutes': 14,
+    E['list'].append({'id': 'ex_moon', 'name': '달무리 선돌 아래', 'icon': '🌙', 'site': 'moon_stones', 'requires': 'c7_stones', 'level': 50, 'minutes': 14,
                       'desc': '밀물이 들면 선돌 밑에서 물이 올라온다. 조수에 홀린 것들과 밀물의 여왕이 그곳을 지킨다.',
                       'waves': [{'tide_crab': 3}, {'tide_wolf': 2, 'moon_wraith': 2}, {'tide_wolf': 3, 'moon_wraith': 2}],
                       'boss': 'ex_tide_queen',
@@ -171,11 +171,13 @@ if not any(c['id'] == 'ch7' for c in Q['chapters']):
                    talk('saeri', '소금마을 새리에게 건네기', ['이 정도면 이번 달 가마는 돌겠어요.', '고마워요. 조개 밭에서 진주도 건지던데, 밀물이 들기 전에 서두르세요.'], '그럴게요')],
          'reward': {'silver': 640, 'items': [{'item': 'shard_mist', 'qty': 1}]}, 'next': 'c7_tide', 'level': 41},
         {'id': 'c7_tide', 'chapter': 'ch7', 'kind': 'main', 'name': '밀물의 집게', 'summary': '조수에 홀린 집게들이 밀물 돌무지에 몰려든다.',
-         'steps': [{'type': 'kill', 'mobs': ['tide_crab'], 'count': 6, 'text': '조수 집게 6마리 물리치기'},
+         'steps': [{'type': 'kill', 'mobs': ['tide_crab'], 'count': 12, 'text': '조수 집게 12마리 물리치기'},
                    talk('maru', '마루에게 알리기', ['돌무지가 조용해졌군요.', '이제 선돌까지 길이 열렸어요. 달무리 선돌 밑을 살펴봐 주세요.'], '다녀오겠습니다')],
          'reward': {'silver': 720}, 'next': 'c7_stones', 'level': 42},
         {'id': 'c7_stones', 'chapter': 'ch7', 'kind': 'main', 'name': '달무리 선돌', 'summary': '선돌 위 등잔에 불씨를 올린다. 그 밑으로 원정이 열린다.',
-         'steps': [{'type': 'use', 'objs': ['o_moon_lamp'], 'count': 1, 'text': '달무리 선돌의 등잔에 불씨 올리기'},
+         'steps': [{'type': 'defend', 'site': 'moon_stones', 'text': '달무리 선돌에서 밀려드는 조수 무리 막기',
+                    'waves': [{'tide_wolf': 2}, {'tide_wolf': 1, 'moon_wraith': 1}, {'moon_wraith': 2, 'tide_crab': 1}]},
+                   {'type': 'use', 'objs': ['o_moon_lamp'], 'count': 1, 'text': '달무리 선돌의 등잔에 불씨 올리기'},
                    talk('maru', '마루에게 돌아가 알리기', ['불빛이 만 전체에 비쳤어요.', '선돌 밑 깊은 곳이 열렸을 거예요. 단단히 채비하고 가세요.'], '알겠습니다')],
          'reward': {'silver': 900, 'items': [{'item': 'pearl_raw', 'qty': 2}]}, 'next': None, 'level': 44},
         {'id': 'sq_moon_pearl', 'kind': 'side', 'giver': 'saeri', 'requires': ['c7_land'], 'name': '진주조개 밭', 'summary': '새리가 소금 가마 장식으로 쓸 진주를 부탁한다.',
@@ -185,7 +187,7 @@ if not any(c['id'] == 'ch7' for c in Q['chapters']):
         {'id': 'sq_moon_wolf', 'kind': 'side', 'giver': 'maru', 'requires': ['c7_land'], 'name': '조수 늑대 쫓기', 'summary': '마루가 포구 어귀를 어슬렁대는 조수 늑대가 걱정이다.',
          'steps': [{'type': 'kill', 'mobs': ['tide_wolf'], 'count': 5, 'text': '조수 늑대 5마리 쫓아내기'},
                    talk('maru', '마루에게 알리기', ['덕분에 그물을 다시 널 수 있겠어요.'], '다행이네요')],
-         'reward': {'silver': 560, 'items': [{'item': 'shard_mist', 'qty': 1}]}, 'level': 42},
+         'reward': {'silver': 560, 'items': [{'item': 'shard_mist', 'qty': 1}]}, 'level': 43},
     ]
     save('quests', Q)
 

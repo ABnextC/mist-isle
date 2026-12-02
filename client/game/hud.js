@@ -1580,6 +1580,9 @@ export function createHud(root, game, { touch, onAct }) {
       <h3>저장</h3><div class="row"><button data-act="save">💾 지금 저장</button>
         <button data-act="reset" class="${armed ? 'warn' : ''}">${armed ? '한 번 더 누르면 새 섬' : '↺ 새 섬에서 시작'}</button></div>
       <p class="muted">30초마다, 그리고 창을 닫을 때 자동 저장한다. 화면 약 ${Math.round(fps)}fps.</p>
+      <h3>플레이 기록</h3><p class="muted">${(window.__mist?.playlog?.lines() || ['기록 준비 중']).map(esc).join('<br>')}</p>
+      <div class="row"><button data-act="playlog-export">📄 내려받기</button><button data-act="playlog-copy">📋 복사</button><button data-act="playlog-clear">지우기</button></div>
+      <p class="muted">기록은 이 기기에만 남고 어디로도 보내지 않는다. 내려받은 파일을 개발자에게 건네면 막힌 곳을 고치는 데 쓴다.</p>
       <h3>조작</h3><p class="muted">${touch ? '왼쪽 엄지로 이동, 오른쪽을 끌어 시점, 두 손가락으로 거리. 손 단추로 상호작용.' : 'WASD 이동 · 마우스 끌기 시점 · 휠 거리 · E 상호작용 · H 귀환 · V 탈것 · I 가방 · C 제작 · K 스킬 · L 기록 · Esc 닫기'}</p>
       <div class="row"><a href="patchnotes.html">패치노트</a><a href="debug.html">엔진 점검판</a><span class="muted">v${ENGINE_VERSION}</span></div>`;
   }

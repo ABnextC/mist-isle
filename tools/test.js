@@ -12,6 +12,7 @@ import {
 import { keyOf, effectiveProps, countItem } from '../core/inventory.js';
 import { fitsHabitat, regionAt, makeTerrain } from '../core/terrain.js';
 import { deserialize } from '../core/save.js';
+import * as L from '../client/game/playlog-core.js';
 import { allOrders, bookOf } from '../core/market.js';
 import { storeOf, nearestSettlement, npcPos, sitePos, objPos, stationFor } from '../core/world.js';
 import { yawTo } from '../core/systems/combat.js';
@@ -1355,7 +1356,7 @@ test('v0.5 세이브(1장 끝)를 불러오면 2장이 이어지고, 옛 등불�
   const g = loadGame({ data, save: old });
   const st = g.state;
   eq(st.meta.dataVersion, cfg.dataVersion);
-  eq(st.meta.engine, '3.7.0');
+  eq(st.meta.engine, '3.8.0');
   const count = (groups, t) => Object.values(groups).filter((x) => x.type === t && !x.site && x.x < 600).length; // 등대섬만(v0.6 본섬 무리 빼고)
   for (const t of ['crab', 'deer', 'boar', 'wolf', 'mist_wolf']) eq(count(st.mobGroups, t), count(before.mobGroups, t), `${t} 무리 수`);
   eq(count(st.mobGroups, 'mist_wraith'), data.creatures.mist_wraith.groups, '밤 망령 무리');
@@ -1547,7 +1548,7 @@ test('v0.5.2 세이브(데이터 9)를 불러오면 본섬이 생기고 AI 개�
   for (const ag of s.econ.agents) ag.home = ag.home === 's_valley' ? 's_forest' : 's_lighthouse';
   const g = loadGame({ data, save: JSON.stringify(obj) });
   const st = g.state;
-  eq(st.meta.engine, '3.7.0');
+  eq(st.meta.engine, '3.8.0');
   eq(st.meta.dataVersion, data.config.dataVersion, '데이터 버전');
   ok(st.settlements.s_port && st.settlements.s_valley, '본섬 두 마을');
   ok(Object.values(st.nodes).filter((n) => onMain(n.x)).length > 150, '본섬 노드');
@@ -3022,7 +3023,7 @@ test('이주 34→35→36: 탈것·길잡이 돌·귀걸이 자리를 만들고,
   obj.state.meta.dataVersion = 34;
   const g2 = loadGame({ data, save: JSON.stringify(obj) });
   const a = g2.state.actors.p1;
-  eq(g2.state.meta.engine, '3.7.0');
+  eq(g2.state.meta.engine, '3.8.0');
   ok(a.mounts && a.mounts.own.length === 0 && a.riding === null);
   ok(a.equip && 'ear' in a.equip, '이주 35→36: 귀걸이 자리');
   ok(a.ways.w_lighthouse != null && a.ways.w_forest != null && a.ways.w_gull != null, '등대섬 마을 돌');
@@ -3723,7 +3724,46 @@ test('저장 이주 40→41: 옛 저장은 달무리 만이 생기고, 있던 �
   ok(n(s2.mobGroups, (m) => m.x > 4000) >= 8, '새 무리');
   ok(n(s2.nodes, (m) => m.x > 4000) >= 60, '새 노드');
   ok(s2.settlements.s_moon && s2.settlements.s_salt, '새 마을');
-  eq(s2.meta.engine, '3.7.0');
+  eq(s2.meta.engine, '3.8.0');
+});
+
+test('사람 플레이 기록: 기록·요약·막힌 의뢰·자르기', () => {
+  const s = L.newSession({ id: 'a', start: 0, ver: '3.8.0' });
+  L.tick(s, 'heart', 600); L.tick(s, 'moon_bay', 300);
+  L.record(s, { type: 'quest.start', quest: 'q1' }, 10, {});
+  L.record(s, { type: 'quest.step', quest: 'q1', step: 2 }, 20, {});
+  L.record(s, { type: 'quest.start', quest: 'q2' }, 30, {});
+  L.record(s, { type: 'quest.done', quest: 'q2' }, 40, {});
+  L.record(s, { type: 'actor.down', species: 'tide_wolf', x: 4100.4, z: 80.6 }, 50, { region: 'moon_bay', lvl: 40 });
+  L.record(s, { type: 'gather.done' }, 51, {}); L.record(s, { type: 'craft.done' }, 52, {});
+  L.recordError(s, 'GATHER', 'too_far'); L.recordError(s, 'GATHER', 'too_far'); L.recordError(s, 'CRAFT', 'no_station');
+  L.recordFps(s, 48.4); L.recordFps(s, 12);
+  const sum = L.summarize({ sessions: [s] });
+  eq(sum.minutes, 15); eq(sum.byRegion.heart, 10); eq(sum.questsDone, 1); eq(sum.questsStarted, 2);
+  eq(sum.deathsBySpecies.tide_wolf, 1); eq(sum.deathsByRegion.moon_bay, 1);
+  eq(sum.errors['GATHER:too_far'], 2); eq(sum.fpsAvg, 30); eq(sum.fpsMin, 12);
+  eq(sum.stuck.length, 1); eq(sum.stuck[0].quest, 'q1'); eq(sum.stuck[0].step, 2);
+  ok(L.lines(sum).some((x) => x.includes('GATHER:too_far')), '요약 줄에 자주 거절된 명령');
+  eq(L.lines({ sessions: 0 })[0], '아직 기록이 없다.');
+  const big = { sessions: Array.from({ length: 30 }, (_, i) => L.newSession({ id: String(i), start: i })) };
+  eq(L.trim(big).sessions.length, L.MAX_SESSIONS);
+  eq(big.sessions[0].id, '10', '오래된 접속부터 버린다');
+  for (let i = 0; i < 200; i++) L.record(s, { type: 'actor.down', species: 'x', x: 0, z: 0 }, i, { region: 'r', lvl: 1 });
+  ok(s.deaths.length <= 60, '쓰러짐 기록은 60개까지');
+  // 접속을 건너는 의뢰: A에서 시작, B에서 끝 → 막힌 게 아니다 / A에서만 시작 → 막힘
+  const A = L.newSession({ id: 'A', start: 0 }); const B = L.newSession({ id: 'B', start: 1 });
+  L.record(A, { type: 'quest.start', quest: 'x1' }, 5, {}); L.record(A, { type: 'quest.start', quest: 'x2' }, 6, {});
+  L.record(B, { type: 'quest.done', quest: 'x1' }, 9, {});
+  const sum2 = L.summarize({ sessions: [A, B] });
+  eq(sum2.stuck.length, 1, JSON.stringify(sum2.stuck)); eq(sum2.stuck[0].quest, 'x2');
+});
+
+test('저장 이주 42→43: 엔진 표시만 바뀐다', () => {
+  const g = createGame({ data, seed: 6 });
+  const st = JSON.parse(JSON.stringify(g.state));
+  st.meta.engine = '3.7.0';
+  const out = deserialize(JSON.stringify({ format: 'mist-isle-save', dataVersion: 42, state: st }), data);
+  eq((out.state || out).meta.engine, '3.8.0');
 });
 
 console.log(`\n${pass}개 통과, ${fail}개 실패`);

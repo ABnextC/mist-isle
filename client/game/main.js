@@ -38,6 +38,8 @@ import { refPrice, npcPrice, bestBid, bookOf, entryStar as marketStar } from '..
 import { createMinimap } from './minimap.js';
 import { createGuide } from './guide.js';
 import { createPerf } from './perf.js';
+import { createPlaylog } from './playlog.js';
+import { ENGINE_VERSION } from '../../core/state.js';
 import { currentQuest, questCtx } from './quest.js';
 import { talkDue, useDue, boardOffers, npcShown } from '../../core/systems/quests.js';
 import { npcPos, objPos } from '../../core/world.js';
@@ -112,6 +114,11 @@ async function boot() {
   } else game = (!params.has('fresh') && restore(data)) || createGame({ data, seed: fixedSeed ?? Date.now() % 1_000_000_007 });
   game.pid = PID;
   window.__mist = { game, net };
+  const playlog = createPlaylog({
+    game, data, pid: PID, ver: ENGINE_VERSION, regionAt,
+    device: { w: innerWidth, h: innerHeight, touch: matchMedia('(pointer: coarse)').matches, mem: navigator.deviceMemory || null, cores: navigator.hardwareConcurrency || null },
+  });
+  window.__mist.playlog = playlog;
 
   // 캐릭터 모양은 워커가 따로 깎는다(질감 굽기·지형 만들기와 나란히)
   const actorBase = prepareActorBase();
@@ -752,6 +759,13 @@ async function boot() {
         game.dispatch({ type: 'SET_AUTOPILOT', actor: PID, on: !a.ai?.on });
         break;
       case 'save': save(true); break;
+      case 'playlog-export': playlog.export(); hud.toast('📄 플레이 기록을 내려받았다', 'good'); break;
+      case 'playlog-copy':
+        playlog.copy().then((okc) => hud.toast(okc ? '📋 플레이 기록을 복사했다. 메신저에 붙여 넣으면 된다' : '복사하지 못했다. 내려받기를 써 보자', okc ? 'good' : 'bad'));
+        break;
+      case 'playlog-clear':
+        if (ui.logClearAt > performance.now()) { playlog.clear(); ui.logClearAt = 0; hud.toast('플레이 기록을 지웠다', 'warn'); } else { ui.logClearAt = performance.now() + 4000; hud.toast('한 번 더 누르면 기록을 지운다', 'warn'); }
+        break;
       case 'reset':
         if (net) {
           hud.toast('🌐 멀티에서는 새 섬을 열 수 없다', 'warn');

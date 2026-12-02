@@ -1,0 +1,267 @@
+// 집 내부 모형(v3.23): 벽·마루·계단·지붕·가구를 조각별로 만들어 화면이 가리고 보이게 한다.
+// 값은 data/housing.json interiors 하나에서 온다(코어 충돌과 같은 선분). 지역 좌표: 원점은 마루 가운데, 문은 +z.
+import * as THREE from 'three';
+import { P, xf, prep } from './build.js';
+
+const box = (w, h, d, t = {}, c = 0xffffff) => P(new THREE.BoxGeometry(w, h, d), c, t);
+const cyl = (rt, rb, h, seg, t = {}, c = 0xffffff) => P(new THREE.CylinderGeometry(rt, rb, h, seg), c, t);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const TH = 0.24; // 벽 두께
+const LOW = 1.1; // 가려진 벽 높이
+const WALL = { hut: 0xe3cfa4, house: 0xece2cb, manor: 0xdcd9bd };
+const RIDGE = { hut: 1.7, house: 2.4, manor: 2.9 };
+
+function kit() {
+  const parts = {};
+  const fx = { fires: [], smokes: [], lights: [], glows: [] };
+  return { parts, fx, add: (m, g) => ((parts[m] ||= []).push(g), g) };
+}
+
+export function topOf(def, tier) {
+  return tier === 'hut' ? def.floorH + 1.5 : def.floorH * 2;
+}
+
+// 한 변의 한 층 벽. side: front/back/left/right. y0~y1 높이. door: 앞벽 1층 문 틈. low: 가려진 낮은 벽
+function wall(tier, def, side, level, low) {
+  const { add, parts, fx } = kit();
+  const hw = def.w / 2;
+  const hd = def.d / 2;
+  const fh = def.floorH;
+  const y0 = level === 0 ? 0 : fh;
+  const y1 = level === 0 ? (low ? LOW : fh) : low ? fh + LOW : topOf(def, tier);
+  const h = y1 - y0;
+  const col = WALL[tier];
+  const alongX = side === 'front' || side === 'back';
+  const len = alongX ? def.w : def.d;
+  const at = side === 'front' ? hd : side === 'back' ? -hd : side === 'left' ? -hw : hw;
+  // 길이 방향 조각 [a,b] (좌표는 변의 가운데가 0)
+  let spans = [[-len / 2 - TH / 2, len / 2 + TH / 2]];
+  const dg = def.doorW / 2;
+  if (side === 'front' && level === 0) spans = [[-len / 2 - TH / 2, -dg], [dg, len / 2 + TH / 2]];
+  for (const [a, b] of spans) {
+    const w = b - a;
+    const c = (a + b) / 2;
+    add('plaster', alongX ? box(w, h, TH, { x: c, y: y0 + h / 2, z: at }, col) : box(TH, h, w, { x: at, y: y0 + h / 2, z: c }, col));
+  }
+  // 아랫돌·허리띠(층 사이 가로대)·모서리 기둥
+  if (level === 0) add('stone', alongX ? box(len + TH, 0.5, TH + 0.08, { y: 0.25, z: at }) : box(TH + 0.08, 0.5, len + TH, { x: at, y: 0.25 }));
+  if (level === 1 && !low) add('planksDark', alongX ? box(len + TH, 0.16, TH + 0.06, { y: fh + 0.08, z: at }) : box(TH + 0.06, 0.16, len + TH, { x: at, y: fh + 0.08 }));
+  for (const s of [-1, 1]) {
+    const c = s * len / 2;
+    add('planksDark', alongX ? box(0.2, h, 0.2, { x: c, y: y0 + h / 2, z: at }) : box(0.2, h, 0.2, { x: at, y: y0 + h / 2, z: c }));
+  }
+  // 문틀·문 위 보
+  if (side === 'front' && level === 0) {
+    const top = low ? LOW : fh;
+    const dh = Math.min(2.2, top);
+    for (const s of [-1, 1]) add('planksDark', box(0.14, dh, TH + 0.1, { x: s * dg, y: dh / 2, z: at }));
+    if (!low) {
+      add('planksDark', box(def.doorW + 0.3, 0.16, TH + 0.12, { y: dh + 0.08, z: at }));
+      add('plaster', box(def.doorW, fh - dh - 0.16, TH, { y: dh + 0.16 + (fh - dh - 0.16) / 2, z: at }, col));
+    }
+  }
+  // 창: 한 층에 둘~셋. 안팎 모두 보이도록 얇은 판을 양쪽에 붙인다
+  if (!low) {
+    const n = Math.max(1, Math.round(len / 3.2));
+    for (let i = 0; i < n; i++) {
+      let c = -len / 2 + (i + 0.5) * (len / n);
+      if (side === 'front' && level === 0 && Math.abs(c) < dg + 0.9) continue;
+      if (side === 'left' && level === 0 && Math.abs(c - def.stair.z0) < 3) continue;
+      const wy = y0 + (level === 0 ? 1.45 : 1.25);
+      if (wy + 0.5 > y1) continue;
+      for (const s of [-1, 1]) {
+        const o = at + s * (TH / 2 + 0.01);
+        add('window', alongX ? box(0.8, 0.95, 0.04, { x: c, y: wy, z: o }) : box(0.04, 0.95, 0.8, { x: o, y: wy, z: c }));
+        add('planksDark', alongX ? box(1.0, 0.1, 0.1, { x: c, y: wy - 0.52, z: o + s * 0.03 }) : box(0.1, 0.1, 1.0, { x: o + s * 0.03, y: wy - 0.52, z: c }));
+      }
+    }
+  }
+  // 박공(양옆 벽의 맨 위 세모)
+  if (level === 1 && !low && (side === 'left' || side === 'right')) {
+    const tri = new THREE.Shape();
+    tri.moveTo(-hd - TH / 2, 0);
+    tri.lineTo(hd + TH / 2, 0);
+    tri.lineTo(0, RIDGE[tier]);
+    tri.closePath();
+    const g = new THREE.ExtrudeGeometry(tri, { depth: TH, bevelEnabled: false });
+    add('plaster', xf(prep(g, col), { ry: Math.PI / 2, x: at - TH / 2, y: y1 }));
+  }
+  return { parts, fx };
+}
+
+// 지붕: 박공 두 쪽 + 용마루 + 처마
+function roof(tier, def) {
+  const { add, parts, fx } = kit();
+  const hd = def.d / 2;
+  const top = topOf(def, tier);
+  const rh = RIDGE[tier];
+  const over = 0.5;
+  const run = hd + over;
+  const rise = (rh * run) / hd;
+  const L = Math.hypot(run, rise);
+  const ang = Math.atan2(rise, run);
+  for (const s of [-1, 1]) {
+    add('shingle', box(def.w + 0.9, 0.18, L + 0.05, { x: 0, y: top + rh - rise / 2 + 0.06, z: (s * run) / 2, rx: s * ang }));
+    add('planksDark', box(def.w + 0.95, 0.12, 0.14, { y: top - (rh * over) / hd - 0.02, z: s * (run - 0.02) }));
+  }
+  add('planksDark', box(def.w + 0.95, 0.14, 0.3, { y: top + rh + 0.12 }));
+  return { parts, fx };
+}
+
+// 바닥·기초: 땅이 마루를 뚫지 않도록 아래로 깊게 내린 돌 기초
+function base(tier, def) {
+  const { add, parts, fx } = kit();
+  const { w, d } = def;
+  add('stone', box(w + 0.5, 2.6, d + 0.5, { y: -1.44 }));
+  add('planks', box(w, 0.14, d, { y: -0.07 }));
+  // 문 앞 디딤돌
+  add('stone', box(def.doorW + 0.8, 0.22, 0.9, { y: -0.11, z: d / 2 + 0.55 }));
+  // 굴뚝(뒷벽 바깥)
+  const cx = w * 0.18;
+  add('stone', box(1.1, topOf(def, tier) + RIDGE[tier] + 0.7, 0.7, { x: cx, y: (topOf(def, tier) + RIDGE[tier] + 0.7) / 2, z: -d / 2 - 0.42 }));
+  add('stone', box(1.3, 0.16, 0.9, { x: cx, y: topOf(def, tier) + RIDGE[tier] + 0.75, z: -d / 2 - 0.42 }));
+  fx.smokes.push(V(cx, topOf(def, tier) + RIDGE[tier] + 0.9, -d / 2 - 0.42));
+  return { parts, fx };
+}
+
+// 2층 마루: 계단 구멍을 뚫는다
+function slab(tier, def) {
+  const { add, parts, fx } = kit();
+  const hw = def.w / 2;
+  const hd = def.d / 2;
+  const st = def.stair;
+  const y = def.floorH - 0.1;
+  const sx0 = st.x - st.w / 2;
+  const sx1 = st.x + st.w / 2;
+  const piece = (xa, xb, za, zb) => {
+    if (xb - xa < 0.05 || zb - za < 0.05) return;
+    add('planks', box(xb - xa, 0.2, zb - za, { x: (xa + xb) / 2, y, z: (za + zb) / 2 }));
+  };
+  piece(-hw, sx0, -hd, hd);
+  piece(sx1, hw, -hd, hd);
+  piece(sx0, sx1, -hd, st.z1);
+  piece(sx0, sx1, st.z0, hd);
+  // 마루 밑 들보
+  for (let i = -1; i <= 1; i += 2) add('planksDark', box(0.16, 0.2, def.d, { x: i * hw * 0.5, y: y - 0.2 }));
+  return { parts, fx };
+}
+
+function stairs(tier, def) {
+  const { add, parts, fx } = kit();
+  const st = def.stair;
+  const n = Math.round(def.floorH / 0.2);
+  const run = (st.z0 - st.z1) / n;
+  for (let i = 0; i < n; i++) {
+    const top = ((i + 1) * def.floorH) / n;
+    add('planks', box(st.w, top, run + 0.01, { x: st.x, y: top / 2, z: st.z0 - (i + 0.5) * run }));
+  }
+  const len = Math.hypot(st.z0 - st.z1, def.floorH);
+  for (const s of [-1, 1]) add('planksDark', box(0.1, 0.3, len, { x: st.x + (s * st.w) / 2, y: def.floorH / 2 + 0.1, z: (st.z0 + st.z1) / 2, rx: Math.atan2(def.floorH, st.z0 - st.z1) }));
+  return { parts, fx };
+}
+
+// 가구
+const bed = (add, x, y, z, ry = 0) => {
+  add('planksDark', box(1.0, 0.32, 2.0, { x, y: y + 0.16, z, ry }));
+  add('plaster', box(0.9, 0.16, 1.9, { x, y: y + 0.4, z, ry }, 0xe8dcc0));
+  add('clothRed', box(0.92, 0.08, 1.1, { x: x + Math.sin(ry) * -0.4, y: y + 0.5, z: z + Math.cos(ry) * -0.4, ry }));
+  add('plaster', box(0.7, 0.14, 0.4, { x: x + Math.sin(ry) * 0.7, y: y + 0.55, z: z + Math.cos(ry) * 0.7, ry }, 0xf3eddd));
+};
+const table = (add, x, y, z, w = 1.6, d = 0.9, ry = 0) => {
+  add('planks', box(w, 0.08, d, { x, y: y + 0.76, z, ry }));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const lx = sx * (w / 2 - 0.1);
+    const lz = sz * (d / 2 - 0.1);
+    add('planksDark', box(0.09, 0.76, 0.09, { x: x + lx * Math.cos(ry) + lz * Math.sin(ry), y: y + 0.38, z: z - lx * Math.sin(ry) + lz * Math.cos(ry) }));
+  }
+};
+const chair = (add, x, y, z, ry = 0) => {
+  add('planksDark', box(0.42, 0.06, 0.42, { x, y: y + 0.45, z, ry }));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add('planksDark', box(0.05, 0.45, 0.05, { x: x + sx * 0.17, y: y + 0.22, z: z + sz * 0.17 }));
+  add('planksDark', box(0.42, 0.5, 0.05, { x: x + Math.sin(ry) * -0.2, y: y + 0.72, z: z + Math.cos(ry) * -0.2, ry }));
+};
+const shelf = (add, x, y, z, ry = 0, w = 1.4) => {
+  add('planksDark', box(w, 1.9, 0.38, { x, y: y + 0.95, z, ry }));
+  for (let i = 0; i < 4; i++) add('planks', box(w - 0.1, 0.05, 0.36, { x, y: y + 0.35 + i * 0.42, z, ry }));
+  for (let i = 0; i < 3; i++) add('clothRed', box(0.28, 0.26, 0.2, { x: x + (i - 1) * 0.4 * Math.cos(ry), y: y + 0.52 + i * 0.42, z: z - (i - 1) * 0.4 * Math.sin(ry) }));
+};
+const chest = (add, x, y, z, ry = 0) => {
+  add('planks', box(0.9, 0.5, 0.55, { x, y: y + 0.25, z, ry }));
+  add('iron', box(0.92, 0.07, 0.57, { x, y: y + 0.38, z, ry }));
+  add('planksDark', box(0.92, 0.14, 0.57, { x, y: y + 0.55, z, ry }));
+};
+const rug = (add, x, y, z, w, d, ry = 0) => add('clothRed', box(w, 0.025, d, { x, y: y + 0.02, z, ry }));
+function hearth(add, fx, def) {
+  const x = def.w * 0.18;
+  const z = -def.d / 2 + 0.55;
+  add('stone', box(1.9, 0.45, 0.9, { x, y: 0.22, z }));
+  add('stone', box(0.35, 1.5, 0.9, { x: x - 0.8, y: 0.75, z }));
+  add('stone', box(0.35, 1.5, 0.9, { x: x + 0.8, y: 0.75, z }));
+  add('stone', box(1.9, 0.35, 0.9, { x, y: 1.5, z }));
+  add('stone', box(1.2, 1.0, 0.5, { x, y: 2.2, z: z - 0.2 }));
+  add('coal', box(1.0, 0.1, 0.5, { x, y: 0.5, z: z + 0.05 }));
+  for (const a of [-0.2, 0.2]) add('barkDark', cyl(0.07, 0.07, 0.8, 6, { x: x + a, y: 0.55, z: z + 0.1, rz: Math.PI / 2, ry: a * 2 }));
+  fx.fires.push({ p: V(x, 0.62, z + 0.05), s: 0.7, low: true });
+  fx.lights.push({ p: V(x, 1.1, z + 0.5), kind: 'torch' });
+}
+
+function decor0(tier, def) {
+  const { add, parts, fx } = kit();
+  const hw = def.w / 2;
+  const hd = def.d / 2;
+  hearth(add, fx, def);
+  bed(add, -hw + 0.8, 0, -hd + 1.25, 0);
+  if (tier === 'hut') {
+    table(add, hw - 1.2, 0, 0.3, 1.1, 0.8);
+    chair(add, hw - 1.2, 0, 1.0, Math.PI);
+    chest(add, hw - 0.5, 0, -0.9, Math.PI / 2);
+    return { parts, fx };
+  }
+  table(add, 1.2, 0, 0.6, 1.9, 1.0);
+  for (const s of [-1, 1]) {
+    chair(add, 1.2 + s * 0.5, 0, 1.35, Math.PI);
+    chair(add, 1.2 + s * 0.5, 0, -0.15, 0);
+  }
+  rug(add, 1.2, 0, 0.6, 2.6, 1.8);
+  shelf(add, hw - 0.3, 0, 1.6, -Math.PI / 2, 1.6);
+  chest(add, hw - 0.5, 0, -hd + 1.7, Math.PI / 2);
+  if (tier === 'manor') {
+    bed(add, -hw + 2.0, 0, -hd + 1.25, 0);
+    table(add, -1.0, 0, 1.0, 2.4, 1.1);
+    for (const s of [-1, 0, 1]) chair(add, -1.0 + s * 0.7, 0, 1.75, Math.PI);
+    shelf(add, -hw + 0.3, 0, 0.2, Math.PI / 2, 1.8);
+    rug(add, -1.0, 0, 1.0, 3.2, 2.0);
+  }
+  return { parts, fx };
+}
+
+function decor1(tier, def) {
+  const { add, parts, fx } = kit();
+  const hw = def.w / 2;
+  const hd = def.d / 2;
+  const y = def.floorH;
+  bed(add, hw - 0.8, y, -hd + 1.3, 0);
+  chest(add, hw - 0.5, y, hd - 0.6, -Math.PI / 2);
+  if (tier !== 'hut') {
+    bed(add, hw - 2.0, y, -hd + 1.3, 0);
+    shelf(add, -hw + 0.3, y, -1.0, Math.PI / 2, 1.8);
+    rug(add, 0.5, y, 0, 2.6, 2.0);
+  }
+  if (tier === 'manor') {
+    bed(add, hw - 3.2, y, -hd + 1.3, 0);
+    table(add, 0.5, y, hd - 1.2, 2.0, 0.9);
+    chair(add, 0.5, y, hd - 0.4, Math.PI);
+    shelf(add, -hw + 0.3, y, 1.8, Math.PI / 2, 1.8);
+    chest(add, -hw + 1.6, y, -hd + 0.6, 0);
+  }
+  return { parts, fx };
+}
+
+// 집 하나의 조각 모음. 화면(town-view)이 조각별로 묶음을 만들어 보이고 감춘다.
+export function homeKit(tier, def) {
+  const out = { base: base(tier, def), roof: roof(tier, def), slab: slab(tier, def), stairs: stairs(tier, def), decor0: decor0(tier, def), decor1: decor1(tier, def), walls: {} };
+  for (const side of ['front', 'back', 'left', 'right']) {
+    out.walls[side] = { w0: wall(tier, def, side, 0, false), w0low: wall(tier, def, side, 0, true), w1: wall(tier, def, side, 1, false), w1low: wall(tier, def, side, 1, true) };
+  }
+  return out;
+}

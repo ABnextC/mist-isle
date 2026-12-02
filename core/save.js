@@ -974,6 +974,15 @@ const MIGRATIONS = [
       st.meta.engine = '3.22.0';
     },
   },
+  {
+    // v3.23 집 내부·2층: 행위자에 층(floor)이 생겼다. 늘 땅(0)에서 시작한다
+    from: 57,
+    to: 58,
+    run(st) {
+      st.meta.engine = '3.23.0';
+      for (const a of Object.values(st.actors || {})) if (a.floor === undefined) a.floor = 0;
+    },
+  },
 ];
 
 // v0.5.2: 1~2장 퀘스트에 생활 단계가 끼었다. 하던 단계 번호를 새 번호로(앞에 낀 단계는 건너뛴다)

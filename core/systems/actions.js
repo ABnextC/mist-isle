@@ -15,6 +15,7 @@ import { addXp } from './progress.js';
 import { questNote } from './quests.js';
 import { combatMove, equipLoad } from './combat.js';
 import { finishSkin } from './mobs.js';
+import { resolveInterior } from './interiors.js';
 
 // 지형 밖·깊은 물·장애물을 피해 최종 위치를 정한다.
 export function resolve(ctx, a, nx, nz) {
@@ -35,6 +36,7 @@ export function resolve(ctx, a, nx, nz) {
       nz = o.z + (dz / d) * min;
     }
   }
+  [nx, nz] = resolveInterior(ctx, a, nx, nz);
   if (!terrain.walkable(nx, nz)) return [a.x, a.z];
   return [nx, nz];
 }

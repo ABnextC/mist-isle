@@ -145,16 +145,21 @@ async function boot() {
   const rivers = createRivers(view.scene, { rivers: game.terrain.of(region.id)?.rivers, tex, tier });
   const flora = createFlora(view.scene, { hf: ground.hf, paths: ground.paths, ground, region, tier, mats, ctex, game });
   const decor = createDecor(view.scene, { hf: ground.hf, ground, region, tier, mats, game });
-  const grass = createGrass(view.scene, { hf: ground.hf, ground, tier });
+  const grass = createGrass(view.scene, {
+    hf: ground.hf, ground, tier,
+    // 집 안에는 풀이 나지 않는다(마룻바닥을 뚫는다): 칸 가운데와 네 모서리가 집 안이면 0(v3.23)
+    avoid: (x, z) => (game.interiorAt(x, z) || game.interiorAt(x - 1, z - 1) || game.interiorAt(x + 1, z - 1) || game.interiorAt(x - 1, z + 1) || game.interiorAt(x + 1, z + 1) ? 0 : false),
+  });
   // 계절 입자(v2.0)
   const particles = createParticles(view.scene, { count: 900 });
   particles.setDensity(tier.id === 'low' ? 0.45 : tier.id === 'medium' ? 0.75 : 1);
+  for (const t of ['house.buy', 'house.upgrade']) game.on(t, () => grass.refresh(game.state.actors[PID].x, game.state.actors[PID].z, 30)); // 집 안 풀 지우기(v3.23)
   window.__mist.gfx = { view, tier, tex, mats, ground, flora, decor, grass, water, rivers };
   const lantern = new THREE.PointLight(0xffd59a, 0, 11, 1.4); // 밤에 들고 다니는 등불
   view.scene.add(lantern);
   await say('🌫️ 마을과 숲을 세우는 중…');
   const nodesView = createNodesView(view.scene, game, ground.hf, { mats, ctex });
-  const townView = createTownView(view.scene, game, ground.hf, { mats, terrain: game.terrain, region, me: () => game.state.actors[PID] });
+  const townView = createTownView(view.scene, game, ground.hf, { mats, terrain: game.terrain, region, me: () => game.state.actors[PID], camera: view.camera });
   await say('🌫️ 개척자를 준비하는 중…');
   await actorBase;
   const actorsView = createActorsView(view.scene, game, ground.hf, view.camera);

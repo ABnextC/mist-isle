@@ -1,4 +1,5 @@
 import { homeStation } from './systems/housing.js';
+import { buildInteriors } from './systems/interiors.js';
 // 위치·정착지·도구·장애물처럼 여러 곳에서 쓰는 조회 함수.
 // 상태를 읽기만 한다.
 
@@ -245,6 +246,7 @@ export function stationIn(s, type) {
 
 // 원형 장애물 격자. 노드가 바뀌면 다시 만든다(상태가 아니라 상태에서 나온 값이다).
 export function buildObstacles(ctx) {
+  const interiors = buildInteriors(ctx);
   const cell = 8;
   const grid = new Map();
   const add = (x, z, r) => {
@@ -263,6 +265,7 @@ export function buildObstacles(ctx) {
   // 하루 동선이 있는 NPC(v1.5)는 제자리에 없으니 몸 자리를 막지 않는다(v3.3.2)
   for (const o of ctx.statics) if (o.r > 0 && !(o.kind === 'npc' && ctx.data.npcs[o.npc]?.routine?.length)) add(o.x, o.z, o.r);
   return {
+    interiors,
     near(x, z) {
       const cx = Math.floor(x / cell);
       const cz = Math.floor(z / cell);

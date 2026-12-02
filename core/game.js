@@ -6,6 +6,7 @@
 
 import { guildsHourly } from './systems/guilds.js';
 import { homeStatics } from './systems/housing.js';
+import { standY } from './systems/interiors.js';
 import { factionOnEvent } from './systems/factions.js';
 import { makeRng } from './rng.js';
 import { makeClock } from './clock.js';
@@ -134,6 +135,10 @@ function wrap(ctx, bus) {
   return {
     state,
     data,
+    // 집 내부(v3.23): 화면이 집 모양·층 높이를 코어와 같은 값으로 읽는다
+    interior: (plotId) => (refreshObstacles(ctx), ctx.obstacles.interiors.byPlot(plotId)),
+    interiorAt: (x, z) => (refreshObstacles(ctx), ctx.obstacles.interiors.at(x, z)),
+    standY: (x, z, floor, g) => (refreshObstacles(ctx), standY(ctx, x, z, floor, g)),
     _ctx: ctx, // 시험·도구용(화면은 쓰지 않는다)
     clock: ctx.clock,
     terrain: ctx.terrain,

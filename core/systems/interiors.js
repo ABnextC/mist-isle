@@ -1,0 +1,162 @@
+// 집 내부(v3.23): 벽 선분·문·계단·2층. 모든 이동은 resolve()를 지나므로 거기서 벽을 밀어낸다.
+// 배치는 data/housing.json interiors 하나에서 나오고, 화면도 같은 값으로 벽을 세운다.
+// 지역 좌표: 집터 중심이 원점, +z가 문 쪽. 월드로는 집터 rot만큼 돈다(three.js rotation.y와 같은 방향).
+// 월드 선분은 지을 때 한 번만 3~5자리로 굳힌다. 틱마다 삼각함수를 쓰지 않는다(재현성).
+import { plotPos } from './housing.js';
+
+const r3 = (v) => Math.round(v * 1000) / 1000;
+const r5 = (v) => Math.round(v * 100000) / 100000;
+const MARGIN = 0.6; // 벽 바깥으로 '안'으로 치지 않는 여유
+
+export function interiorDef(ctx, tier) {
+  return ctx.data.housing.interiors?.[tier] || null;
+}
+
+function makeBuilding(ctx, p, h) {
+  const def = interiorDef(ctx, h.tier);
+  if (!def) return null;
+  const q = plotPos(ctx, p);
+  const c = r5(Math.cos(q.rot));
+  const s = r5(Math.sin(q.rot));
+  const toW = (lx, lz) => [r3(q.x + lx * c + lz * s), r3(q.z - lx * s + lz * c)];
+  const toL = (x, z) => [(x - q.x) * c - (z - q.z) * s, (x - q.x) * s + (z - q.z) * c];
+  const hw = def.w / 2;
+  const hd = def.d / 2;
+  const st = def.stair;
+  const sx0 = st.x - st.w / 2;
+  const sx1 = st.x + st.w / 2;
+  const L = [[], []]; // 층별 지역 선분 [x1,z1,x2,z2]
+  const dg = def.doorW / 2;
+  for (const f of [0, 1]) {
+    L[f].push([-hw, -hd, hw, -hd]); // 뒷벽
+    L[f].push([-hw, -hd, -hw, hd]); // 왼벽
+    L[f].push([hw, -hd, hw, hd]); // 오른벽
+    if (f === 0) {
+      L[f].push([-hw, hd, -dg, hd]); // 앞벽: 문 틈
+      L[f].push([dg, hd, hw, hd]);
+    } else L[f].push([-hw, hd, hw, hd]);
+    // 계단 옆벽(양쪽 층 모두)
+    L[f].push([sx0, st.z1, sx0, st.z0]);
+    L[f].push([sx1, st.z1, sx1, st.z0]);
+  }
+  L[0].push([sx0, st.z1, sx1, st.z1]); // 1층에선 계단 윗끝을 막는다
+  L[1].push([sx0, st.z0, sx1, st.z0]); // 2층에선 계단 아랫끝을 막는다
+  const segs = L.map((list) => list.map(([a, b, cc, d]) => [...toW(a, b), ...toW(cc, d)]));
+  // 바닥 높이: 발밑 땅의 가장 높은 곳 + 얕은 단. 땅이 마룻바닥을 뚫지 않는다
+  let top = -1e9;
+  for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) top = Math.max(top, ctx.terrain.height(...toW((i / 4) * (hw + 0.8), (j / 4) * (hd + 0.8))));
+  const [dx, dz] = toW(0, hd);
+  return { plot: p.id, tier: h.tier, x: q.x, z: q.z, rot: q.rot, c, s, def, segs, base: r3(top + 0.08), toL, toW, door: [dx, dz], rad: Math.hypot(hw, hd) + MARGIN };
+}
+
+export function buildInteriors(ctx) {
+  const list = [];
+  for (const p of ctx.data.housing.plots) {
+    const h = ctx.state.houses?.[p.id];
+    if (!h) continue;
+    const b = makeBuilding(ctx, p, h);
+    if (b) list.push(b);
+  }
+  return {
+    list,
+    at(x, z) {
+      for (const b of list) {
+        if ((x - b.x) ** 2 + (z - b.z) ** 2 > b.rad * b.rad) continue;
+        const [lx, lz] = b.toL(x, z);
+        if (Math.abs(lx) <= b.def.w / 2 + MARGIN && Math.abs(lz) <= b.def.d / 2 + MARGIN) return b;
+      }
+      return null;
+    },
+    byPlot: (id) => list.find((b) => b.plot === id) || null,
+  };
+}
+
+// 선분과 점(반지름 R)의 가장 가까운 점
+function closest(x, z, s) {
+  const dx = s[2] - s[0];
+  const dz = s[3] - s[1];
+  const t = Math.max(0, Math.min(1, ((x - s[0]) * dx + (z - s[1]) * dz) / (dx * dx + dz * dz)));
+  return [s[0] + dx * t, s[1] + dz * t];
+}
+
+const cross = (ax, az, bx, bz, cx, cz) => (bx - ax) * (cz - az) - (bz - az) * (cx - ax);
+function crosses(x1, z1, x2, z2, s) {
+  const d1 = cross(s[0], s[1], s[2], s[3], x1, z1);
+  const d2 = cross(s[0], s[1], s[2], s[3], x2, z2);
+  const d3 = cross(x1, z1, x2, z2, s[0], s[1]);
+  const d4 = cross(x1, z1, x2, z2, s[2], s[3]);
+  return d1 * d2 < 0 && d3 * d4 < 0;
+}
+
+// resolve()에서 부른다: 벽을 밀어내고, 계단 위에서 층을 바꾼다. 가까운 집이 없으면 그대로 돌려준다.
+export function resolveInterior(ctx, a, nx, nz) {
+  const I = ctx.obstacles.interiors;
+  if (!I || !I.list.length) {
+    if (a.floor) a.floor = 0;
+    return [nx, nz];
+  }
+  const R = ctx.cfg.move.radius;
+  const fl = a.floor || 0;
+  const b = I.at(nx, nz) || I.at(a.x, a.z);
+  if (!b) {
+    if (a.floor) a.floor = 0;
+    return [nx, nz];
+  }
+  const segs = b.segs[fl];
+  for (const s of segs) {
+    if (crosses(a.x, a.z, nx, nz, s)) return [a.x, a.z]; // 한 걸음에 벽을 뚫지 못한다
+  }
+  for (let pass = 0; pass < 2; pass++) {
+    for (const s of segs) {
+      const [px, pz] = closest(nx, nz, s);
+      const dx = nx - px;
+      const dz = nz - pz;
+      const d = Math.hypot(dx, dz);
+      if (d < R && d > 1e-6) {
+        nx = px + (dx / d) * R;
+        nz = pz + (dz / d) * R;
+      }
+    }
+  }
+  if (a.floor !== undefined) {
+    const [lx, lz] = b.toL(nx, nz);
+    const st = b.def.stair;
+    if (Math.abs(lx - st.x) <= st.w / 2 && lz <= st.z0 && lz >= st.z1) {
+      const t = (st.z0 - lz) / (st.z0 - st.z1);
+      if (fl === 0 && t >= 0.5) a.floor = 1;
+      else if (fl === 1 && t < 0.5) a.floor = 0;
+    }
+  }
+  return [nx, nz];
+}
+
+// 서 있는 곳의 높이. 집 밖이면 땅, 안이면 마루/계단, 문 앞은 땅에서 마루로 이어준다.
+export function standY(ctx, x, z, floor = 0, ground = null) {
+  const g = ground ?? ctx.terrain.height(x, z);
+  const I = ctx.obstacles?.interiors;
+  if (!I || !I.list.length) return g;
+  for (const b of I.list) {
+    if ((x - b.x) ** 2 + (z - b.z) ** 2 > (b.rad + 3) ** 2) continue;
+    const [lx, lz] = b.toL(x, z);
+    const hd = b.def.d / 2;
+    const st = b.def.stair;
+    if (Math.abs(lx) <= b.def.w / 2 && Math.abs(lz) <= hd) {
+      if (Math.abs(lx - st.x) <= st.w / 2 && lz <= st.z0 + 0.2 && lz >= st.z1 - 0.2) {
+        const t = Math.max(0, Math.min(1, (st.z0 - lz) / (st.z0 - st.z1)));
+        return b.base + t * b.def.floorH;
+      }
+      return b.base + (floor ? b.def.floorH : 0);
+    }
+    const k = lz - hd; // 문 앞 땅에서 마루로 이어 준다
+    if (Math.abs(lx) <= b.def.doorW && k > 0 && k < 2.8) {
+      const w = 1 - k / 2.8;
+      return g + (b.base - g) * w * w * (3 - 2 * w);
+    }
+  }
+  return g;
+}
+
+export const inHome = (ctx, a, plotId) => {
+  const b = ctx.obstacles?.interiors?.byPlot(plotId);
+  return !!b && ctx.obstacles.interiors.at(a.x, a.z) === b;
+};

@@ -27,7 +27,9 @@ export function nearPlot(ctx, a, plotId) {
   const p = plotDef(ctx, plotId);
   if (!p) return false;
   const q = plotPos(ctx, p);
-  return Math.hypot(a.x - q.x, a.z - q.z) <= H(ctx).range;
+  if (Math.hypot(a.x - q.x, a.z - q.z) <= H(ctx).range) return true;
+  const I = ctx.obstacles?.interiors; // 큰 집은 모서리·2층이 중심에서 멀다(v3.23)
+  return !!I && I.byPlot(plotId) != null && I.at(a.x, a.z) === I.byPlot(plotId);
 }
 
 // 놓인 집을 장애물·그림 자리로 내놓는다(산 집은 집 모양, 빈 터는 팻말)
@@ -36,7 +38,7 @@ export function homeStatics(ctx) {
   for (const p of H(ctx).plots) {
     const q = plotPos(ctx, p);
     const h = ctx.state.houses?.[p.id];
-    if (h) out.push({ kind: `home_${h.tier}`, x: q.x, z: q.z, r: h.tier === 'manor' ? 3.6 : h.tier === 'house' ? 3 : 2.4, rot: q.rot, plot: p.id });
+    if (h) out.push({ kind: `home_${h.tier}`, x: q.x, z: q.z, r: ctx.data.housing.interiors?.[h.tier] ? 0 : h.tier === 'manor' ? 3.6 : h.tier === 'house' ? 3 : 2.4, rot: q.rot, plot: p.id });
     else out.push({ kind: 'plot_sign', x: q.x, z: q.z, r: 0.3, rot: q.rot, plot: p.id });
   }
   return out;

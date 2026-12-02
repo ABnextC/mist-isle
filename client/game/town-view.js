@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { STATIONS, house, lighthouse, board, market, campfire, wreck, pier, lampPost, fence, bake, tent, cabin, site, pennant, torch,
   banner, palisade, crates, watchtower, shipBlack, chest, supply, papers, altar, pillar, arch, mural, rubble, brazier, towerOld, pump, heartCrystal, drillRig, waystone, stable } from './models/town.js';
 import { makeMount } from './models/mounts.js';
+import { homeKit } from './models/interior.js';
 
 const BEAM_V = `
 varying float vAlong;
@@ -26,7 +27,7 @@ void main() {
   gl_FragColor = vec4(uColor * a * uOpacity, 1.0);
 }`;
 
-export function createTownView(scene, game, hf, { mats, terrain, region, me = null }) {
+export function createTownView(scene, game, hf, { mats, terrain, region, me = null, camera = null }) {
   const fires = [];
   const smokes = [];
   const glows = [];
@@ -220,20 +221,112 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
   }
   // 내 집(v0.8): 집터마다 팻말 → 오두막 → 집 → 큰 집. 바뀌면 그 자리만 다시 놓는다
   const homes = {};
+  const GHOST = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); // 안 보이되 그림자는 드리우는 지붕·2층
+  // 내부가 있는 집(v3.23): 조각(벽·지붕·마루·계단·가구)을 묶음으로 만들어 두고 매 프레임 가리고 보인다
+  function placeInterior(b) {
+    const kitSet = homeKit(b.tier, b.def);
+    const root = new THREE.Group();
+    root.position.set(b.x, b.base, b.z);
+    root.rotation.y = b.rot;
+    scene.add(root);
+    const grp = (model) => {
+      const g = new THREE.Group();
+      for (const [mat, geo] of Object.entries(bake(model))) {
+        const m = new THREE.Mesh(geo, mats[mat] || mats.painted);
+        m.castShadow = mat !== 'glass' && mat !== 'window';
+        m.receiveShadow = true;
+        m.userData.mat = m.material;
+        g.add(m);
+      }
+      root.add(g);
+      return g;
+    };
+    const H = { b, root, base: grp(kitSet.base), roof: grp(kitSet.roof), slab: grp(kitSet.slab), stairs: grp(kitSet.stairs), decor0: grp(kitSet.decor0), decor1: grp(kitSet.decor1), walls: {}, fires: [], spots: [] };
+    for (const [side, w] of Object.entries(kitSet.walls)) H.walls[side] = { w0: grp(w.w0), w0low: grp(w.w0low), w1: grp(w.w1), w1low: grp(w.w1low) };
+    root.updateMatrixWorld(true);
+    for (const model of [kitSet.base, kitSet.decor0]) {
+      for (const f of model.fx.fires) {
+        const e = { p: f.p.clone().applyMatrix4(root.matrixWorld), s: f.s, low: !!f.low, off: false };
+        fires.push(e);
+        H.fires.push(e);
+      }
+      for (const s of model.fx.smokes) smokes.push(s.clone().applyMatrix4(root.matrixWorld));
+      for (const l of model.fx.lights) {
+        const sp = { p: l.p.clone().applyMatrix4(root.matrixWorld), range: 9, max: 4, always: 0.5, off: false };
+        spots.push(sp);
+        H.spots.push(sp);
+      }
+    }
+    root.userData.fires = H.fires;
+    root.userData.spots = H.spots;
+    return H;
+  }
+  const setGhost = (grp, on) => grp.traverse((o) => {
+    if (o.isMesh) o.material = on ? GHOST : o.userData.mat;
+  });
+  function dropHome(h) {
+    if (!h) return;
+    if (h.H) {
+      for (const f of h.H.fires) fires.splice(fires.indexOf(f), 1);
+      for (const s of h.H.spots) spots.splice(spots.indexOf(s), 1);
+      drop(h.H.root);
+      return;
+    }
+    drop(h.g);
+  }
   function syncHomes() {
     for (const o of game.statics) {
       if (!o.plot || o.x < region.bounds[0] - 60 || o.x > region.bounds[2] + 60) continue;
       const want = o.kind;
       if (homes[o.plot]?.kind === want) continue;
-      drop(homes[o.plot]?.g);
-      let g;
-      if (want === 'plot_sign') g = place(pennant(o.plot.length), o.x, o.z, o.rot);
-      else if (want === 'home_hut') g = place(cabin(houseSeed++ * 17), o.x, o.z, o.rot);
+      dropHome(homes[o.plot]);
+      const b = want === 'plot_sign' ? null : game.interior(o.plot);
+      if (b) homes[o.plot] = { kind: want, H: placeInterior(b) };
       else {
-        g = place(house(houseSeed++ * 13), o.x, o.z, o.rot);
-        if (want === 'home_manor') g.scale.setScalar(1.3);
+        let g;
+        if (want === 'plot_sign') g = place(pennant(o.plot.length), o.x, o.z, o.rot);
+        else if (want === 'home_hut') g = place(cabin(houseSeed++ * 17), o.x, o.z, o.rot);
+        else {
+          g = place(house(houseSeed++ * 13), o.x, o.z, o.rot);
+          if (want === 'home_manor') g.scale.setScalar(1.3);
+        }
+        homes[o.plot] = { kind: want, g };
       }
-      homes[o.plot] = { kind: want, g };
+    }
+  }
+  // 안에 들어가면 지붕·위층을 감추고, 카메라 쪽 벽은 낮춘다(밖에서는 통째로 보인다)
+  const _cp = new THREE.Vector3();
+  function updateHomes() {
+    const a = me?.();
+    const inside = a ? game.interiorAt(a.x, a.z) : null;
+    for (const h of Object.values(homes)) {
+      const H = h.H;
+      if (!H) continue;
+      const mine = inside && inside === game.interior(H.b.plot);
+      const fl = mine ? a.floor || 0 : -1;
+      let lo = { front: 0, back: 0, left: 0, right: 0 };
+      if (mine && camera) {
+        H.root.worldToLocal(_cp.copy(camera.position));
+        const hw = H.b.def.w / 2;
+        const hd = H.b.def.d / 2;
+        lo = { front: _cp.z > hd ? 1 : 0, back: _cp.z < -hd ? 1 : 0, left: _cp.x < -hw ? 1 : 0, right: _cp.x > hw ? 1 : 0 };
+      }
+      const ghostUp = mine && fl === 0;
+      const hideRoof = !!mine;
+      if (H.last !== `${fl}${lo.front}${lo.back}${lo.left}${lo.right}`) {
+        H.last = `${fl}${lo.front}${lo.back}${lo.left}${lo.right}`;
+        setGhost(H.roof, hideRoof);
+        setGhost(H.slab, ghostUp);
+        H.decor1.visible = !ghostUp;
+        for (const [side, w] of Object.entries(H.walls)) {
+          const low = !!lo[side];
+          w.w0.visible = !low;
+          w.w0low.visible = low;
+          setGhost(w.w1, ghostUp);
+          w.w1.visible = !low || ghostUp;
+          w.w1low.visible = low && !ghostUp;
+        }
+      }
     }
   }
   syncHomes();
@@ -338,6 +431,7 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
   const near = [];
   let pickT = 0;
   function update(time, night, dt, focus = null) {
+    updateHomes();
     syncT -= dt;
     if (syncT <= 0) {
       syncT = 0.5;

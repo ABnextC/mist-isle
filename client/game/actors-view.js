@@ -818,7 +818,7 @@ export function createActorsView(scene, game, hf, camera = null) {
       const px = v.pos.x;
       const pz = v.pos.z;
       [v.pos.x, v.pos.z] = tickLerp(v, a.x, a.z, state.tick, game.alpha ?? 1);
-      v.pos.y = hf.height(v.pos.x, v.pos.z);
+      v.pos.y = game.standY(v.pos.x, v.pos.z, a.floor || 0, hf.height(v.pos.x, v.pos.z));
       const sp = Math.hypot(v.pos.x - px, v.pos.z - pz) / Math.max(dt, 1e-3);
       v.rawSpeed = dt > 0 ? Math.min(sp, 12) : 0; // 걸음 위상은 실제로 간 거리로(멈추면 다리도 바로 멈춘다)
       // 멈출 때는 빨리 서기 자세로(달리던 자세로 굳어 있는 시간을 줄인다)

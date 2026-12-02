@@ -156,7 +156,11 @@ export function createGrass(scene, { hf, ground, tier, avoid }) {
         let w = g.grass * (1 - g.path);
         if (g.h < 1.4) w *= Math.max(0, (g.h - 1.1) / 0.3);
         if (w < 0.08) continue;
-        if (avoid && avoid(gx, gz)) w *= 0.15;
+        if (avoid) {
+          const f = avoid(gx, gz);
+          if (f === true) w *= 0.15;
+          else if (typeof f === 'number') w *= f;
+        }
         const n = Math.min(Math.round(density * CELL * CELL * w * (0.6 + R() * 0.8)), MAXN - c);
         // 땅 셰이더와 같은 빛깔 얼룩(마른 들·짙은 들·숲 그늘)
         const a = g.m2;
@@ -276,5 +280,17 @@ export function createGrass(scene, { hf, ground, tier, avoid }) {
     U.uRadius.value = t.grassR;
   }
 
-  return { update, applyTier };
+  // 집을 지으면 그 둘레 풀 조각을 지워 다시 짓게 한다(v3.23)
+  function refresh(x, z, r) {
+    for (const [k, e] of chunks) {
+      if (Math.hypot((e.cx + 0.5) * CHUNK - x, (e.cz + 0.5) * CHUNK - z) > r + CHUNK) continue;
+      if (e.m) {
+        group.remove(e.m);
+        e.m.geometry.dispose();
+      }
+      chunks.delete(k);
+    }
+  }
+
+  return { update, applyTier, refresh };
 }

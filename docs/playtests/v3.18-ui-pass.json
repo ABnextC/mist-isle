@@ -1,0 +1,10 @@
+{
+ "version": "3.18.0",
+ "tests": "171",
+ "uiAudit": {
+  "n": 168,
+  "problems": 0
+ },
+ "coreDiffSince3_17": "version lines, migration 52->53 marker, dataVersion 53 only",
+ "viewport": "844x390 mouse and touch"
+}

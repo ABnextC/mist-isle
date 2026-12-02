@@ -26,6 +26,7 @@ import { npcPos } from '../../core/world.js';
 import { bondable, bondPts, bondTier, tierName, nextTier, giftDue, giftable, knownLikes, bondLines, B as bondCfg, isBirthday, daysToBirthday, perkOf, inviteDue } from '../../core/systems/bonds.js';
 import { allyOf } from '../../core/systems/allies.js';
 import { icon, ii } from './icons.js';
+const SEASON_ICO = { spring: 'sprout', summer: 'sun', autumn: 'leaf', fall: 'leaf', winter: 'snowflake' };
 import { levelOf, needXp as lvNeed, freePoints, ATTRS, levelPassives, resetCost as attrCost, spentOf } from '../../core/systems/level.js';
 import { runOf, expUnlocked, nearEntrance, firstToday, expHint } from '../../core/systems/expeditions.js';
 import { seasonOf, dayOfMonth, isMarketDay } from '../../core/systems/calendar.js';
@@ -83,7 +84,7 @@ export function createHud(root, game, { touch, onAct }) {
       <div class="skillbar" data-k="skillbar"></div>
       ${touch ? '' : '<div class="keys">E 상호작용 · 왼쪽 클릭 공격(길게 강공) · 오른쪽·Q 막기 · Space 구르기 · 1·2·3 스킬 · X 무기 바꾸기 · G 물약 · T 영지 · <b>Esc 메뉴</b></div>'}
     </div>
-    ${touch ? '<button class="act-btn" data-act="interact" data-k="actbtn">✋</button><div class="cbtns"><button data-hold="attack" title="공격(길게 강공)">⚔️</button><button data-hold="block" title="막기">🛡️</button><button data-tap="dodge" title="구르기">🌀</button><button data-tap="potion" title="물약">🧪</button><button data-tap="mount" title="탈것">🐎</button></div>' : ''}
+    ${touch ? `<button class="act-btn" data-act="interact" data-k="actbtn">${icon('hand')}</button><div class="cbtns"><button data-hold="attack" title="공격(길게 강공)">${icon('swords')}</button><button data-hold="block" title="막기">${icon('shield')}</button><button data-tap="dodge" title="구르기">${icon('roll')}</button><button data-tap="potion" title="물약">${icon('potion')}</button><button data-tap="mount" title="탈것">${icon('steps')}</button></div>` : ''}
     <div class="downed" data-k="downed"></div>
     <div class="hurtfx" data-k="hurtfx"></div>
     <div class="joy"><div class="knob"></div></div>
@@ -286,7 +287,7 @@ export function createHud(root, game, { touch, onAct }) {
     } else if (ev.type === 'cmd.rejected') {
       if (ev.cmd !== 'MOVE_INPUT') toast(ERR[ev.reason] || ev.reason);
     } else if (ev.type === 'eat') {
-      pushFeed(`🍽️ 채집량 +${Math.round(ev.value * 100)}% · ${ev.minutes}분`);
+      pushFeed(`${icon('sprout')}채집량 +${Math.round(ev.value * 100)}% · ${ev.minutes}분`);
     } else if (ev.type === 'store' && ev.moved) {
       pushFeed(`📦 창고에 ${ev.moved}개`);
     } else if (ev.type === 'market.trade' && ev.seller === PID) {
@@ -347,12 +348,12 @@ export function createHud(root, game, { touch, onAct }) {
     // 계절·장날(v1.8)
     const qc = questCtx(game);
     const sn = seasonOf(qc);
-    set(el.clock, `${sn.icon} ${sn.name} ${dayOfMonth(qc)}일${isMarketDay(qc) ? ' · 🏮장날' : ''} · ${c.night ? '🌙 밤' : '☀️ 낮'} ${c.minutesLeft}분${settings.speed > 1 ? ` · ×${settings.speed}` : ''}`);
+    setHtml(el.clock, `<span class="ck">${icon(SEASON_ICO[sn.id] || 'leaf')}${sn.name} ${dayOfMonth(qc)}일${isMarketDay(qc) ? ` · ${icon('store')}장날` : ''}</span><span class="ck">${icon(c.night ? 'moon' : 'sun')}${c.night ? '밤' : '낮'} ${c.minutesLeft}분${settings.speed > 1 ? ` · ×${settings.speed}` : ''}</span>`);
     if (el.clock.title !== `${c.day}일차`) el.clock.title = `${c.day}일차`;
     const max = data.config.focus.max;
     el.focusbar.style.width = `${(a.focus / max) * 100}%`;
     set(el.focus, `집중력 ${Math.floor(a.focus)}${settings.focus ? ' · 쓰는 중' : ''}`);
-    set(el.silver, `🪙 ${Math.floor(a.silver ?? 0).toLocaleString('ko-KR')}`);
+    setHtml(el.silver, `${icon('coins')}${Math.floor(a.silver ?? 0).toLocaleString('ko-KR')}`);
     if (a.cb) {
       const C = data.config.combat;
       el.hpbar.style.width = `${(a.cb.hp / a.cb.maxHp) * 100}%`;
@@ -383,11 +384,11 @@ export function createHud(root, game, { touch, onAct }) {
       if (down) set(el.downed, `쓰러졌다 — ${Math.max(0, Math.ceil(a.cb.downUntil - game.state.t))}초 뒤 가까운 마을이나 익힌 길잡이 돌에서 일어난다`);
     }
     const ld = equipLoad({ data, cfg: data.config, state: game.state }, a);
-    const ldTag = ld.tier.id === 'medium' ? [] : [`${ld.tier.id === 'light' ? '🪶' : '🏋️'} ${ld.tier.name} ${ld.kg}kg`];
+    const ldTag = ld.tier.id === 'medium' ? [] : [`${icon(ld.tier.id === 'light' ? 'feather' : 'weight')}${ld.tier.name} ${ld.kg}kg`];
     // PvP(v2.6): 깃발이 서 있으면 표시
     const pv = pvpOn(qctxL(), a);
-    const pvTag = pv ? [`⚔️ PvP${inDisputed(qctxL(), a) ? '·분쟁 구역' : ''} +${Math.round(pvpBonus(qctxL(), a) * 100)}%`] : [];
-    set(el.buffs, [...pvTag, ...ldTag, ...a.buffs.map((b) => `🍽️ 채집량 +${Math.round(b.value * 100)}% · ${Math.ceil((b.endsAt - game.state.t) / 60)}분`)].join('  '));
+    const pvTag = pv ? [`${icon('swords')}PvP${inDisputed(qctxL(), a) ? '·분쟁 구역' : ''} +${Math.round(pvpBonus(qctxL(), a) * 100)}%`] : [];
+    setHtml(el.buffs, [...pvTag, ...ldTag, ...a.buffs.map((b) => `${icon('sprout')}채집량 +${Math.round(b.value * 100)}% · ${Math.ceil((b.endsAt - game.state.t) / 60)}분`)].join('  '));
     // 목표까지 거리: 멀면 5m 단위로(글자가 덜 바뀌게)
     const qd = questDist == null ? '' : questDist < 30 ? ` · ${Math.round(questDist)}m` : ` · ${Math.round(questDist / 5) * 5}m`;
     // 원정 중(v2.3)이면 추적기 자리에 원정 진행을 보인다
@@ -403,7 +404,7 @@ export function createHud(root, game, { touch, onAct }) {
       const ex = data.expeditions[run.ex];
       const left = Math.max(0, Math.ceil(run.until - game.state.t));
       setHtml(el.quest, `<b>${ex.icon} ${esc(ex.name)}</b><span>${run.boss ? '☠️ 두목' : `물결 ${run.wave + 1}/${ex.waves.length}`} · 남은 시간 ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</span>`);
-    } else setHtml(el.quest, q ? `<b>${q.kind === 'main' ? '📜' : '🎯'} ${esc(q.title)}</b><span>${esc(q.text)}${q.goal ? `${qd} ➜ ${esc(q.goal.label)}` : ''}</span>` : '');
+    } else setHtml(el.quest, q ? `<b>${icon(q.kind === 'main' ? 'journal' : 'map')}${esc(q.title)}</b><span>${esc(q.text)}${q.goal ? `${qd} ➜ ${esc(q.goal.label)}` : ''}</span>` : '');
     // 부두목·두목 체력 막대(v0.5)
     el.boss.classList.toggle('on', !!boss);
     if (boss) {
@@ -449,7 +450,7 @@ export function createHud(root, game, { touch, onAct }) {
     setHtml(el.prompt, prompt ? `<span class="${ok ? 'ok' : 'no'}">${esc(prompt)}</span>` : '');
     if (el.actbtn) {
       el.actbtn.disabled = !target || !ok;
-      set(el.actbtn, target ? (target.kind === 'node' ? '⛏️' : '✋') : '✋');
+      setHtml(el.actbtn, icon(target && target.kind === 'node' ? 'pickaxe' : 'hand'));
     }
 
     // 획득 기록
@@ -527,7 +528,7 @@ export function createHud(root, game, { touch, onAct }) {
     const W = wDef ? masteryOf({ data }, wDef.weapon.type) : null;
     const m = W ? mOf(a, W) : null;
     const kb = (k) => (touch ? '' : `<kbd>${k}</kbd>`);
-    const swap = `<button class="wsl" data-act="swap" title="무기 바꾸기 (X)"><b>${wDef ? ii(wDef) : '✊'}</b><i>${bE ? ii(data.items[bE.item]) : '·'}</i>${kb('X')}</button>`;
+    const swap = `<button class="wsl" data-act="swap" title="무기 바꾸기 (X)"><b>${wDef ? ii(wDef) : icon('hand')}</b><i>${bE ? ii(data.items[bE.item]) : '·'}</i>${kb('X')}</button>`;
     const lo = W ? loadoutOf({ ...a }, W) : [null, null, null];
     const cells = lo.map((id, i) => {
       const n = id ? data.weaponNodes[id] : null;
@@ -1722,7 +1723,7 @@ export function createHud(root, game, { touch, onAct }) {
       <p class="muted">안장은 갑옷대(가죽), 편자는 대장간(쇠)에서 만든다. 어느 탈것에 달든 같이 빨라진다.</p>`;
   }
 
-  const TITLE_ICON = { '☰': 'menu', '⚔️': 'mastery', '🎒': 'bag', '📈': 'skills', '📜': 'log', '📋': 'board', '⚖️': 'market', '⚙️': 'settings', '📖': 'journal', '💬': 'talk', '🏠': 'home' };
+  const TITLE_ICON = { '☰': 'menu', '⚔️': 'mastery', '🎒': 'bag', '📈': 'skills', '📜': 'log', '📋': 'board', '⚖️': 'market', '⚙️': 'settings', '📖': 'journal', '💬': 'talk', '🏠': 'home', '⭐': 'spark', '🔥': 'flame', '🏰': 'shield', '🧭': 'map', '🪨': 'map', '🐎': 'map', '⛵': 'map' };
   const TITLES = { hub: '☰ 메뉴', char: '⭐ 능력치', exped: '🔥 원정', territory: '🏰 영지', mastery: '⚔️ 무기 숙련', bag: '🎒 가방', skills: '📈 생활 스킬', log: '📜 기록', board: '📋 마을 게시판', market: '⚖️ 등대 마을 거래소', menu: '⚙️ 설정', journal: '📖 일지', travel: '🪨 길잡이 돌', stable: '🐎 마구간' };
 
   function renderPanel(force) {

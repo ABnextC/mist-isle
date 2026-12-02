@@ -68,7 +68,7 @@ export async function runMulti({ players = N, ticks = TICKS, speed = SPEED, seed
     if (players >= 3) {
       await once('drop', at(0.45), () => {
         const c = clients.get('c3');
-        R.dropAt = { id: c.net.pid, before: JSON.stringify({ x: srv.game.state.actors[c.net.pid].x, z: srv.game.state.actors[c.net.pid].z }), gathers: srv.game.state.actors[c.net.pid].stats?.gathers ?? null };
+        R.dropAt = { id: c.net.pid, before: null, offlineMoved: false };
         c.net.close();
         clients.delete('c3');
         ev(`c3 끊김(${c.net.pid})`);
@@ -88,9 +88,14 @@ export async function runMulti({ players = N, ticks = TICKS, speed = SPEED, seed
     });
     await once('chat', at(0.7), () => { const c = clients.get('c1'); c.net.chat('안녕 다들'); ev('말하기'); });
     // 나간 사람(offline)의 움직임 감시
+    // (서버가 나감을 처리해 offline이 된 첫 순간부터 기준을 잡는다 — 그 전엔 아직 온라인이라 움직일 수 있다)
     if (R.dropAt && !R.dropAt.back) {
       const a = srv.game.state.actors[R.dropAt.id];
-      R.dropAt.offlineMoved = R.dropAt.offlineMoved || (JSON.stringify({ x: a.x, z: a.z }) !== R.dropAt.before);
+      if (a.offline) {
+        const now = JSON.stringify({ x: a.x, z: a.z, bag: a.bag.length });
+        if (R.dropAt.before == null) R.dropAt.before = now;
+        else if (now !== R.dropAt.before) R.dropAt.offlineMoved = true;
+      }
     }
     if (Date.now() - lastPrint > 5000) { lastPrint = Date.now(); log(`  틱 ${srv.game.state.tick - T0}/${ticks}`); }
     await sleep(6);

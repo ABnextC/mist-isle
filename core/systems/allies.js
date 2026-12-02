@@ -77,6 +77,7 @@ export function alliesTick(ctx) {
     const o = ctx.state.actors[al.ally.owner];
     const d = o ? Math.hypot(o.x - al.x, o.z - al.z) : Infinity;
     if (!o || d > LOST_M) dismissAlly(ctx, al, 'far');
+    else if (o.offline) dismissAlly(ctx, al, 'offline'); // 주인이 나갔으면 동행도 떠난다(v3.13: 나간 주인 몫을 동행이 챙기던 길)
     else if (isDown(al)) dismissAlly(ctx, al, 'down');
     else if (t >= al.ally.until) dismissAlly(ctx, al, 'time');
     if (!ctx.state.actors[al.id]) continue;

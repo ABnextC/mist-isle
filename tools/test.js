@@ -9,6 +9,7 @@ import { makePlan } from '../core/ai/settler.js';
 import {
   craftScores, convertStats, starOf, masterworkChance, avg, proficiency, refineStep, xpToNext, levelFromXp,
 } from '../core/formulas.js';
+import { makeAlly } from '../core/systems/allies.js';
 import { keyOf, effectiveProps, countItem } from '../core/inventory.js';
 import { fitsHabitat, regionAt, makeTerrain } from '../core/terrain.js';
 import { deserialize, serialize } from '../core/save.js';
@@ -3667,7 +3668,11 @@ test('나간 사람은 자동 조종을 켜 두었어도 움직이지 않고, �
   g.state.actors.p1.ai = { on: true, profile: 'persona_sol', mem: {} };
   for (let i = 0; i < 600; i++) stepWith(g, []);
   const a = g.state.actors.p1;
+  makeAlly(g._ctx, a, { id: 'al_t', name: '동행', weapon: 'wpn_sword_iron', until: 9999 });
+  ok(g.state.actors.al_t, '동행이 선다');
   stepWith(g, [{ op: 'leave', id: 'p1' }]);
+  for (let i = 0; i < 20; i++) stepWith(g, []);
+  ok(!g.state.actors.al_t, '주인이 나가면 동행도 떠난다');
   const p0 = [a.x, a.z, a.bag.length];
   for (let i = 0; i < 900; i++) stepWith(g, []);
   eq([a.x, a.z, a.bag.length].join(), p0.join(), '나간 동안 제자리');
@@ -3683,6 +3688,7 @@ await atest('진짜 서버에 셋이 자동 조종으로 한참 논다: 랙·일
   const des = Object.values(R.clients).reduce((n, c) => n + c.desyncs, 0);
   const inj = Object.values(R.clients).reduce((n, c) => n + c.injected, 0);
   eq(des, inj, `어긋남 ${des}번 = 일부러 만든 ${inj}번`);
+  ok(R.dropAt.before != null, '나감이 처리됐다');
   eq(R.dropAt.offlineMoved, false, '나간 동안 제자리');
   eq(R.dropAt.afterOffline, false, '다시 들어오면 offline이 풀린다');
 });

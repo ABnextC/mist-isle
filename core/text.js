@@ -229,6 +229,34 @@ export function itemName(data, id) {
 
 const SKILL_ICON = (data, id) => data.skills[id]?.icon || '';
 
+// 퀘스트 자동 진행이 멈춘 까닭(v3.20)
+export const STUCK_WHY = {
+  no_progress: '한참 동안 진척이 없다',
+  died_repeatedly: '같은 곳에서 거듭 쓰러졌다',
+  too_weak: '아직 너무 약하다(레벨을 더 올려야 한다)',
+  crossing: '안개벽 너머로 가는 길이다 — 직접 건너야 한다',
+  faction_choice: '진영을 고르는 갈림길이다 — 직접 골라야 한다',
+  unsupported_step: '봇이 아직 못 하는 단계다',
+  no_goal: '갈 곳을 알 수 없다',
+  need_items: '필요한 물건을 구할 길이 없다',
+  no_source: '재료를 얻을 방법을 못 찾았다',
+  no_station: '쓸 작업대를 못 찾았다',
+  board_giver: '게시판에서 받는 의뢰다 — 직접 받아야 한다',
+  accept_failed: '의뢰를 받지 못했다',
+  gather_failed: '채집이 거절됐다',
+  craft_failed: '제작이 거절됐다',
+  sell_failed: '판매가 거절됐다',
+  store_failed: '창고 맡기기가 거절됐다',
+  repair_failed: '수리가 거절됐다',
+  equip_failed: '장비 착용이 거절됐다',
+  plan_failed: '계획을 세우지 못했다',
+  too_deep: '만드는 단계가 너무 깊다',
+};
+export function stuckText(data, ev) {
+  const q = data.quests[ev.quest]?.name;
+  return `${q ? `「${q}」 ` : ''}${STUCK_WHY[ev.why] || ev.why}${ev.error ? ` (${ev.error})` : ''}`;
+}
+
 export function describeEvent(ev, game) {
   const { data, state } = game;
   const who = state.actors[ev.actor]?.name;
@@ -353,7 +381,9 @@ export function describeEvent(ev, game) {
     case 'station.up':
       return `🔧 ${townName(state, ev.at)} ${data.stations[ev.station]?.name ?? ev.station}: 다시 ${ev.tier}단계`;
     case 'autopilot':
-      return ev.on ? '🤖 봇이 대신 움직인다' : '🤖 봇 끔';
+      return ev.on ? (ev.quest ? '🤖 봇이 퀘스트를 따라 움직인다' : '🤖 봇이 대신 움직인다') : '🤖 봇 끔';
+    case 'autopilot.stuck':
+      return `🤖 퀘스트 자동 멈춤 · ${stuckText(data, ev)}`;
     case 'milestone':
       return null;
     case 'market.trade': {

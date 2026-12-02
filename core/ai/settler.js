@@ -18,6 +18,7 @@ import { openProjects, needLeft, silverLeft, shipFee } from '../settlements.js';
 import { startFight } from './fighter.js';
 import { corpseOpen, isAlive } from '../systems/mobs.js';
 import { levelOf } from '../systems/level.js';
+import { questStep } from './questor.js';
 
 const REFINES = ['rc_ingot_copper', 'rc_lumber_birch', 'rc_lumber_drift', 'rc_cloth_reed', 'rc_leather', 'rc_ingot_iron', 'rc_lumber_oak'];
 const ARMOR_RC = { head: 'rc_leather_hood', legs: 'rc_leather_pants', chest: 'rc_leather_vest' };
@@ -90,6 +91,8 @@ export function thinkSettler(ctx, actor) {
   if (actor.action || actor.dest || actor.move) return;
   if (t < mem.next) return;
   mem.next = t + (prof.thinkEvery ?? 0.4);
+  // v3.20: 퀘스트 자동 진행이 켜져 있으면 퀘스트 쪽이 먼저 맡는다(멈추면 스스로 꺼진다)
+  if (actor.ai.quest && questStep(ctx, actor, prof, mem, { moveNear, fightOpts })) return;
   // 싸우다 쓰러뜨린 짐승이 가까이 있으면 손질부터 한다
   if (mem.mode !== 'craft' && mem.mode !== 'hunt' && skinNearby(ctx, actor, 8)) return;
   pruneAvoid(mem, t);
@@ -432,7 +435,7 @@ function clearSpot(ctx, x, z) {
 }
 
 // 작업대의 빈 일자리 중 가장 가까운 곳(v0.4.9). 남이 서 있거나 그리로 가는 자리는 건너뛴다.
-function freeSpot(ctx, actor, st) {
+export function freeSpot(ctx, actor, st) {
   let best = null;
   let bd = Infinity;
   for (const p of workSpots(ctx.data, st)) {

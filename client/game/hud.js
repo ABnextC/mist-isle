@@ -1609,7 +1609,8 @@ export function createHud(root, game, { touch, onAct }) {
       <h3>연출</h3><div class="row"><button data-act="fx-talkcam" class="${settings.talkCam ? 'on' : ''}">🎬 대화 카메라</button><button data-act="fx-particles" class="${settings.particles ? 'on' : ''}">🍂 계절 입자</button></div>
       <h3>시험용 시간 배속</h3><div class="row">${sp}</div>
       <h3>도움</h3><div class="row">
-        <button data-act="auto" class="${a.ai?.on ? 'on' : ''}">🤖 봇에게 맡기기</button>
+        <button data-act="auto" class="${a.ai?.on && !a.ai.quest ? 'on' : ''}">🤖 봇에게 맡기기</button>
+        <button data-act="auto-quest" class="${a.ai?.on && a.ai.quest ? 'on' : ''}">📜 봇이 퀘스트까지</button>
         <button data-act="focus-toggle" class="${settings.focus ? 'on' : ''}">채집에 집중력 쓰기</button></div>
       <h3>저장</h3><div class="row"><button data-act="save">💾 지금 저장</button>
         <button data-act="reset" class="${armed ? 'warn' : ''}">${armed ? '한 번 더 누르면 새 섬' : '↺ 새 섬에서 시작'}</button></div>

@@ -429,10 +429,11 @@ const SET_AUTOPILOT = {
   execute(ctx, a, c, p) {
     if (!a.ai) a.ai = { on: false, profile: p.profile, mem: {} };
     a.ai.on = !!c.on;
+    a.ai.quest = !!c.on && !!c.quest; // v3.20: 퀘스트 자동 진행
     a.ai.profile = p.profile;
     a.ai.mem = {};
     a.move = null;
-    ctx.emit('autopilot', { actor: a.id, on: a.ai.on });
+    ctx.emit('autopilot', { actor: a.id, on: a.ai.on, quest: a.ai.quest });
   },
 };
 

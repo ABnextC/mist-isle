@@ -1,0 +1,98 @@
+{
+ "version": "3.20.0",
+ "autoquest": [
+  {
+   "seed": 2026,
+   "done": [
+    {
+     "q": "q1_ashore",
+     "day": 0.01
+    },
+    {
+     "q": "q2_chest",
+     "day": 0.04
+    }
+   ],
+   "stuck": {
+    "type": "autopilot.stuck",
+    "t": 2975.2,
+    "actor": "p1",
+    "quest": "q3_lookout",
+    "step": 4,
+    "stepType": "kill",
+    "why": "too_weak",
+    "level": 5,
+    "need": 5,
+    "day": 0.83
+   },
+   "downs": 4,
+   "rejects": {
+    "MOVE:out_of_bounds": 122,
+    "SHIP:locked": 1
+   },
+   "chapterAt": {},
+   "days": 0.83,
+   "level": 5,
+   "mainDone": 2,
+   "mainTotal": 53,
+   "stillOn": false
+  },
+  {
+   "seed": 7,
+   "done": [
+    {
+     "q": "q1_ashore",
+     "day": 0.01
+    },
+    {
+     "q": "q2_chest",
+     "day": 0.04
+    },
+    {
+     "q": "q3_lookout",
+     "day": 0.41
+    },
+    {
+     "q": "q4_forest",
+     "day": 0.43
+    }
+   ],
+   "stuck": {
+    "type": "autopilot.stuck",
+    "t": 4300,
+    "actor": "p1",
+    "quest": "q5_supplies",
+    "step": 2,
+    "stepType": "kill",
+    "why": "too_weak",
+    "level": 7,
+    "need": 8,
+    "day": 1.19
+   },
+   "downs": 5,
+   "rejects": {
+    "MOVE:out_of_bounds": 11,
+    "SHIP:locked": 7,
+    "CONTRIBUTE:locked": 10
+   },
+   "chapterAt": {},
+   "days": 1.2,
+   "level": 7,
+   "mainDone": 4,
+   "mainTotal": 53,
+   "stillOn": false
+  }
+ ],
+ "personasRegression": {
+  "gathersPerHourSum": 2263,
+  "downs": 5,
+  "blocked": 0
+ },
+ "tests": 175,
+ "audit": {
+  "problems": 0
+ },
+ "uiAudit": {
+  "problems": 0
+ }
+}

@@ -8,7 +8,7 @@ import { createGame, loadGame } from '../../core/game.js';
 import { dist, settlementAt, storeOf, workSpots } from '../../core/world.js';
 import { avgProps, keyOf } from '../../core/inventory.js';
 import { starOf } from '../../core/formulas.js';
-import { stars, ERR, josa } from '../../core/text.js';
+import { stars, ERR, josa, stuckText } from '../../core/text.js';
 import { bondTier, isBirthday } from '../../core/systems/bonds.js';
 import { seasonOf } from '../../core/systems/calendar.js';
 import { createParticles } from './gfx/particles.js';
@@ -769,7 +769,11 @@ async function boot() {
       }
       case 'auto':
         ui.gather = null;
-        game.dispatch({ type: 'SET_AUTOPILOT', actor: PID, on: !a.ai?.on });
+        game.dispatch({ type: 'SET_AUTOPILOT', actor: PID, on: !(a.ai?.on && !a.ai.quest) });
+        break;
+      case 'auto-quest':
+        ui.gather = null;
+        game.dispatch({ type: 'SET_AUTOPILOT', actor: PID, on: !(a.ai?.on && a.ai.quest), quest: true });
         break;
       case 'save': save(true); break;
       case 'playlog-export': playlog.export(); hud.toast('📄 플레이 기록을 내려받았다', 'good'); break;
@@ -1039,6 +1043,10 @@ async function boot() {
   game.on('quest.drop', (ev) => {
     if (ev.actor !== PID || ev.why !== 'cross') return;
     setTimeout(() => hud.toast(`📜 등대섬 의뢰 「${data.quests[ev.quest].name}」을(를) 내려놓았다`, 'info', 5000), 2600);
+  });
+  game.on('autopilot.stuck', (ev) => {
+    if (ev.actor !== PID) return;
+    hud.toast(`🤖 ${stuckText(data, ev)}`, 'warn', 7000);
   });
   game.on('quest.done', (ev) => {
     if (ev.actor !== PID) return;

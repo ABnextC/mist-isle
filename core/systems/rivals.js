@@ -11,6 +11,7 @@ import { gainLevelXp } from './level.js';
 import { gainInfluence } from './factions.js';
 import { keyOf } from '../inventory.js';
 import { masteryOf } from './mastery.js';
+import { sitePos } from '../world.js';
 
 const r2 = (v) => Math.round(v * 100) / 100;
 const r3 = (v) => Math.round(v * 1000) / 1000;
@@ -29,14 +30,25 @@ function zoneSpan(ctx, band) {
 }
 
 // 구역 안의 걸을 수 있는 자리(마을·야영지에서 떨어진 곳)
-function spotIn(ctx, band) {
+// 이야기 자리(야영지·옛터·탑)에서 이만큼 떨어져 선다(v3.12): 무리가 퀘스트 자리를 지키고 서 있어 3장 「늪의 불씨」에서 죽고 또 죽던 일을 막는다.
+// 덤비는 거리(aggro)와 쫓는 거리(leash)를 합친 만큼에 여유를 더했다
+export const SITE_KEEP = 60;
+export function nearStory(ctx, region, x, z) {
+  return (region.sites || []).some((s) => {
+    const p = sitePos(ctx, s.id);
+    return p && Math.hypot(p.x - x, p.z - z) < (p.r || 0) + SITE_KEEP;
+  });
+}
+
+export function spotIn(ctx, band) {
   const S = zoneSpan(ctx, band);
   const region = ctx.data.regions[band.region];
-  for (let k = 0; k < 40; k++) {
+  for (let k = 0; k < 80; k++) {
     const x = S.x0 + ctx.rng.next() * (S.x1 - S.x0);
     const z = S.z0 + ctx.rng.next() * (S.z1 - S.z0);
     if (!ctx.terrain.walkable(x, z) || ctx.terrain.height(x, z) < 0.3) continue;
     if (region.settlements.some((s) => Math.hypot(s.x - x, s.z - z) < s.radius + 20)) continue;
+    if (nearStory(ctx, region, x, z)) continue;
     return [r3(x), r3(z)];
   }
   return null;

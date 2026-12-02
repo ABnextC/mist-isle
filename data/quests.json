@@ -7760,14 +7760,13 @@
           "text": "달무리 선돌에서 밀려드는 조수 무리 막기",
           "waves": [
             {
-              "tide_wolf": 2
+              "tide_wolf": 1
             },
             {
-              "tide_wolf": 1,
               "moon_wraith": 1
             },
             {
-              "moon_wraith": 2,
+              "tide_wolf": 1,
               "tide_crab": 1
             }
           ]

@@ -39,6 +39,7 @@ import { addXp } from '../core/systems/progress.js';
 import { plotPos, homeOf, comfortOf } from '../core/systems/housing.js';
 import { hireable, guildLevel } from '../core/systems/guilds.js';
 import { stepText, stepGoal, questNote } from '../core/systems/quests.js';
+import { nearStory } from '../core/systems/rivals.js';
 import { readFileSync } from 'node:fs';
 import { stepWith, sanitizeCmd } from '../core/net.js';
 import { startServer } from '../server/index.js';
@@ -1365,7 +1366,7 @@ test('v0.5 세이브(1장 끝)를 불러오면 2장이 이어지고, 옛 등불�
   const g = loadGame({ data, save: old });
   const st = g.state;
   eq(st.meta.dataVersion, cfg.dataVersion);
-  eq(st.meta.engine, '3.11.0');
+  eq(st.meta.engine, '3.12.0');
   const count = (groups, t) => Object.values(groups).filter((x) => x.type === t && !x.site && x.x < 600).length; // 등대섬만(v0.6 본섬 무리 빼고)
   for (const t of ['crab', 'deer', 'boar', 'wolf', 'mist_wolf']) eq(count(st.mobGroups, t), count(before.mobGroups, t), `${t} 무리 수`);
   eq(count(st.mobGroups, 'mist_wraith'), data.creatures.mist_wraith.groups, '밤 망령 무리');
@@ -1557,7 +1558,7 @@ test('v0.5.2 세이브(데이터 9)를 불러오면 본섬이 생기고 AI 개�
   for (const ag of s.econ.agents) ag.home = ag.home === 's_valley' ? 's_forest' : 's_lighthouse';
   const g = loadGame({ data, save: JSON.stringify(obj) });
   const st = g.state;
-  eq(st.meta.engine, '3.11.0');
+  eq(st.meta.engine, '3.12.0');
   eq(st.meta.dataVersion, data.config.dataVersion, '데이터 버전');
   ok(st.settlements.s_port && st.settlements.s_valley, '본섬 두 마을');
   ok(Object.values(st.nodes).filter((n) => onMain(n.x)).length > 150, '본섬 노드');
@@ -3033,7 +3034,7 @@ test('이주 34→35→36: 탈것·길잡이 돌·귀걸이 자리를 만들고,
   obj.state.meta.dataVersion = 34;
   const g2 = loadGame({ data, save: JSON.stringify(obj) });
   const a = g2.state.actors.p1;
-  eq(g2.state.meta.engine, '3.11.0');
+  eq(g2.state.meta.engine, '3.12.0');
   ok(a.mounts && a.mounts.own.length === 0 && a.riding === null);
   ok(a.equip && 'ear' in a.equip, '이주 35→36: 귀걸이 자리');
   ok(a.ways.w_lighthouse != null && a.ways.w_forest != null && a.ways.w_gull != null, '등대섬 마을 돌');
@@ -3734,7 +3735,7 @@ test('저장 이주 40→41: 옛 저장은 달무리 만이 생기고, 있던 �
   ok(n(s2.mobGroups, (m) => m.x > 4000) >= 8, '새 무리');
   ok(n(s2.nodes, (m) => m.x > 4000) >= 60, '새 노드');
   ok(s2.settlements.s_moon && s2.settlements.s_salt, '새 마을');
-  eq(s2.meta.engine, '3.11.0');
+  eq(s2.meta.engine, '3.12.0');
 });
 
 test('사람 플레이 기록: 기록·요약·막힌 의뢰·자르기', () => {
@@ -3773,7 +3774,7 @@ test('저장 이주 42→43: 엔진 표시만 바뀐다', () => {
   const st = JSON.parse(JSON.stringify(g.state));
   st.meta.engine = '3.7.0';
   const out = deserialize(JSON.stringify({ format: 'mist-isle-save', dataVersion: 42, state: st }), data);
-  eq((out.state || out).meta.engine, '3.11.0');
+  eq((out.state || out).meta.engine, '3.12.0');
 });
 
 test('콘텐츠 깊이(v3.9): 새 재료마다 얻는 길과 쓰는 길이 있고, 레시피 재료는 모두 실존한다', () => {
@@ -3845,7 +3846,7 @@ test('저장 이주 43→44: 옛 저장에 새 산지·무리가 생기고, 있�
   ok(Object.keys(s2.veins).length > before.veins, '산지가 늘었다');
   ok(Object.values(s2.mobGroups).some((m) => m.type === 'ash_bear') && Object.values(s2.mobGroups).some((m) => m.type === 'mist_boar'), '새 무리');
   eq(Object.values(s2.mobGroups).filter((m) => !['ash_bear', 'mist_boar', 'frost_bear', 'core_wraith'].includes(m.type)).length, before.groups, '있던 무리 그대로');
-  eq(s2.meta.engine, '3.11.0');
+  eq(s2.meta.engine, '3.12.0');
 });
 
 test('콘텐츠 깊이(v3.9): 노드 자리는 소수 첫째 자리로 맞춘 뒤에도 서식지 안이다(여러 시드)', () => {
@@ -4088,6 +4089,47 @@ test('이주 45→46(v3.11): 하던 퀘스트가 새 단계 번호의 같은 일
   eq(act.sq_lh_fish.n, 0);
   eq(act.c3_steps.step, 1, '다른 퀘스트는 그대로');
   eq(st.meta.dataVersion, data.config.dataVersion);
+});
+
+
+console.log('밸런스(v3.12)');
+test('밸런스(v3.12): 다른 세력 무리는 이야기 자리(야영지·탑) 둘레에 서지 않는다(여러 시드)', () => {
+  for (const seed of [1, 2, 3, 4, 5]) {
+    const g = createGame({ data, seed });
+    const C = { state: g.state, data, statics: g.statics, terrain: g.terrain, clock: g.clock };
+    for (const a of Object.values(g.state.actors)) {
+      if (a.kind !== 'rival' || a.rival.war) continue;
+      const band = data.rivals.bands.find((b) => b.id === a.rival.band);
+      ok(!nearStory(C, data.regions[band.region], a.rival.home[0], a.rival.home[1]), `시드 ${seed} ${a.id} 자리 둘레`);
+    }
+  }
+});
+
+test('밸런스(v3.12): 6장 폭풍 지대 무리는 6장 권장 레벨 안이고, 7장 선돌 물결은 넷이다', () => {
+  const storm = data.rivals.bands.find((b) => b.id === 'storm');
+  const top = Math.max(...data.lists.quests.filter((q) => q.chapter === 'ch6' && q.kind === 'main').map((q) => q.level));
+  ok(storm.level + 2 <= top + 2 && storm.level <= top, `폭풍 무리 Lv${storm.level} / 6장 최고 ${top}`);
+  const wv = data.quests.c7_stones.steps.find((s) => s.type === 'defend').waves;
+  eq(wv.reduce((n, w) => n + Object.values(w).reduce((x, y) => x + y, 0), 0), 4, '선돌 물결 넷');
+});
+
+test('이주 46→47(v3.12): 이야기 자리 둘레에 서 있던 무리는 구역 안 다른 자리로 옮겨진다', () => {
+  const g = createGame({ data, seed: 47 });
+  const C = { state: g.state, data, statics: g.statics, terrain: g.terrain, clock: g.clock };
+  const rv = Object.values(g.state.actors).find((a) => a.kind === 'rival' && a.rival.band === 'swamp');
+  const site = sitePos(C, 'swamp_tower');
+  const keep = Object.values(g.state.actors).find((a) => a.kind === 'rival' && a.rival.band === 'snow');
+  const k0 = [keep.x, keep.z];
+  const obj = JSON.parse(serializeOf(g));
+  obj.dataVersion = 46;
+  obj.state.meta.dataVersion = 46;
+  const R = obj.state.actors[rv.id];
+  R.x = site.x + 3; R.z = site.z; R.rival.home = [site.x + 3, site.z];
+  const st = deserialize(JSON.stringify(obj), data);
+  const R2 = st.actors[rv.id];
+  ok(!nearStory(C, data.regions.swamp_shore, R2.rival.home[0], R2.rival.home[1]), '옮겨짐');
+  ok(Math.hypot(R2.x - site.x, R2.z - site.z) > site.r + 40, '몸도 옮겨짐');
+  eq([st.actors[keep.id].x, st.actors[keep.id].z].join(), k0.join(), '멀리 있던 무리는 그대로');
 });
 
 console.log(`\n${pass}개 통과, ${fail}개 실패`);

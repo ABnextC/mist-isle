@@ -86,7 +86,14 @@ export function runCampaign(data, pid, { seed }) {
   const fightLog = { kills: 0, downs: 0, dealt: 0, taken: 0 };
   g.on('combat.hurt', (ev) => { if (ev.actor === 'p1') fightLog.taken += ev.dmg; });
   g.on('mob.die', (ev) => { if (ev.actor === 'p1') fightLog.kills++; });
-  g.on('actor.down', (ev) => { if (ev.actor === 'p1') fightLog.downs++; });
+  const downBy = {}; // 어디서 누구에게 쓰러졌나(v3.12): '퀘스트|짐승|장'
+  g.on('actor.down', (ev) => {
+    if (ev.actor !== 'p1') return;
+    fightLog.downs++;
+    const k = `${curQ}|${ev.species || ev.by || '?'}|${chNow}`;
+    downBy[k] = (downBy[k] || 0) + 1;
+    if (args.why > 1) console.log(`    [down] t=${Math.round(g.state.t)} ${k} hp?${a.cb.hp} pos ${Math.round(ev.x)},${Math.round(ev.z)} taken ${Math.round(ev.taken || 0)} act=${Object.entries(a.quests.active).map(([q, v]) => q + ':' + v.step).join(',')} by=${ev.by ? JSON.stringify([Math.round(g.state.actors[ev.by]?.x), Math.round(g.state.actors[ev.by]?.z), g.state.actors[ev.by]?.rival?.home?.map(Math.round)]) : ''}`);
+  });
 
   const TR = { ft: 0, ftSilver: 0, mounts: [], rideM: 0, walkM: 0, upWay: 0, up: 0, upSaved: 0 };
   g.on('mount.gained', (e) => { if (e.actor === 'p1') TR.mounts.push({ id: e.mount, ch: chNow, lv: a.clevel.lvl, quest: !data.mounts[e.mount].price }); });
@@ -477,8 +484,10 @@ export function runCampaign(data, pid, { seed }) {
         const r = fightOne(m, true);
         if (r === 'down') {
           downs++;
+          // 막기도 두 번 넘게 쓰러지면 레벨을 올리고 다시 선다(싸움 단계와 같게, v3.12)
+          if (downs >= 2 && downs < 4) grind(6);
           warpTo(s.x, s.z);
-          if (downs >= 4) break;
+          if (downs >= 5) break;
         }
       }
       if (downs) hard.push({ quest: id, name: q.name, level: q.level || 0, mine: a.clevel.lvl, downs });
@@ -581,7 +590,7 @@ export function runCampaign(data, pid, { seed }) {
   return {
     id: pid, name: prof.name, role: prof.role, grade: prof.grade, weapon: prof.weapon, read: prof.read, block: prof.block, quality: prof.quality,
     level: a.clevel.lvl, chapters, fails, hard, kills: fightLog.kills, downs: fightLog.downs, taken: Math.round(fightLog.taken),
-    side: doneSide, repairs: fightLog.repairs || 0, broken: fightLog.broken || 0, hours: Math.round(Object.values(T).reduce((s, v) => s + v, 0) / 360) / 10,
+    downBy, side: doneSide, repairs: fightLog.repairs || 0, broken: fightLog.broken || 0, hours: Math.round(Object.values(T).reduce((s, v) => s + v, 0) / 360) / 10,
     time: Object.fromEntries(Object.entries(T).map(([k, v]) => [k, Math.round(v / 60)])),
     travel: { ft: TR.ft, ftSilver: TR.ftSilver, mounts: TR.mounts, rideKm: Math.round(TR.rideM / 100) / 10, walkKm: Math.round(TR.walkM / 100) / 10, ways: Object.keys(a.ways).length, silver: Math.round(a.silver), up: TR.up, upWay: TR.upWay, upSavedM: Math.round(TR.upSaved) },
   };
@@ -601,6 +610,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const tv = r.travel;
     console.log(`  이동 ${r.time.travel}분(${Math.round((r.time.travel / Object.values(r.time).reduce((s, v) => s + v, 0)) * 100)}%) · 길잡이 돌 ${tv.ft}번 🪙${tv.ftSilver} · 익힌 돌 ${tv.ways} · 탈것 ${tv.mounts.map((m) => `${data.mounts[m.id].name}(${m.ch} Lv${m.lv})`).join('→') || '없음'} · 탄 거리 ${tv.rideKm}km 걸은 거리 ${tv.walkKm}km · 남은 은화 ${tv.silver}`);
     if (r.hard.length) console.log('  쓰러짐 난 곳:', r.hard.map((h) => `${h.name}(권장 ${h.level}/내 ${h.mine}) ×${h.downs}`).join(', '));
+    if (args.why) console.log('  쓰러진 자리(퀘스트|짐승|장):', Object.entries(r.downBy).sort((x, y) => y[1] - x[1]).slice(0, 12).map(([k, n]) => `${k}×${n}`).join(', '));
     if (r.fails.length) console.log('  막힘:', r.fails.map((f) => `${f.name}(권장 ${f.level}/내 ${f.mine}) ${f.step}단계 ${f.why || ''}`).join(', '));
   }
   if (args.json) console.log(JSON.stringify(out, null, 1));

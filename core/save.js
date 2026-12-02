@@ -7,7 +7,7 @@ import { stationLayout, stationAt } from './world.js';
 import { pickCenter, pickNodeSpot, openVein } from './systems/veins.js';
 import { initCombat, emptyEquip } from './systems/combat.js';
 import { emptyPvp } from './systems/pvp.js';
-import { emptyRivals, initRivals } from './systems/rivals.js';
+import { emptyRivals, initRivals, spotIn, nearStory } from './systems/rivals.js';
 import { emptyTerritory, initTerritory } from './systems/territory.js';
 import { initMobs, groupSpot } from './systems/mobs.js';
 import { emptyQuests, startQuest, firstQuest } from './systems/quests.js';
@@ -774,6 +774,29 @@ const MIGRATIONS = [
           p.used = [];
           delete p.ev;
         }
+      }
+    },
+  },
+  {
+    // v3.12 밸런스: 다른 세력 무리가 이야기 자리(야영지·탑) 둘레에 서지 않는다. 이미 그 둘레에 선 사람은 구역 안 다른 자리로 옮긴다
+    from: 46,
+    to: 47,
+    run(st, data) {
+      st.meta.engine = '3.12.0';
+      const ctx = migrationCtx(st, data, 0x312b41);
+      for (const a of Object.values(st.actors || {})) {
+        if (a.kind !== 'rival' || !a.rival || a.rival.war) continue;
+        const band = data.rivals.bands.find((b) => b.id === a.rival.band);
+        if (!band || band.at) continue;
+        const region = data.regions[band.region];
+        const [hx, hz] = a.rival.home || [a.x, a.z];
+        if (!nearStory(ctx, region, hx, hz) && !nearStory(ctx, region, a.x, a.z)) continue;
+        const spot = spotIn(ctx, band);
+        if (!spot) continue;
+        a.x = spot[0];
+        a.z = spot[1];
+        a.rival.home = [...spot];
+        a.rival.target = null;
       }
     },
   },

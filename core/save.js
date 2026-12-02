@@ -53,13 +53,17 @@ function relocateNodes(st, data, ctx) {
 
 // v3.14 월드 통일: 해안선이 가장자리에 파고들어 바다·모래가 된 자리의 노드·짐승·사람을 안쪽으로 옮긴다.
 // 옛 지형(coast 없는)과 새 지형을 견줘서, 옛날엔 멀쩡히 서 있던 뭍이 낮아진 곳만 건드린다(늪의 물웅덩이 같은 원래 낮은 곳은 그대로).
-export function coastFix(st, data) {
+export const coastFix = (st, data) => terrainFix(st, data, 'coast', 0x314c05);
+// v3.15 지형 굴곡: 같은 방식으로 구릉·분지가 올라선 자리를 살피고, 서식지를 벗어난 노드는 다시 자리를 잡는다.
+export const reliefFix = (st, data) => terrainFix(st, data, 'relief', 0x315a11);
+
+function terrainFix(st, data, key, salt) {
   const rs = data.lists.regions;
-  const ctx = migrationCtx(st, data, 0x314c05);
+  const ctx = migrationCtx(st, data, salt);
   const T = ctx.terrain;
-  const TO = makeWorld(rs.map((r) => (r.terrain.coast ? { ...r, terrain: { ...r.terrain, coast: undefined } } : r)), st.meta.worldSeed);
+  const TO = makeWorld(rs.map((r) => (r.terrain[key] ? { ...r, terrain: { ...r.terrain, [key]: undefined } } : r)), st.meta.worldSeed);
   const bad = (x, z) => {
-    if (!regionAt(rs, x).terrain.coast) return false;
+    if (!regionAt(rs, x).terrain[key]) return false;
     const hn = T.height(x, z);
     const ho = TO.height(x, z);
     return (!T.walkable(x, z) && TO.walkable(x, z)) || (hn < 0.5 && hn < ho - 0.5);
@@ -79,6 +83,7 @@ export function coastFix(st, data) {
   // 옮긴 짐승은 목적지·쫓던 것을 버리고 쉰다(wander인데 dest가 없으면 짐승 틱이 죽는다)
   const calm = (m) => { m.dest = null; m.target = null; m.mode = 'idle'; m.until = st.t; };
   const moved = { nodes: 0, mobs: 0, groups: 0, actors: 0 };
+  const pulled = new Set();
   for (const g of Object.values(st.mobGroups || {})) {
     if (!bad(g.x, g.z)) continue;
     const p = pull(g.x, g.z);
@@ -101,7 +106,21 @@ export function coastFix(st, data) {
   for (const n of Object.values(st.nodes || {})) {
     if (!bad(n.x, n.z)) continue;
     const p = pull(n.x, n.z);
-    if (p) { n.x = p[0]; n.z = p[1]; moved.nodes++; }
+    if (p) { n.x = p[0]; n.z = p[1]; moved.nodes++; pulled.add(n.id); }
+  }
+  {
+    // 높이가 바뀌어 서식지(높이 범위)를 벗어난 노드는 같은 산지 안에서 새 자리를 뽑는다
+    for (const v of Object.values(st.veins || {})) {
+      const type = data.nodes[v.node];
+      for (const id of v.nodes || []) {
+        const n = st.nodes[id];
+        if (!n) continue;
+        const region = regionAt(rs, n.x);
+        if (!region.terrain[key] || fitsHabitat(T, region, type, n.x, n.z) || !(pulled.has(id) || fitsHabitat(TO, region, type, n.x, n.z))) continue;
+        const spot = pickNodeSpot(ctx.rng, T, region, type, v.common ? null : v.center, v.radius);
+        if (spot) { n.x = spot[0]; n.z = spot[1]; moved.habitat = (moved.habitat || 0) + 1; }
+      }
+    }
   }
   for (const a of Object.values(st.actors || {})) {
     const home = a.rival?.home;
@@ -883,6 +902,15 @@ const MIGRATIONS = [
     run(st, data) {
       st.meta.engine = '3.14.0';
       coastFix(st, data);
+    },
+  },
+  {
+    // v3.15 지형 굴곡: 구릉·능선·분지가 올라선 자리의 짐승·사람은 옮기고, 서식지를 벗어난 노드는 새 자리를 잡는다
+    from: 49,
+    to: 50,
+    run(st, data) {
+      st.meta.engine = '3.15.0';
+      reliefFix(st, data);
     },
   },
 ];

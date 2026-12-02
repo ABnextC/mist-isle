@@ -1,0 +1,65 @@
+{
+ "version": "3.15.0",
+ "tests": 166,
+ "campaign": {
+  "downsTotal": 57,
+  "stuck": 0,
+  "byPersona": {
+   "솔": 8,
+   "모루": 5,
+   "하랑": 2,
+   "새벽": 4,
+   "무진": 6,
+   "렌": 12,
+   "콩이": 20
+  }
+ },
+ "personas4days": {
+  "gathersPerHourSum": {
+   "2026": [
+    2250,
+    2345
+   ],
+   "2027": [
+    2157,
+    2191
+   ]
+  },
+  "downs": {
+   "2026": [
+    10,
+    4
+   ],
+   "2027": [
+    5,
+    8
+   ]
+  },
+  "blocked": {
+   "2026": [
+    8,
+    2
+   ],
+   "2027": [
+    6,
+    9
+   ]
+  },
+  "blockSpots": "(203,227) 마을 부엌 곁, (204,72): v3.14·v3.15 모두 되풀이"
+ },
+ "migration49to50": {
+  "seed7": {
+   "habitatNodes": 32,
+   "of": 1068
+  },
+  "seed11": {
+   "habitatNodes": 61,
+   "of": 1062
+  },
+  "seed23": {
+   "habitatNodes": 33,
+   "of": 1097
+  },
+  "mobsActorsMoved": 0
+ }
+}

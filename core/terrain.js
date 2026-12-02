@@ -117,6 +117,49 @@ export function makeTerrain(region, worldSeed) {
       + 0.4 * T.shoreWobble * (valueNoise(x / 21, 3.5, s + 9) * 2 - 1);
   }
 
+  // 지형 굴곡(v3.15): 마을·터와 겹치지 않는 안쪽 빈 곳에 구릉·능선·분지를 흩어 놓는다. 자리는 월드 시드로 정해진다.
+  // 한 덩이는 부드럽게 가장자리가 0으로 사라지므로 이어 붙인 경계가 보이지 않는다. 남쪽 바닷가·해안선·늪과 정착지 둘레는 옛 높이 그대로다.
+  const RL = !SH && T.relief ? T.relief : null;
+  const forms = [];
+  if (RL) {
+    const keep = [...(region.settlements || []).map((t) => [t.x, t.z, t.radius]),
+      ...(region.sites || []).filter((st) => st.x != null && (st.members || st.structures?.length || st.flat != null)).map((st) => [st.x, st.z, st.r || 12])];
+    const u = (k) => hash2(k, 17, s + 4001);
+    for (let k = 0; k < RL.tries && forms.length < RL.count; k++) {
+      const kind = u(k * 7 + 4);
+      // 능선(길쭉)·구릉(둥글)·분지(움푹)
+      const t = kind < 0.4 ? 'ridge' : kind < 0.8 ? 'hill' : 'basin';
+      const r = (RL.rMin + (RL.rMax - RL.rMin) * u(k * 7 + 1)) * (t === 'ridge' ? 0.55 : 1);
+      const e = t === 'ridge' ? 2.8 : 1;
+      const fr = r * e + 10; // 덩이가 닿는 가장 먼 거리(잡음 일렁임 포함)
+      const cx = x0 + RL.edge + fr + (x1 - x0 - 2 * (RL.edge + fr)) * u(k * 7 + 2);
+      const cz = z0 + RL.shore + fr + (z1 - z0 - RL.shore - RL.edge - 2 * fr) * u(k * 7 + 3);
+      if (cx - fr < x0 + RL.edge || cx + fr > x1 - RL.edge || cz + fr > z1 - RL.edge) continue;
+      if (SW && cz + fr > SW.z0 - SW.fade * 2) continue;
+      if (CO && coastEdge(cx, cz) < fr + 12) continue;
+      if (keep.some((q) => Math.hypot(cx - q[0], cz - q[1]) < q[2] + fr + RL.keep)) continue;
+      if (forms.some((f) => Math.hypot(cx - f.x, cz - f.z) < (f.r * f.e + fr) * 0.55)) continue;
+      const ang = u(k * 7 + 5) * Math.PI;
+      forms.push({ x: cx, z: cz, r, t, c: Math.cos(ang), n: Math.sin(ang), a: RL.amp * (0.6 + 0.4 * u(k * 7 + 6)) * (t === 'basin' ? -0.55 : 1), e });
+    }
+  }
+  const reliefAt = (x, z) => {
+    let h = 0;
+    // 가장자리를 잡음으로 일렁이게 해서 찍어 놓은 타원처럼 보이지 않게 한다
+    const wx = (valueNoise(x / 55, z / 55, s + 4101) - 0.5) * 18;
+    const wz = (valueNoise(x / 55 + 5.3, z / 55, s + 4103) - 0.5) * 18;
+    for (const f of forms) {
+      const dx = x + wx - f.x;
+      const dz = z + wz - f.z;
+      if (dx > f.r * f.e || dx < -f.r * f.e || dz > f.r * f.e || dz < -f.r * f.e) continue;
+      const a = (dx * f.c + dz * f.n) / (f.r * f.e);
+      const b = (-dx * f.n + dz * f.c) / (f.r * (f.e > 1 ? 0.7 : 1));
+      const q = a * a + b * b;
+      if (q < 1) { const w = 1 - q; h += f.a * w * w * (3 - 2 * w) * (0.7 + 0.6 * valueNoise(x / 17, z / 17, s + 4107)); }
+    }
+    return h;
+  };
+
   function baseHeight(x, z) {
     const d = coastD ? coastD(x, z) : z - shoreZ(x); // 해안선에서 뭍 쪽으로 잰 거리
     let h = d < 0
@@ -124,6 +167,11 @@ export function makeTerrain(region, worldSeed) {
       : T.beach * smoothstep(0, 18, d) + T.inland * smoothstep(12, 320, d);
     h += (fbm(x / 85, z / 85, s + 31, 4) - 0.45) * T.hills * smoothstep(8, 120, d);
     h += (fbm(x / 9, z / 9, s + 57, 2) - 0.5) * 0.5 * smoothstep(-3, 8, d);
+    if (RL) {
+      // 분지가 땅을 물 아래로 끌어내리지 않게 한다(원래 낮은 곳은 그대로)
+      const rl = reliefAt(x, z) * smoothstep(12, 50, d);
+      h = rl < 0 ? Math.max(h + rl, Math.min(h, 1.2)) : h + rl;
+    }
     // 늪(v0.6): swamp.z0 북쪽은 물 높이 가까이 내려앉는다. 웅덩이(물)와 진흙 둔덕이 섞인다
     if (SW) {
       const k = smoothstep(SW.z0 - SW.fade, SW.z0 + SW.fade, z + (valueNoise(x / 40, 9.5, s + 13) - 0.5) * 24);

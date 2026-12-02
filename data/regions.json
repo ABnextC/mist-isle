@@ -31,6 +31,16 @@
         "round": 40,
         "fade": 44,
         "reach": 140
+      },
+      "relief": {
+        "count": 24,
+        "tries": 1500,
+        "rMin": 26,
+        "rMax": 72,
+        "amp": 8,
+        "shore": 40,
+        "edge": 40,
+        "keep": 2
       }
     },
     "settlements": [
@@ -1422,6 +1432,16 @@
         "round": 40,
         "fade": 44,
         "reach": 140
+      },
+      "relief": {
+        "count": 24,
+        "tries": 1500,
+        "rMin": 26,
+        "rMax": 72,
+        "amp": 5,
+        "shore": 40,
+        "edge": 40,
+        "keep": 2
       }
     },
     "settlements": [
@@ -2972,6 +2992,16 @@
         "round": 40,
         "fade": 44,
         "reach": 140
+      },
+      "relief": {
+        "count": 24,
+        "tries": 1500,
+        "rMin": 26,
+        "rMax": 72,
+        "amp": 10,
+        "shore": 40,
+        "edge": 40,
+        "keep": 2
       }
     },
     "settlements": [
@@ -3771,6 +3801,16 @@
         "round": 40,
         "fade": 44,
         "reach": 140
+      },
+      "relief": {
+        "count": 24,
+        "tries": 1500,
+        "rMin": 26,
+        "rMax": 72,
+        "amp": 10,
+        "shore": 40,
+        "edge": 40,
+        "keep": 2
       }
     },
     "settlements": [

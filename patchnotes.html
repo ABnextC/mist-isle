@@ -48,6 +48,35 @@
   </header>
 
   <article>
+    <div class="ver"><h2>v3.19 풀밭 손질</h2><span>2026-12-03 · 화면 패치</span></div>
+    <p class="lead">마을 안 풀이 크고 넓적한 잎 하나씩 박힌 만화 잔디 같다는 인상이 조잡함의 큰 몫이었다. 풀을 가는 잎 셋짜리 포기로 바꿔 실제 풀 덤불에 가깝게 만들었다. 규칙은 그대로다. 땅·건물·캐릭터 질감은 이번에도 손대지 않았다.</p>
+    <img src="docs/img/v3.19-grass-before.png" alt="전: 넓적한 잎이 한 장씩 박힌 풀" style="max-width:49%;height:auto;border-radius:6px;margin:6px 0 10px"> <img src="docs/img/v3.19-grass-after.png" alt="후: 가는 잎 셋이 부채꼴로 퍼진 풀 포기" style="max-width:49%;height:auto;border-radius:6px;margin:6px 0 10px">
+    <img src="docs/img/v3.19-forest.png" alt="숲 바닥의 풀 포기와 고사리" style="max-width:100%;height:auto;border-radius:6px;margin:6px 0 10px">
+    <h3>바뀐 것</h3>
+    <ul>
+      <li><b>풀 포기</b>(gfx/grass.js): 한 포기가 잎 셋이다. 잎마다 밑동 자리·키(0.74~1.0배)·방향이 다르고, 바람이 불면 바깥으로 벌어진다. 잎 너비는 5.5~10.5cm에서 4.6~8cm로 줄였다. 마디는 4개에서 3개로 줄여 포기 하나가 15삼각형(전엔 한 잎 7삼각형)이다.</li>
+      <li><b>풀 수 줄이기</b>: 포기가 세 배 풍성해져서 심는 포기 수를 줄였다(높음 17만→9.5만, 중간 9만→5만, 낮음 4.2만→2.3만, 최저 1.4만→0.8만). 삼각형 합은 높음 약 119만→142만(+20%)으로 늘었다. 중간·낮음도 비슷하게(+약 20%) 는다.</li>
+      <li><b>이주 53→54</b>: 엔진 표시만 바뀐다(3.19.0). 데이터 판 54(tools/data/v319_marker.py).</li>
+    </ul>
+    <h3>페르소나 후기</h3>
+    <p>이번 패치는 화면 전용이라 페르소나 후기는 쓰지 않는다. 코어 변경(core·data)은 엔진 표시·이주 하나·데이터 판 숫자뿐이다.</p>
+    <h3>후기 → 이번에 한 일</h3>
+    <div class="wrap"><table class="nums">
+      <tr><th>나온 것</th><th>한 일</th></tr>
+      <tr><td>요청: 모델·질감이 조잡함(실사풍 유지)</td><td>마을 화면에서 가장 눈에 띄는 풀부터 손봄. 땅·건물·캐릭터는 다음</td></tr>
+      <tr><td>풀 잎이 넓적하고 포기 없이 한 장씩 박힘(스크린샷으로 확인)</td><td>가는 잎 셋짜리 포기로 교체</td></tr>
+      <tr><td>첫 시도에서 풀이 전부 사라짐(새 속성을 지오메트리에 안 붙임)</td><td>스크린샷으로 발견해 고침. 오류 메시지는 없었다</td></tr>
+    </table></div>
+    <h3>확인한 것</h3>
+    <div class="wrap"><table class="nums">
+      <tr><th>점검</th><th>결과</th></tr>
+      <tr><td>단위 시험</td><td>1개 더해 172개. 이주 53→54는 엔진 표시만 바뀌고 노드·짐승은 그대로</td></tr>
+      <tr><td>전수 점검</td><td>audit 막힘 0, UI 점검 문제 0, 린트 깨끗</td></tr>
+      <tr><td>눈으로 본 것</td><td>등대섬(시드 7) 마을·숲 전/후, 높음 화질</td></tr>
+    </table></div>
+    <p class="note">한계: ① 중간·낮음 화질 화면은 보지 않았다(높음만). ② 폰에서 프레임이 어떻게 되는지 측정하지 못했다. 삼각형 수는 약 20% 늘었으니 폰에서 느려지면 알려 달라. ③ 풀 포기 모양이 모두 같아 가까이서 보면 같은 덤불이 반복된다. ④ 풀밭 빛깔은 그대로라 밝은 초록이 여전하다. ⑤ 먼 숲 언덕이 안개에 섞여 뿌옇게 보이는 것, 흙바닥·회반죽 벽·캐릭터 옷감 질감은 손대지 않았다.</p>
+  </article>
+  <article>
     <div class="ver"><h2>v3.18 화면 정리 1차</h2><span>2026-12-02 · 화면 패치</span></div>
     <p class="lead">"그래픽·UI가 조잡하다"는 요청에 먼저 폰 가로 화면의 HUD를 손봤다. 이모지와 선 아이콘이 섞여 있던 상태 카드·퀘스트 줄·전투 단추를 한 아이콘 결로 통일하고, 가로 폰에서 전투 단추가 미니맵을 덮던 배치를 고쳤다. 규칙은 그대로다. 모델·질감 손질은 다음 패치로 미뤘다.</p>
     <img src="docs/img/v3.18-hud-before.png" alt="전: 상태 카드에 이모지, 집중력 글자가 잘림" style="max-width:49%;height:auto;border-radius:6px;margin:6px 0 10px"> <img src="docs/img/v3.18-hud-after.png" alt="후: 선 아이콘으로 통일, 전투 단추가 오른쪽 아래로 모임" style="max-width:49%;height:auto;border-radius:6px;margin:6px 0 10px">

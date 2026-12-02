@@ -1,0 +1,27 @@
+{
+ "version": "3.19.0",
+ "tests": "172",
+ "grassInstances": {
+  "high": [
+   170000,
+   95000
+  ],
+  "medium": [
+   90000,
+   50000
+  ],
+  "low": [
+   42000,
+   23000
+  ],
+  "minimal": [
+   14000,
+   8000
+  ]
+ },
+ "trisPerInstance": [
+  7,
+  15
+ ],
+ "coreDiffSince3_18": "version lines, migration 53->54 marker, dataVersion 54 only"
+}

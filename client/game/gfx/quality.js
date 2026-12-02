@@ -9,22 +9,22 @@ export const TIERS = {
   ultra: {
     id: 'ultra', rank: 3, label: '최고', maxDpr: 2.5, ssaa: 1.5, maxPx: 8.4e6, shadow: 6144, shadowRange: 72, shadowRadius: 2.5,
     post: true, ao: true, aoFull: true, aoSamples: 16, bloom: true, aa: 'smaa',
-    grass: 170000, grassR: 70, terrainN: 640, water: 260, flora: 1, nearCrown: 95, envSize: 256, texTerrain: 2048, texObject: 2048, charNear: 45,
+    grass: 95000, grassR: 70, terrainN: 640, water: 260, flora: 1, nearCrown: 95, envSize: 256, texTerrain: 2048, texObject: 2048, charNear: 45,
   },
   high: {
     id: 'high', rank: 2, label: '높음', maxDpr: 2, maxPx: 3.7e6, shadow: 4096, shadowRange: 60, shadowRadius: 2,
     post: true, ao: true, aoSamples: 12, bloom: true, aa: 'smaa',
-    grass: 90000, grassR: 50, terrainN: 560, water: 220, flora: 1, nearCrown: 70, envSize: 256, texTerrain: 2048, texObject: 1024, charNear: 26,
+    grass: 50000, grassR: 50, terrainN: 560, water: 220, flora: 1, nearCrown: 70, envSize: 256, texTerrain: 2048, texObject: 1024, charNear: 26,
   },
   medium: {
     id: 'medium', rank: 1, label: '중간', maxDpr: 1.5, maxPx: 2.2e6, shadow: 2048, shadowRange: 46, shadowRadius: 2,
     post: true, ao: false, bloom: true, aa: 'fxaa',
-    grass: 42000, grassR: 36, terrainN: 400, water: 160, flora: 0.75, nearCrown: 55, envSize: 128, texTerrain: 1024, texObject: 512, charNear: 18,
+    grass: 23000, grassR: 36, terrainN: 400, water: 160, flora: 0.75, nearCrown: 55, envSize: 128, texTerrain: 1024, texObject: 512, charNear: 18,
   },
   low: {
     id: 'low', rank: 0, label: '낮음', maxDpr: 1.2, maxPx: 1.1e6, shadow: 1024, shadowRange: 32, shadowRadius: 2,
     post: false, ao: false, bloom: false, aa: null,
-    grass: 14000, grassR: 24, terrainN: 280, water: 110, flora: 0.5, nearCrown: 40, envSize: 64, texTerrain: 512, texObject: 256, charNear: 12,
+    grass: 8000, grassR: 24, terrainN: 280, water: 110, flora: 0.5, nearCrown: 40, envSize: 64, texTerrain: 512, texObject: 256, charNear: 12,
   },
 };
 const ORDER = ['ultra', 'high', 'medium', 'low'];

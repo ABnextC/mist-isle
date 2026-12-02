@@ -7,23 +7,39 @@ import { SEASON_GLSL, seasonUniforms } from './materials.js';
 const CHUNK = 16;
 
 function bladeGeometry() {
-  // 아래에서 위로 4마디, 끝은 한 점
-  const ys = [0, 0.3, 0.58, 0.82, 1];
-  const ws = [1, 0.86, 0.66, 0.4, 0];
+  // 한 포기 = 가는 풀잎 셋(v3.19). 잎마다 밑동 자리·키·방향이 달라 부채꼴로 퍼진다.
+  // aB = (밑동 x, 밑동 z, 키 배율, 방향 더하기). 마디 3개, 끝은 한 점
+  const ys = [0, 0.4, 0.72, 1];
+  const ws = [1, 0.8, 0.5, 0];
+  const blades = [
+    [0.0, 0.0, 1.0, 0.0],
+    [0.07, -0.03, 0.74, 2.1],
+    [-0.05, 0.06, 0.88, -2.3],
+  ];
   const pos = [];
+  const bk = [];
   const idx = [];
-  for (let i = 0; i < ys.length; i++) {
-    if (ws[i] > 0) pos.push(-0.5 * ws[i], ys[i], 0, 0.5 * ws[i], ys[i], 0);
-    else pos.push(0, ys[i], 0);
-  }
-  for (let i = 0; i < ys.length - 2; i++) {
-    const a = i * 2;
-    idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-  }
-  const last = (ys.length - 2) * 2;
-  idx.push(last, last + 1, last + 2);
+  blades.forEach((b) => {
+    const base = pos.length / 3;
+    for (let i = 0; i < ys.length; i++) {
+      if (ws[i] > 0) {
+        pos.push(-0.5 * ws[i], ys[i], 0, 0.5 * ws[i], ys[i], 0);
+        bk.push(...b, ...b);
+      } else {
+        pos.push(0, ys[i], 0);
+        bk.push(...b);
+      }
+    }
+    for (let i = 0; i < ys.length - 2; i++) {
+      const a = base + i * 2;
+      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+    const last = base + (ys.length - 2) * 2;
+    idx.push(last, last + 1, last + 2);
+  });
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('aB', new THREE.Float32BufferAttribute(bk, 4));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(pos.length).fill(0).map((_, i) => (i % 3 === 2 ? 1 : 0)), 3));
   g.setIndex(idx);
   return g;
@@ -55,6 +71,7 @@ export function createGrass(scene, { hf, ground, tier, avoid }) {
         attribute vec4 iOff;
         attribute vec4 iDat;
         attribute vec3 iTint;
+        attribute vec4 aB;
         varying vec3 vTint;
         uniform float uTime;
         uniform vec3 uPlayer;
@@ -65,19 +82,22 @@ export function createGrass(scene, { hf, ground, tier, avoid }) {
         varying float vVar;`)
       .replace('#include <beginnormal_vertex>', `
         float t = position.y;
-        float cy = cos(iOff.w);
-        float sy = sin(iOff.w);
+        float cy = cos(iOff.w + aB.w);
+        float sy = sin(iOff.w + aB.w);
+        float cq = cos(iOff.w);
+        float sq = sin(iOff.w);
+        vec3 tuft = vec3(cq * aB.x - sq * aB.y, 0.0, sq * aB.x + cq * aB.y);
         vec3 R = vec3(cy, 0.0, sy);
         vec3 F = vec3(-sy, 0.0, cy);
         float dc = length(iOff.xz - uCenter.xz);
         float fade = 1.0 - smoothstep(uRadius * 0.55, uRadius, dc);
-        float hgt = iDat.x * fade;
+        float hgt = iDat.x * fade * aB.z;
         // 바람: 큰 물결 + 잔떨림
         float gust = sin(uTime * 1.3 + iOff.x * 0.11 + iOff.z * 0.07) * 0.5 + 0.5;
         float flutter = sin(uTime * 4.1 + iDat.w * 6.28 + iOff.x * 0.9);
         vec2 windDir = normalize(vec2(1.0, 0.35));
         float bend = (0.12 + 0.35 * gust * uWind + 0.05 * flutter) * t * t;
-        vec3 off = (F * iDat.z * 0.6 + vec3(windDir.x, 0.0, windDir.y) * bend) * hgt;
+        vec3 off = (F * iDat.z * 0.6 + vec3(windDir.x, 0.0, windDir.y) * bend + tuft * 3.2 * t * t) * hgt;
         // 밟힌 풀은 바깥으로 눕는다
         vec2 dp = iOff.xz - uPlayer.xz;
         float dpl = length(dp);
@@ -89,8 +109,8 @@ export function createGrass(scene, { hf, ground, tier, avoid }) {
         vTint = iTint;
         vec3 objectNormal = normalize(F * 0.45 + vec3(0.0, 1.0, 0.0) + vec3(windDir.x, 0.0, windDir.y) * bend * 0.4);`)
       .replace('#include <begin_vertex>', `
-        float wid = (0.055 + 0.05 * iDat.y) * (0.6 + 0.4 * fade);
-        vec3 transformed = iOff.xyz + R * position.x * wid + vec3(0.0, y, 0.0) + off;`);
+        float wid = (0.046 + 0.034 * iDat.y) * (0.6 + 0.4 * fade);
+        vec3 transformed = iOff.xyz + tuft * fade + R * position.x * wid + vec3(0.0, y, 0.0) + off;`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
         ${SEASON_GLSL}
@@ -177,6 +197,7 @@ export function createGrass(scene, { hf, ground, tier, avoid }) {
     geo.index = blade.index;
     geo.setAttribute('position', blade.attributes.position);
     geo.setAttribute('normal', blade.attributes.normal);
+    geo.setAttribute('aB', blade.attributes.aB);
     geo.setAttribute('iOff', new THREE.InstancedBufferAttribute(bufOff.slice(0, c * 4), 4));
     geo.setAttribute('iDat', new THREE.InstancedBufferAttribute(bufDat.slice(0, c * 4), 4));
     geo.setAttribute('iTint', new THREE.InstancedBufferAttribute(bufTint.slice(0, c * 3), 3));

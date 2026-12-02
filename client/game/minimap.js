@@ -265,7 +265,8 @@ export function paintMinimap(ctx2d, terrain, bounds, px) {
       let c;
       if (h < -0.3) c = [52, 112, 132];
       else if (h < 1.3) c = [214, 196, 146];
-      else if (h > 17) c = [128, 122, 112];
+      else if (terrain.riverDist && terrain.riverDist(x, z) < 0.5) c = [82, 142, 170]; // 강(v3.16)
+      else if (h > 17) { const k = Math.min(1, (h - 17) / 70); c = [128 + 90 * k, 122 + 94 * k, 112 + 100 * k]; } // 높을수록 밝은 바위·눈
       else {
         const g = 0.85 + 0.15 * valueNoise(x / 12, z / 12, 9);
         c = [106 * g + h * 2, 150 * g - h * 1.5, 84 * g];

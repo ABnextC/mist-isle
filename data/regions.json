@@ -41,6 +41,36 @@
         "shore": 40,
         "edge": 40,
         "keep": 2
+      },
+      "mountains": {
+        "count": 1,
+        "rMin": 40,
+        "rMax": 46,
+        "ampMin": 24,
+        "ampMax": 30,
+        "tries": 3000,
+        "shore": 36,
+        "edge": 36,
+        "keep": 14
+      },
+      "rivers": {
+        "count": 2,
+        "minH": 12,
+        "maxH": 30,
+        "cell": 8,
+        "tries": 4000,
+        "sep": 70,
+        "minLen": 90,
+        "climb": 9,
+        "wiggle": 3,
+        "sink": 0.6,
+        "depth": 0.9,
+        "wMin": 3,
+        "wMax": 7,
+        "grow": 0.02,
+        "bank": 7,
+        "keep": 30,
+        "edge": 50
       }
     },
     "settlements": [
@@ -1442,6 +1472,36 @@
         "shore": 40,
         "edge": 40,
         "keep": 2
+      },
+      "mountains": {
+        "count": 1,
+        "rMin": 50,
+        "rMax": 56,
+        "ampMin": 32,
+        "ampMax": 40,
+        "tries": 3000,
+        "shore": 36,
+        "edge": 36,
+        "keep": 14
+      },
+      "rivers": {
+        "count": 2,
+        "minH": 12,
+        "maxH": 34,
+        "cell": 8,
+        "tries": 4000,
+        "sep": 70,
+        "minLen": 90,
+        "climb": 9,
+        "wiggle": 3,
+        "sink": 0.6,
+        "depth": 0.9,
+        "wMin": 3,
+        "wMax": 7,
+        "grow": 0.02,
+        "bank": 7,
+        "keep": 30,
+        "edge": 50
       }
     },
     "settlements": [
@@ -3002,6 +3062,36 @@
         "shore": 40,
         "edge": 40,
         "keep": 2
+      },
+      "mountains": {
+        "count": 2,
+        "rMin": 70,
+        "rMax": 82,
+        "ampMin": 50,
+        "ampMax": 68,
+        "tries": 3000,
+        "shore": 36,
+        "edge": 36,
+        "keep": 14
+      },
+      "rivers": {
+        "count": 3,
+        "minH": 22,
+        "maxH": 52,
+        "cell": 8,
+        "tries": 4000,
+        "sep": 70,
+        "minLen": 90,
+        "climb": 9,
+        "wiggle": 3,
+        "sink": 0.6,
+        "depth": 0.9,
+        "wMin": 3,
+        "wMax": 7,
+        "grow": 0.02,
+        "bank": 7,
+        "keep": 30,
+        "edge": 50
       }
     },
     "settlements": [
@@ -3811,6 +3901,36 @@
         "shore": 40,
         "edge": 40,
         "keep": 2
+      },
+      "mountains": {
+        "count": 2,
+        "rMin": 76,
+        "rMax": 92,
+        "ampMin": 54,
+        "ampMax": 72,
+        "tries": 3000,
+        "shore": 36,
+        "edge": 36,
+        "keep": 14
+      },
+      "rivers": {
+        "count": 3,
+        "minH": 22,
+        "maxH": 52,
+        "cell": 8,
+        "tries": 4000,
+        "sep": 70,
+        "minLen": 90,
+        "climb": 9,
+        "wiggle": 3,
+        "sink": 0.6,
+        "depth": 0.9,
+        "wMin": 3,
+        "wMax": 7,
+        "grow": 0.02,
+        "bank": 7,
+        "keep": 30,
+        "edge": 50
       }
     },
     "settlements": [

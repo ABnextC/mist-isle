@@ -270,7 +270,7 @@ export function createFlora(scene, { hf, paths, ground, region, tier, mats, ctex
         if (nearNode(px, pz, 4.5) || groups.some((g) => Math.hypot(g.x - px, g.z - pz) < g.radius + 3)) continue;
         if (towns.some((town) => Math.hypot(px - town.x, pz - town.z) < town.radius + 6)) continue;
         const g = groundAt(hf, paths, px, pz);
-        if (g.path > 0.15 || hf.slope(px, pz) > 0.6) continue;
+        if (g.path > 0.15 || g.river > 0.05 || hf.slope(px, pz) > 0.6) continue;
         const v = Math.floor(R() * 3);
         pineLists[v].push({ x: px, y: g.h - 0.2, z: pz, ry: R() * 6.28, s: 0.6 + R() * 0.45 });
         if (R() < 0.6) bushLists[Math.floor(R() * 2)].push({ x: px + (R() - 0.5) * 5, y: g.h - 0.1, z: pz + (R() - 0.5) * 5, ry: R() * 6.28, s: 0.7 + R() * 0.6 });
@@ -299,7 +299,7 @@ export function createFlora(scene, { hf, paths, ground, region, tier, mats, ctex
       const pz = z + (R() - 0.5) * inner;
       if (towns.some((town) => Math.hypot(px - town.x, pz - town.z) < town.radius + 4)) continue;
       const g = groundAt(hf, paths, px, pz);
-      if (g.path > 0.2) continue;
+      if (g.path > 0.2 || g.river > 0.05) continue;
       const roll = R();
       if (g.grass > 0.6 && g.h > 1.8 && !((zoneAt(pz)?.bare || 0) > 0.5)) {
         if (roll < 0.05 * k * 3 && !nearNode(px, pz, 2.5)) flowers.push({ x: px, y: g.h - 0.02, z: pz, ry: R() * 6.28, s: 0.7 + R() * 0.6 });
@@ -328,7 +328,7 @@ export function createFlora(scene, { hf, paths, ground, region, tier, mats, ctex
       p += 0.004;
       if (R() > p) continue;
       if (towns.some((town) => Math.hypot(px - town.x, pz - town.z) < town.radius + 8)) continue;
-      if (paths.sample(px, pz) > 0.05 || nearNode(px, pz, 4)) continue;
+      if (paths.sample(px, pz) > 0.05 || (paths.river && paths.river(px, pz) > 0.05) || nearNode(px, pz, 4)) continue;
       const g = groundAt(hf, paths, px, pz);
       const mossy = inZone(pz) || g.canopy > 0.3 || R() < 0.3;
       const n = 1 + Math.floor(R() * (sl > 0.35 ? 3 : 2));
@@ -361,7 +361,7 @@ export function createFlora(scene, { hf, paths, ground, region, tier, mats, ctex
       const wood = inZone(pz) || band;
       if (!wood) continue;
       const g = groundAt(hf, paths, px, pz);
-      if (g.path > 0.1 || g.h < (inSwamp(pz) ? 0.25 : 1.6) || g.rock > 0.4) continue;
+      if (g.path > 0.1 || g.river > 0.05 || g.h < (inSwamp(pz) ? 0.25 : 1.6) || g.rock > 0.4) continue;
       const shade = Math.max(g.canopy, inZone(pz) ? 0.5 : 0);
       if (shade < 0.25) continue;
       const roll = R();

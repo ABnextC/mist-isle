@@ -56,6 +56,9 @@ function relocateNodes(st, data, ctx) {
 export const coastFix = (st, data) => terrainFix(st, data, 'coast', 0x314c05);
 // v3.15 지형 굴곡: 같은 방식으로 구릉·분지가 올라선 자리를 살피고, 서식지를 벗어난 노드는 다시 자리를 잡는다.
 export const reliefFix = (st, data) => terrainFix(st, data, 'relief', 0x315a11);
+// v3.16 높은 산·강: 산이 솟은 자리의 서식지 밖 노드와, 물길 안으로 들어온 노드·짐승·사람을 같은 방식으로 살핀다
+export const mountainsFix = (st, data) => terrainFix(st, data, 'mountains', 0x316a21);
+export const riversFix = (st, data) => terrainFix(st, data, 'rivers', 0x316b22);
 
 function terrainFix(st, data, key, salt) {
   const rs = data.lists.regions;
@@ -911,6 +914,16 @@ const MIGRATIONS = [
     run(st, data) {
       st.meta.engine = '3.15.0';
       reliefFix(st, data);
+    },
+  },
+  {
+    // v3.16 높은 산·강: 산(50~100 m)이 솟고 물길이 파인 자리를 살핀다
+    from: 50,
+    to: 51,
+    run(st, data) {
+      st.meta.engine = '3.16.0';
+      mountainsFix(st, data);
+      riversFix(st, data);
     },
   },
 ];

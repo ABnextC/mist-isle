@@ -85,7 +85,7 @@ export function buildHeightField(terrain, n) {
 export function makePathMask(region, terrain) {
   const N = 512;
   const { x0, z0, size } = AREA;
-  const data = new Uint8Array(N * N * 2);
+  const data = new Uint8Array(N * N * 4); // R 길·마당, G 해안 자갈 띠, B 강 바닥·물가(v3.16)
   const t = region.settlements[0];
   const f = region.settlements[1];
   const segs = [];
@@ -131,13 +131,15 @@ export function makePathMask(region, terrain) {
           v = Math.max(v, sstep(w + 1.2, w - 0.6, d + wob) * 0.92);
         }
       }
-      data[(j * N + i) * 2] = Math.round(v * 255);
+      data[(j * N + i) * 4] = Math.round(v * 255);
+      data[(j * N + i) * 4 + 3] = 255;
+      data[(j * N + i) * 4 + 2] = terrain.riverDist ? Math.round((1 - sstep(0.3, 3.5, terrain.riverDist(x, z))) * 255) : 0;
       // 해안 띠: 모래 바로 위 몇 m(자갈이 깔리는 곳)
       const d = z - terrain.shoreZ(x) + (fbm3(x * 0.09, z * 0.09) - 0.5) * 6;
-      data[(j * N + i) * 2 + 1] = Math.round(sstep(3, 7, d) * (1 - sstep(11, 18, d)) * 255);
+      data[(j * N + i) * 4 + 1] = Math.round(sstep(3, 7, d) * (1 - sstep(11, 18, d)) * 255);
     }
   }
-  const tex = new THREE.DataTexture(data, N, N, THREE.RGFormat, THREE.UnsignedByteType);
+  const tex = new THREE.DataTexture(data, N, N, THREE.RGBAFormat, THREE.UnsignedByteType);
   tex.magFilter = THREE.LinearFilter;
   tex.minFilter = THREE.LinearFilter;
   tex.needsUpdate = true;
@@ -145,15 +147,21 @@ export function makePathMask(region, terrain) {
     const i = Math.floor(((x - x0) / size) * N);
     const j = Math.floor(((z - z0) / size) * N);
     if (i < 0 || j < 0 || i >= N || j >= N) return 0;
-    return data[(j * N + i) * 2] / 255;
+    return data[(j * N + i) * 4] / 255;
   };
   const coast = (x, z) => {
     const i = Math.floor(((x - x0) / size) * N);
     const j = Math.floor(((z - z0) / size) * N);
     if (i < 0 || j < 0 || i >= N || j >= N) return 0;
-    return data[(j * N + i) * 2 + 1] / 255;
+    return data[(j * N + i) * 4 + 1] / 255;
   };
-  return { tex, sample, coast };
+  const river = (x, z) => {
+    const i = Math.floor(((x - x0) / size) * N);
+    const j = Math.floor(((z - z0) / size) * N);
+    if (i < 0 || j < 0 || i >= N || j >= N) return 0;
+    return data[(j * N + i) * 4 + 2] / 255;
+  };
+  return { tex, sample, coast, river };
 }
 
 // ── 나무 그늘 지도(v0.4.2) ─────────────────────────────
@@ -219,18 +227,19 @@ export function groundAt(hf, paths, x, z, extra = null) {
   const rock = Math.min(1, sstep(0.42, 0.62, slope + (m1 - 0.5) * 0.15) + sstep(24, 30, h + m1 * 4));
   const shore = paths.coast(x, z) * sstep(1.0, 1.4, h);
   const scree = sstep(0.3, 0.42, slope) * (1 - sstep(0.52, 0.62, slope));
-  let gravel = Math.min(1, shore * sstep(0.48, 0.66, m3) + scree * sstep(0.42, 0.6, m3) * 0.8) * (1 - rock);
+  const river = paths.river ? paths.river(x, z) : 0; // 강 바닥·물가는 자갈이다(v3.16)
+  let gravel = Math.max(Math.min(1, shore * sstep(0.48, 0.66, m3) + scree * sstep(0.42, 0.6, m3) * 0.8) * (1 - rock), river * (1 - rock));
   let dirt = Math.max(path, sstep(0.68, 0.78, m1) * 0.5) * (1 - sand) * (1 - rock);
   const rag = (m2 - 0.5) * 0.35 + (fbm3(x * 0.9 + 3.1, z * 0.9 + 3.1) - 0.5) * 0.3;
   let litter = Math.min(1, sstep(0.15, 0.55, canopy + rag) + zone * sstep(0.3, 0.55, m2) * 0.9) * (1 - sand) * (1 - rock) * (1 - path);
   // 맨땅 구역(v0.9 잿빛 능선·설원): 풀이 자라지 않는다
   const bare = extra?.bare ? extra.bare[0] * zone * (1 - zone2) + extra.bare[1] * zone2 : 0;
   const grass = (1 - sand) * (1 - dirt) * (1 - litter) * (1 - rock) * (1 - gravel) * (1 - bare);
-  sand *= (1 - rock * 0.7) * (1 - gravel * 0.6);
+  sand *= (1 - rock * 0.7) * (1 - gravel * 0.6) * (1 - river);
   dirt *= 1 - gravel * 0.5;
   litter *= 1 - gravel;
   const macro = fbm3(x * 0.012 + 41, z * 0.012 + 41);
-  return { h, grass, dirt, sand, rock, gravel, litter, path, canopy, zone, zone2, m2, macro };
+  return { h, grass, dirt, sand, rock, gravel, litter, path, river, canopy, zone, zone2, m2, macro };
 }
 
 // ── 땅 재질 ─────────────────────────────────────────
@@ -319,7 +328,7 @@ function terrainMaterial(tex, paths, canopy, tier, zone = [1e9, 10], zone2 = nul
         float m3 = fbm3(xz * 0.13 + 23.0);
         float kv = fbm3(xz * 0.07 + 5.0);
         vec2 auv = (xz - uArea.xy) / uArea.z;
-        vec2 pathT = texture2D(tPath, auv).rg;
+        vec3 pathT = texture2D(tPath, auv).rgb;
         float path = pathT.r;
         float canopy = texture2D(tCanopy, auv).r;
         float zoneF = smoothstep(uZone.x - uZone.y, uZone.x + uZone.y, vWPos.z + (m1 - 0.5) * 10.0);
@@ -329,12 +338,12 @@ function terrainMaterial(tex, paths, canopy, tier, zone = [1e9, 10], zone2 = nul
         float wRock = clamp(smoothstep(0.42, 0.62, slope + (m1 - 0.5) * 0.15) + smoothstep(24.0, 30.0, hgt + m1 * 4.0), 0.0, 1.0);
         float shore = pathT.g * smoothstep(1.0, 1.4, hgt);
         float scree = smoothstep(0.3, 0.42, slope) * (1.0 - smoothstep(0.52, 0.62, slope));
-        float wGrav = clamp(shore * smoothstep(0.48, 0.66, m3) + scree * smoothstep(0.42, 0.6, m3) * 0.8, 0.0, 1.0) * (1.0 - wRock);
+        float wGrav = max(clamp(shore * smoothstep(0.48, 0.66, m3) + scree * smoothstep(0.42, 0.6, m3) * 0.8, 0.0, 1.0) * (1.0 - wRock), pathT.b * (1.0 - wRock));
         float wDirt = max(path, smoothstep(0.68, 0.78, m1) * 0.5) * (1.0 - wSand) * (1.0 - wRock);
         float rag = (m2 - 0.5) * 0.35 + (fbm3(xz * 0.9 + 3.1) - 0.5) * 0.3;
         float wLit = clamp(smoothstep(0.15, 0.55, canopy + rag) + zoneF * smoothstep(0.3, 0.55, m2) * 0.9, 0.0, 1.0) * (1.0 - wSand) * (1.0 - wRock) * (1.0 - path);
         float wGrass = (1.0 - wSand) * (1.0 - wDirt) * (1.0 - wLit) * (1.0 - wRock) * (1.0 - wGrav);
-        wSand *= (1.0 - wRock * 0.7) * (1.0 - wGrav * 0.6);
+        wSand *= (1.0 - wRock * 0.7) * (1.0 - wGrav * 0.6) * (1.0 - pathT.b);
         wDirt *= 1.0 - wGrav * 0.5;
         wLit *= 1.0 - wGrav;
         vec4 A0 = vec4(0.0); vec4 N0 = vec4(0.5, 0.5, 1.0, 1.0);

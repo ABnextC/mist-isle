@@ -160,6 +160,47 @@ export function makeTerrain(region, worldSeed) {
     return h;
   };
 
+  // 높은 산(v3.16): 큰 빈 땅에 50~100m 산을 올린다. 구릉(relief)과 따로 계산해 둘이 서로의 자리를 흔들지 않는다.
+  // 정착지·터(모든 site)와 바닷가·가장자리를 크게 비켜 선다. 산 둘레는 완만하게 사라진다.
+  const MT = !SH && T.mountains ? T.mountains : null;
+  const peaks = [];
+  if (MT) {
+    const keepAll = [...(region.settlements || []).map((t) => [t.x, t.z, t.radius]),
+      ...(region.sites || []).map((st) => (st.beach ? [st.beach[0], shoreZ(st.beach[0]) + st.beach[1], st.r || 12] : [st.x, st.z, st.r || 12]))];
+    const u = (k) => hash2(k, 29, s + 4501);
+    for (let k = 0; k < MT.tries && peaks.length < MT.count; k++) {
+      const r = MT.rMin + (MT.rMax - MT.rMin) * u(k * 5 + 1);
+      const fr = r + 12;
+      const cx = x0 + MT.edge + fr + (x1 - x0 - 2 * (MT.edge + fr)) * u(k * 5 + 2);
+      const cz = z0 + MT.shore + fr + (z1 - z0 - MT.shore - MT.edge - 2 * fr) * u(k * 5 + 3);
+      if (cx - fr < x0 + MT.edge || cx + fr > x1 - MT.edge || cz + fr > z1 - MT.edge) continue;
+      if (SW && cz + fr > SW.z0 - SW.fade * 2) continue;
+      if (CO && coastEdge(cx, cz) < fr + 12) continue;
+      if (keepAll.some((q) => Math.hypot(cx - q[0], cz - q[1]) < q[2] + fr + MT.keep)) continue;
+      if (peaks.some((f) => Math.hypot(cx - f.x, cz - f.z) < (f.r + fr) * 0.8)) continue;
+      peaks.push({ x: cx, z: cz, r, a: MT.ampMin + (MT.ampMax - MT.ampMin) * u(k * 5 + 4) });
+    }
+  }
+  const mountainAt = (x, z) => {
+    let h = 0;
+    const wx = (valueNoise(x / 60, z / 60, s + 4511) - 0.5) * 14;
+    const wz = (valueNoise(x / 60 + 7.1, z / 60, s + 4513) - 0.5) * 14;
+    for (const f of peaks) {
+      const dx = x + wx - f.x;
+      const dz = z + wz - f.z;
+      if (dx > f.r || dx < -f.r || dz > f.r || dz < -f.r) continue;
+      const q = (dx * dx + dz * dz) / (f.r * f.r);
+      if (q < 1) {
+        const w = 1 - q;
+        // 봉우리는 뾰족하게, 기슭은 넓게. 잔 바위 굴곡을 얹는다
+        const ridge = 1 - Math.abs(2 * fbm(x / 52, z / 52, s + 4519, 3) - 1); // 능선처럼 길게 이어지는 굴곡
+        const crag = 0.82 + 0.14 * fbm(x / 38, z / 38, s + 4517, 3) + 0.3 * (ridge - 0.5) * w;
+        h += f.a * w * w * (3 - 2 * w) * crag;
+      }
+    }
+    return h;
+  };
+
   function baseHeight(x, z) {
     const d = coastD ? coastD(x, z) : z - shoreZ(x); // 해안선에서 뭍 쪽으로 잰 거리
     let h = d < 0
@@ -172,6 +213,7 @@ export function makeTerrain(region, worldSeed) {
       const rl = reliefAt(x, z) * smoothstep(12, 50, d);
       h = rl < 0 ? Math.max(h + rl, Math.min(h, 1.2)) : h + rl;
     }
+    if (MT) h += mountainAt(x, z) * smoothstep(12, 60, d);
     // 늪(v0.6): swamp.z0 북쪽은 물 높이 가까이 내려앉는다. 웅덩이(물)와 진흙 둔덕이 섞인다
     if (SW) {
       const k = smoothstep(SW.z0 - SW.fade, SW.z0 + SW.fade, z + (valueNoise(x / 40, 9.5, s + 13) - 0.5) * 24);
@@ -200,8 +242,198 @@ export function makeTerrain(region, worldSeed) {
   // 늪 마을 같은 자리(v0.6)도 flat 높이로 다진다(물 위 마른 땅)
   for (const st of region.sites || []) if (st.flat != null && st.x != null) towns.push({ x: st.x, z: st.z, radius: st.r, h: st.flat === 'local' ? baseHeight(st.x, st.z) : st.flat });
 
+  // 강·개울(v3.16): 산에서 바다까지 내리막으로 흐르는 물길. 바다 쪽에서 퍼지는 최단 경로(오르막은 비싸다)로 물길을 잡고,
+  // 물길을 따라 평평한 바닥을 판다. 물 높이(surf)는 하류로 갈수록 낮아지기만 한다. 걸어서 건널 수 있다(바닥은 물 아래 0.9m, 바다 입구는 -0.75m까지).
+  // 마을·터·늪·가장자리는 크게 비켜 가고, 지류는 이미 있는 물길을 만나면 거기서 합쳐진다.
+  const RV = !SH && T.rivers ? T.rivers : null;
+  const rivers = [];
+  const segs = []; // [ax, az, bx, bz, riverIndex, surfA, surfB, wA, wB]
+  const segGrid = new Map();
+  const RC = 16;
+  if (RV) {
+    const keepAll = [...(region.settlements || []).map((t) => [t.x, t.z, t.radius]),
+      ...(region.sites || []).map((st) => (st.beach ? [st.beach[0], shoreZ(st.beach[0]) + st.beach[1], st.r || 12] : [st.x, st.z, st.r || 12]))];
+    const C = RV.cell;
+    const nx = Math.floor((x1 - x0) / C) + 1;
+    const nz = Math.floor((z1 - z0) / C) + 1;
+    const cx = (i) => x0 + i * C;
+    const cz = (j) => z0 + j * C;
+    const H = new Float32Array(nx * nz);
+    const blocked = new Uint8Array(nx * nz);
+    for (let j = 0; j < nz; j++) {
+      for (let i = 0; i < nx; i++) {
+        const x = cx(i);
+        const z = cz(j);
+        const k = j * nx + i;
+        H[k] = baseHeight(x, z);
+        blocked[k] = (x < x0 + RV.edge || x > x1 - RV.edge || z > z1 - RV.edge || (SW && z > SW.z0 - SW.fade * 2)
+          || keepAll.some((q) => Math.hypot(x - q[0], z - q[1]) < q[2] + RV.keep)) ? 1 : 0;
+      }
+    }
+    // 바다 쪽 모래(높이 0.9 미만)에서 시작해 안쪽으로 퍼지는 다익스트라. parent는 물이 흘러가는 다음 칸
+    const parent = new Int32Array(nx * nz).fill(-1);
+    const dist = new Float64Array(nx * nz).fill(Infinity);
+    const heap = [];
+    const push = (d, k) => {
+      heap.push([d, k]);
+      let c = heap.length - 1;
+      while (c > 0) { const p = (c - 1) >> 1; if (heap[p][0] <= heap[c][0]) break; [heap[p], heap[c]] = [heap[c], heap[p]]; c = p; }
+    };
+    const pop = () => {
+      const top = heap[0];
+      const last = heap.pop();
+      if (heap.length) {
+        heap[0] = last;
+        let c = 0;
+        for (;;) {
+          const l = c * 2 + 1;
+          const r = l + 1;
+          let m = c;
+          if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
+          if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
+          if (m === c) break;
+          [heap[m], heap[c]] = [heap[c], heap[m]];
+          c = m;
+        }
+      }
+      return top;
+    };
+    for (let k = 0; k < nx * nz; k++) if (!blocked[k] && H[k] < 0.9 && H[k] > -2.5) { dist[k] = 0; push(0, k); }
+    const NB = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
+    while (heap.length) {
+      const [d, a] = pop();
+      if (d > dist[a]) continue;
+      const ai = a % nx;
+      const aj = (a - ai) / nx;
+      for (const [di, dj] of NB) {
+        const bi = ai + di;
+        const bj = aj + dj;
+        if (bi < 0 || bj < 0 || bi >= nx || bj >= nz) continue;
+        const b = bj * nx + bi;
+        if (blocked[b]) continue;
+        const L = Math.hypot(di, dj) * C;
+        // b에서 a로 물이 흐른다. a가 b보다 높으면(오르막) 비싸다
+        const nd = d + L * (1 + 0.5 * hash2(bi, bj, s + 4801)) + RV.climb * Math.max(0, H[a] - H[b]);
+        if (nd < dist[b]) { dist[b] = nd; parent[b] = a; push(nd, b); }
+      }
+    }
+    // 원천 고르기: 높은 칸을 무작위로 뽑아, 서로 떨어져 있고 바다까지 닿으며 길이가 충분한 것만
+    const claimed = new Map(); // 칸 → 물길 번호
+    const srcs = [];
+    for (let t = 0; t < RV.tries && rivers.length < RV.count; t++) {
+      const i = Math.floor(hash2(t, 3, s + 4811) * nx);
+      const j = Math.floor(hash2(t, 5, s + 4811) * nz);
+      const k0 = j * nx + i;
+      if (blocked[k0] || H[k0] < RV.minH || H[k0] > RV.maxH || dist[k0] === Infinity) continue;
+      if (srcs.some((q) => Math.hypot(cx(i) - q[0], cz(j) - q[1]) < RV.sep)) continue;
+      const cells = [];
+      let k = k0;
+      let join = -1;
+      for (let g = 0; g < 400 && k >= 0; g++) {
+        if (claimed.has(k)) { join = claimed.get(k); cells.push(k); break; }
+        cells.push(k);
+        k = parent[k];
+      }
+      if (cells.length * C < RV.minLen) continue;
+      const ri = rivers.length;
+      for (const c of cells) if (!claimed.has(c)) claimed.set(c, ri);
+      srcs.push([cx(i), cz(j)]);
+      // 칸 중심 → 부드럽게(Chaikin 2번) → 옆으로 살짝 일렁이게
+      let pts = cells.map((c) => [cx(c % nx), cz(Math.floor(c / nx))]);
+      for (let it = 0; it < 2; it++) {
+        const q = [pts[0]];
+        for (let n = 0; n + 1 < pts.length; n++) {
+          const A = pts[n];
+          const B = pts[n + 1];
+          q.push([A[0] * 0.75 + B[0] * 0.25, A[1] * 0.75 + B[1] * 0.25], [A[0] * 0.25 + B[0] * 0.75, A[1] * 0.25 + B[1] * 0.75]);
+        }
+        q.push(pts[pts.length - 1]);
+        pts = q;
+      }
+      pts = pts.map((pt, n) => {
+        const a = pts[Math.max(0, n - 1)];
+        const b = pts[Math.min(pts.length - 1, n + 1)];
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        const off = (valueNoise(pt[0] / 26, pt[1] / 26, s + 4821) - 0.5) * 2 * RV.wiggle * (n > 0 && n < pts.length - 1 ? 1 : 0);
+        return [pt[0] - ((b[1] - a[1]) / len) * off, pt[1] + ((b[0] - a[0]) / len) * off];
+      });
+      // 물 높이: 땅보다 sink만큼 낮게 따라가되 하류로 갈수록 낮아지기만 한다. 바다 입구는 0.15 아래로 내리지 않는다(바닥 -0.75 이상)
+      let surf = Infinity;
+      const raw = pts.map((pt) => baseHeight(pt[0], pt[1]) - RV.sink);
+      const sf = raw.map((v) => { surf = Math.min(surf - 0.01, v); return Math.max(0.15, surf); });
+      // 이동 평균으로 고르고 다시 내리막만 남긴다
+      const sm = sf.map((_, n) => { let a = 0; let c = 0; for (let m = Math.max(0, n - 4); m <= Math.min(sf.length - 1, n + 4); m++) { a += sf[m]; c++; } return a / c; });
+      let lo = Infinity;
+      const surfs = sm.map((v) => { lo = Math.min(lo, v); return lo; });
+      // 지류가 본류에 합쳐지는 끝은 본류 물 높이와 맞춘다(아래로 이어붙임)
+      if (join >= 0) {
+        const m = rivers[join];
+        let best = 1e9;
+        let bs = surfs[surfs.length - 1];
+        const e = pts[pts.length - 1];
+        for (const q of m.pts) { const dd = Math.hypot(q[0] - e[0], q[1] - e[1]); if (dd < best) { best = dd; bs = q[2]; } }
+        surfs[surfs.length - 1] = Math.max(surfs[surfs.length - 1], bs);
+        for (let n = surfs.length - 2; n >= 0; n--) surfs[n] = Math.max(surfs[n], surfs[n + 1]);
+      }
+      let run = 0;
+      const out = pts.map((pt, n) => {
+        if (n) run += Math.hypot(pt[0] - pts[n - 1][0], pt[1] - pts[n - 1][1]);
+        return [pt[0], pt[1], surfs[n], Math.min(RV.wMax, RV.wMin + run * RV.grow)];
+      });
+      rivers.push({ pts: out, join });
+    }
+    rivers.forEach((rv, ri) => {
+      for (let n = 0; n + 1 < rv.pts.length; n++) {
+        const A = rv.pts[n];
+        const B = rv.pts[n + 1];
+        const idx = segs.length;
+        segs.push([A[0], A[1], B[0], B[1], ri, A[2], B[2], A[3], B[3]]);
+        const pad = Math.max(A[3], B[3]) / 2 + RV.bank + 2;
+        const ix0 = Math.floor((Math.min(A[0], B[0]) - pad) / RC);
+        const ix1 = Math.floor((Math.max(A[0], B[0]) + pad) / RC);
+        const iz0 = Math.floor((Math.min(A[1], B[1]) - pad) / RC);
+        const iz1 = Math.floor((Math.max(A[1], B[1]) + pad) / RC);
+        for (let gx = ix0; gx <= ix1; gx++) for (let gz = iz0; gz <= iz1; gz++) { const key = gx * 4096 + gz; const l = segGrid.get(key); if (l) l.push(idx); else segGrid.set(key, [idx]); }
+      }
+    });
+  }
+  // 점 (x,z)에서 물길 가운데까지 거리와 그 자리 물 높이·폭. 물길마다 가장 가까운 마디만 쓴다
+  const bestSeg = new Map();
+  function riverNear(x, z) {
+    const l = segGrid.get(Math.floor(x / RC) * 4096 + Math.floor(z / RC));
+    if (!l) return null;
+    bestSeg.clear();
+    for (const i of l) {
+      const sg = segs[i];
+      const abx = sg[2] - sg[0];
+      const abz = sg[3] - sg[1];
+      const len2 = abx * abx + abz * abz || 1;
+      const t = Math.max(0, Math.min(1, ((x - sg[0]) * abx + (z - sg[1]) * abz) / len2));
+      const dd = Math.hypot(x - (sg[0] + abx * t), z - (sg[1] + abz * t));
+      const cur = bestSeg.get(sg[4]);
+      if (!cur || dd < cur[0]) bestSeg.set(sg[4], [dd, sg[5] + (sg[6] - sg[5]) * t, sg[7] + (sg[8] - sg[7]) * t]);
+    }
+    return bestSeg.size ? bestSeg : null;
+  }
+  // 물길 가운데에서 물가까지 남은 거리(m, 물 안은 음수). 물길 없으면 Infinity
+  function riverDist(x, z) {
+    let m = Infinity;
+    const r = riverNear(x, z);
+    if (r) for (const [dd, , w] of r.values()) m = Math.min(m, dd - w / 2);
+    return m;
+  }
+
   function height(x, z) {
     let h = baseHeight(x, z);
+    if (RV) {
+      const r = riverNear(x, z);
+      if (r) {
+        for (const [dd, surf, w] of r.values()) {
+          const k = 1 - smoothstep(w / 2 + 1, w / 2 + RV.bank, dd);
+          if (k > 0) h = h + (surf - RV.depth - h) * k;
+        }
+      }
+    }
     for (const t of towns) {
       const dt = Math.hypot(x - t.x, z - t.z);
       if (dt < t.radius + 16) {
@@ -223,6 +455,8 @@ export function makeTerrain(region, worldSeed) {
     shoreZ,
     walkable,
     seed: s,
+    rivers,
+    riverDist,
     // 해안선에서 뭍 쪽으로 inland m 들어간 점
     beachPoint: (x, inland) => [x, shoreZ(x) + inland],
   };
@@ -251,6 +485,7 @@ export function makeWorld(regions, worldSeed) {
     regionAt: (x) => regionAt(regions, x),
     of: (id) => by.get(id),
     seed: by.get(regions[0].id).seed,
+    riverDist: (x, z) => at(x).riverDist(x, z),
   };
 }
 
@@ -279,6 +514,7 @@ export function fitsHabitat(terrain, region, nodeType, x, z) {
     if (!zone || zone.id !== nodeType.zone) return false;
     if (nodeType.deep && z < zone.z0 + nodeType.deep) return false;
   } else if (zone) return false;
+  if (terrain.riverDist && terrain.riverDist(x, z) < 5) return false; // 물길 안·물가에는 나지 않는다
   const h = terrain.height(x, z);
   return h >= hab[0] && h <= hab[1];
 }

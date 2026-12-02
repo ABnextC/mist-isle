@@ -4690,6 +4690,22 @@ test('이주 57→58(v3.23): 행위자에 층 0이 생긴다', () => {
   eq(st.actors.p1.floor, 0);
 });
 
+test('이주 57→58: 옛 세계에서 큰 집 터 안에 서 있던 바위·나무는 바깥으로 비킨다', () => {
+  const g = createGame({ data, seed: 7, actors: [{ id: 'p1', kind: 'player' }] });
+  const p = data.housing.plots.find((x) => x.id === 'hp_port_3');
+  const q = plotPos(g._ctx, p);
+  const n = Object.values(g.state.nodes).find((x) => (data.nodes[x.type].solid || 0) > 0);
+  n.x = q.x + 1;
+  n.z = q.z - 1;
+  const obj = JSON.parse(serializeOf(g));
+  obj.dataVersion = 57;
+  obj.state.meta.dataVersion = 57;
+  obj.state.meta.engine = '3.22.0';
+  const st = deserialize(JSON.stringify(obj), data);
+  const m = st.nodes[n.id];
+  ok(Math.hypot(m.x - q.x, m.z - q.z) > 8, '집터 밖으로 나갔다');
+});
+
 test('집 내부: 큰 집 모서리·2층에서도 집 일이 닿는다(nearPlot)', () => {
   const { C, a, b, put } = homeRig('manor');
   put(-b.def.w / 2 + 0.6, -b.def.d / 2 + 0.6, 1);

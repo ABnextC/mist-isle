@@ -659,6 +659,7 @@ function getUp(ctx, a) {
   }
   a.x = Math.round(x * 1000) / 1000;
   a.z = Math.round(z * 1000) / 1000;
+  if (a.floor) a.floor = 0; // 일어나는 곳은 땅(v3.23)
   cb.downUntil = 0;
   cb.stunUntil = 0;
   cb.hp = cb.maxHp;

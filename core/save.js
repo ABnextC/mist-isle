@@ -978,9 +978,32 @@ const MIGRATIONS = [
     // v3.23 집 내부·2층: 행위자에 층(floor)이 생겼다. 늘 땅(0)에서 시작한다
     from: 57,
     to: 58,
-    run(st) {
+    run(st, data) {
       st.meta.engine = '3.23.0';
       for (const a of Object.values(st.actors || {})) if (a.floor === undefined) a.floor = 0;
+      // 큰 집 터 안에 서 있던 단단한 노드(바위·나무)를 바깥으로 비킨다(새 세계는 처음부터 비워 둔다)
+      const big = data.housing?.interiors?.manor;
+      if (!big) return;
+      for (const p of data.housing.plots) {
+        const t = data.settlements?.[p.at];
+        if (!t) continue;
+        const px = t.x + p.dx;
+        const pz = t.z + p.dz;
+        const c = Math.round(Math.cos(p.rot) * 1e5) / 1e5;
+        const sn = Math.round(Math.sin(p.rot) * 1e5) / 1e5;
+        for (const n of Object.values(st.nodes || {})) {
+          const r = data.nodes[n.type]?.solid || 0;
+          if (!(r > 0)) continue;
+          const lx = (n.x - px) * c - (n.z - pz) * sn;
+          const lz = (n.x - px) * sn + (n.z - pz) * c;
+          if (Math.abs(lx) > big.w / 2 + r + 0.4 || Math.abs(lz) > big.d / 2 + r + 0.4) continue;
+          const d = Math.hypot(n.x - px, n.z - pz) || 1;
+          const ux = d > 1e-6 && Math.hypot(n.x - px, n.z - pz) > 1e-6 ? (n.x - px) / d : 1;
+          const uz = Math.hypot(n.x - px, n.z - pz) > 1e-6 ? (n.z - pz) / d : 0;
+          n.x = Math.round((px + ux * 8.6) * 10) / 10;
+          n.z = Math.round((pz + uz * 8.6) * 10) / 10;
+        }
+      }
     },
   },
 ];

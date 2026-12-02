@@ -104,7 +104,16 @@ export function resolveInterior(ctx, a, nx, nz) {
   }
   const segs = b.segs[fl];
   for (const s of segs) {
-    if (crosses(a.x, a.z, nx, nz, s)) return [a.x, a.z]; // 한 걸음에 벽을 뚫지 못한다
+    if (!crosses(a.x, a.z, nx, nz, s)) continue;
+    // 한 걸음에 벽을 뚫지 못한다. 빠른 걸음은 벽을 따라 미끄러지고, 그래도 가로지르면 선다.
+    const wx = s[2] - s[0];
+    const wz = s[3] - s[1];
+    const wl = Math.hypot(wx, wz);
+    const k = ((nx - a.x) * wx + (nz - a.z) * wz) / (wl * wl);
+    nx = a.x + wx * k;
+    nz = a.z + wz * k;
+    for (const o of segs) if (crosses(a.x, a.z, nx, nz, o)) return [a.x, a.z];
+    break;
   }
   for (let pass = 0; pass < 2; pass++) {
     for (const s of segs) {

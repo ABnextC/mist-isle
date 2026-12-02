@@ -20,5 +20,5 @@
   "terrain_spread_max_m": 1.13,
   "node_conflicts": "hp_port_3(seed7 stone, seed11 birch), hp_port_2 manor(seed 2026 stone) -> 집터 7.4m 비움"
  },
- "tests_added": 14
+ "tests_added": 15
 }

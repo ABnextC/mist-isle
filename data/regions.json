@@ -2053,6 +2053,48 @@
           6
         ],
         "rotating": 0
+      },
+      {
+        "node": "node_pine",
+        "cluster": [
+          4,
+          9
+        ],
+        "rotating": 1,
+        "nodes": [
+          6,
+          10
+        ],
+        "radius": [
+          15,
+          30
+        ],
+        "life": [
+          5,
+          9
+        ],
+        "common": 10
+      },
+      {
+        "node": "node_flax",
+        "cluster": [
+          4,
+          9
+        ],
+        "rotating": 1,
+        "nodes": [
+          6,
+          10
+        ],
+        "radius": [
+          15,
+          30
+        ],
+        "life": [
+          5,
+          9
+        ],
+        "common": 10
       }
     ],
     "zones": [
@@ -3277,6 +3319,88 @@
           6
         ],
         "rotating": 0
+      },
+      {
+        "node": "node_pine",
+        "cluster": [
+          4,
+          9
+        ],
+        "rotating": 1,
+        "nodes": [
+          6,
+          10
+        ],
+        "radius": [
+          15,
+          30
+        ],
+        "life": [
+          5,
+          9
+        ],
+        "common": 8
+      },
+      {
+        "node": "node_ironwood",
+        "cluster": [
+          4,
+          9
+        ],
+        "rotating": 2,
+        "nodes": [
+          6,
+          10
+        ],
+        "radius": [
+          15,
+          30
+        ],
+        "life": [
+          5,
+          9
+        ]
+      },
+      {
+        "node": "node_flax",
+        "cluster": [
+          4,
+          9
+        ],
+        "rotating": 1,
+        "nodes": [
+          6,
+          10
+        ],
+        "radius": [
+          15,
+          30
+        ],
+        "life": [
+          5,
+          9
+        ],
+        "common": 8
+      },
+      {
+        "node": "node_frostflower",
+        "cluster": [
+          4,
+          9
+        ],
+        "rotating": 2,
+        "nodes": [
+          6,
+          10
+        ],
+        "radius": [
+          15,
+          30
+        ],
+        "life": [
+          5,
+          9
+        ]
       }
     ],
     "zones": [
@@ -3873,6 +3997,67 @@
           6
         ],
         "rotating": 0
+      },
+      {
+        "node": "node_ironwood",
+        "cluster": [
+          4,
+          9
+        ],
+        "rotating": 2,
+        "nodes": [
+          6,
+          10
+        ],
+        "radius": [
+          15,
+          30
+        ],
+        "life": [
+          5,
+          9
+        ]
+      },
+      {
+        "node": "node_mistsilk",
+        "cluster": [
+          4,
+          9
+        ],
+        "rotating": 1,
+        "nodes": [
+          6,
+          10
+        ],
+        "radius": [
+          15,
+          30
+        ],
+        "life": [
+          5,
+          9
+        ],
+        "common": 8
+      },
+      {
+        "node": "node_frostflower",
+        "cluster": [
+          4,
+          9
+        ],
+        "rotating": 2,
+        "nodes": [
+          6,
+          10
+        ],
+        "radius": [
+          15,
+          30
+        ],
+        "life": [
+          5,
+          9
+        ]
       }
     ],
     "zones": [
@@ -4583,6 +4768,47 @@
           6
         ],
         "rotating": 0
+      },
+      {
+        "node": "node_mistsilk",
+        "cluster": [
+          4,
+          9
+        ],
+        "rotating": 1,
+        "nodes": [
+          6,
+          10
+        ],
+        "radius": [
+          15,
+          30
+        ],
+        "life": [
+          5,
+          9
+        ],
+        "common": 8
+      },
+      {
+        "node": "node_frostflower",
+        "cluster": [
+          4,
+          9
+        ],
+        "rotating": 1,
+        "nodes": [
+          6,
+          10
+        ],
+        "radius": [
+          15,
+          30
+        ],
+        "life": [
+          5,
+          9
+        ]
       }
     ],
     "zones": [

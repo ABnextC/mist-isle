@@ -4163,5 +4163,306 @@
     "value": 90,
     "icon": "🦪",
     "note": "진주조개 밭에서 건진다"
+  },
+  {
+    "id": "log_pine",
+    "name": "소나무 원목",
+    "family": "wood",
+    "stage": "raw",
+    "tier": 2,
+    "value": 12,
+    "icon": "🪵",
+    "note": "능선 아래 소나무 숲에서 난다"
+  },
+  {
+    "id": "lumber_pine",
+    "name": "소나무 목재",
+    "family": "wood",
+    "stage": "refined",
+    "tier": 2,
+    "value": 44,
+    "icon": "🪵"
+  },
+  {
+    "id": "log_ironwood",
+    "name": "무쇠목 원목",
+    "family": "wood",
+    "stage": "raw",
+    "tier": 3,
+    "value": 40,
+    "icon": "🪵",
+    "note": "쇠처럼 단단한 나무. 안개가 짙은 곳에서 큰다"
+  },
+  {
+    "id": "lumber_ironwood",
+    "name": "무쇠목 목재",
+    "family": "wood",
+    "stage": "refined",
+    "tier": 3,
+    "value": 150,
+    "icon": "🪵"
+  },
+  {
+    "id": "fiber_flax",
+    "name": "아마 섬유",
+    "family": "fiber",
+    "stage": "raw",
+    "tier": 1,
+    "value": 7,
+    "icon": "🌾"
+  },
+  {
+    "id": "cloth_flax",
+    "name": "아마 천",
+    "family": "fiber",
+    "stage": "refined",
+    "tier": 1,
+    "value": 34,
+    "icon": "🧶"
+  },
+  {
+    "id": "fiber_mist",
+    "name": "안개 명주풀 섬유",
+    "family": "fiber",
+    "stage": "raw",
+    "tier": 3,
+    "value": 30,
+    "icon": "🌾",
+    "note": "안개를 머금어 가늘고 질기다"
+  },
+  {
+    "id": "cloth_mist",
+    "name": "안개 명주",
+    "family": "fiber",
+    "stage": "refined",
+    "tier": 3,
+    "value": 140,
+    "icon": "🧶"
+  },
+  {
+    "id": "herb_frost",
+    "name": "서리꽃",
+    "family": "herb",
+    "stage": "raw",
+    "tier": 3,
+    "value": 36,
+    "icon": "❄️",
+    "note": "찬 바람이 이는 곳에서 핀다"
+  },
+  {
+    "id": "hide_thick",
+    "name": "두꺼운 생가죽",
+    "family": "leather",
+    "stage": "raw",
+    "tier": 2,
+    "value": 24,
+    "icon": "🟫",
+    "note": "큰 짐승에서만 얻는다"
+  },
+  {
+    "id": "leather_thick",
+    "name": "두꺼운 가죽",
+    "family": "leather",
+    "stage": "refined",
+    "tier": 2,
+    "value": 70,
+    "icon": "🟤"
+  },
+  {
+    "id": "potion_heal_hi",
+    "name": "진한 회복 물약",
+    "kind": "consumable",
+    "stage": "potion",
+    "tier": 3,
+    "value": 120,
+    "icon": "🧪",
+    "potion": "heal",
+    "statConvert": {
+      "power": {
+        "base": 0.51,
+        "per": 0.0051,
+        "round": 3
+      }
+    }
+  },
+  {
+    "id": "potion_mana_hi",
+    "name": "진한 마나 물약",
+    "kind": "consumable",
+    "stage": "potion",
+    "tier": 3,
+    "value": 120,
+    "icon": "🧪",
+    "potion": "mana",
+    "statConvert": {
+      "power": {
+        "base": 0.68,
+        "per": 0.0068,
+        "round": 3
+      }
+    }
+  },
+  {
+    "id": "potion_guard_hi",
+    "name": "진한 강건 물약",
+    "kind": "consumable",
+    "stage": "potion",
+    "tier": 4,
+    "value": 190,
+    "icon": "🧪",
+    "potion": "guard",
+    "statConvert": {
+      "power": {
+        "base": 0.12,
+        "per": 0.0012,
+        "round": 3
+      },
+      "sec": {
+        "base": 135.0,
+        "per": 1.35,
+        "round": 0
+      }
+    }
+  },
+  {
+    "id": "arm_thick_vest",
+    "name": "두꺼운 가죽 조끼",
+    "kind": "equipment",
+    "stage": "armor",
+    "tier": 2,
+    "value": 420,
+    "icon": "🦺",
+    "armor": {
+      "slot": "chest",
+      "class": "light"
+    },
+    "statConvert": {
+      "armor": {
+        "base": 9.3,
+        "per": 0.186,
+        "round": 1
+      },
+      "durability": {
+        "base": 217.0,
+        "per": 6.2,
+        "round": 0
+      }
+    },
+    "weight": 3.8
+  },
+  {
+    "id": "arm_thick_pants",
+    "name": "두꺼운 가죽 바지",
+    "kind": "equipment",
+    "stage": "armor",
+    "tier": 2,
+    "value": 320,
+    "icon": "👖",
+    "armor": {
+      "slot": "legs",
+      "class": "light"
+    },
+    "statConvert": {
+      "armor": {
+        "base": 6.975,
+        "per": 0.1395,
+        "round": 1
+      },
+      "durability": {
+        "base": 186.0,
+        "per": 5.425,
+        "round": 0
+      }
+    },
+    "weight": 2.6
+  },
+  {
+    "id": "arm_mist_robe",
+    "name": "안개 명주 로브",
+    "kind": "equipment",
+    "stage": "armor",
+    "tier": 3,
+    "value": 1400,
+    "icon": "🥻",
+    "weight": 2.4,
+    "armor": {
+      "slot": "chest",
+      "class": "robe"
+    },
+    "statConvert": {
+      "armor": {
+        "base": 7.8,
+        "per": 0.156,
+        "round": 1
+      },
+      "durability": {
+        "base": 286.0,
+        "per": 7.8,
+        "round": 0
+      }
+    }
+  },
+  {
+    "id": "furn_rug_thick",
+    "name": "두꺼운 가죽 깔개",
+    "kind": "equipment",
+    "stage": "furniture",
+    "tier": 3,
+    "value": 760,
+    "icon": "🟫",
+    "statConvert": {
+      "comfort": {
+        "base": 24.7,
+        "per": 0.65,
+        "round": 0
+      },
+      "durability": {
+        "base": 208.0,
+        "per": 5.2,
+        "round": 0
+      }
+    }
+  },
+  {
+    "id": "furn_table_pine",
+    "name": "소나무 식탁",
+    "kind": "equipment",
+    "stage": "furniture",
+    "tier": 2,
+    "value": 220,
+    "icon": "🪑",
+    "statConvert": {
+      "comfort": {
+        "base": 14.4,
+        "per": 0.4,
+        "round": 0
+      },
+      "durability": {
+        "base": 128.0,
+        "per": 3.2,
+        "round": 0
+      }
+    }
+  },
+  {
+    "id": "furn_chest_ironwood",
+    "name": "무쇠목 장롱",
+    "kind": "equipment",
+    "stage": "furniture",
+    "tier": 3,
+    "value": 900,
+    "icon": "🗄️",
+    "statConvert": {
+      "comfort": {
+        "base": 34.2,
+        "per": 0.95,
+        "round": 0
+      },
+      "durability": {
+        "base": 304.0,
+        "per": 7.6,
+        "round": 0
+      }
+    }
   }
 ]

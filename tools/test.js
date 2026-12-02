@@ -1356,7 +1356,7 @@ test('v0.5 세이브(1장 끝)를 불러오면 2장이 이어지고, 옛 등불�
   const g = loadGame({ data, save: old });
   const st = g.state;
   eq(st.meta.dataVersion, cfg.dataVersion);
-  eq(st.meta.engine, '3.8.0');
+  eq(st.meta.engine, '3.9.0');
   const count = (groups, t) => Object.values(groups).filter((x) => x.type === t && !x.site && x.x < 600).length; // 등대섬만(v0.6 본섬 무리 빼고)
   for (const t of ['crab', 'deer', 'boar', 'wolf', 'mist_wolf']) eq(count(st.mobGroups, t), count(before.mobGroups, t), `${t} 무리 수`);
   eq(count(st.mobGroups, 'mist_wraith'), data.creatures.mist_wraith.groups, '밤 망령 무리');
@@ -1548,7 +1548,7 @@ test('v0.5.2 세이브(데이터 9)를 불러오면 본섬이 생기고 AI 개�
   for (const ag of s.econ.agents) ag.home = ag.home === 's_valley' ? 's_forest' : 's_lighthouse';
   const g = loadGame({ data, save: JSON.stringify(obj) });
   const st = g.state;
-  eq(st.meta.engine, '3.8.0');
+  eq(st.meta.engine, '3.9.0');
   eq(st.meta.dataVersion, data.config.dataVersion, '데이터 버전');
   ok(st.settlements.s_port && st.settlements.s_valley, '본섬 두 마을');
   ok(Object.values(st.nodes).filter((n) => onMain(n.x)).length > 150, '본섬 노드');
@@ -3023,7 +3023,7 @@ test('이주 34→35→36: 탈것·길잡이 돌·귀걸이 자리를 만들고,
   obj.state.meta.dataVersion = 34;
   const g2 = loadGame({ data, save: JSON.stringify(obj) });
   const a = g2.state.actors.p1;
-  eq(g2.state.meta.engine, '3.8.0');
+  eq(g2.state.meta.engine, '3.9.0');
   ok(a.mounts && a.mounts.own.length === 0 && a.riding === null);
   ok(a.equip && 'ear' in a.equip, '이주 35→36: 귀걸이 자리');
   ok(a.ways.w_lighthouse != null && a.ways.w_forest != null && a.ways.w_gull != null, '등대섬 마을 돌');
@@ -3724,7 +3724,7 @@ test('저장 이주 40→41: 옛 저장은 달무리 만이 생기고, 있던 �
   ok(n(s2.mobGroups, (m) => m.x > 4000) >= 8, '새 무리');
   ok(n(s2.nodes, (m) => m.x > 4000) >= 60, '새 노드');
   ok(s2.settlements.s_moon && s2.settlements.s_salt, '새 마을');
-  eq(s2.meta.engine, '3.8.0');
+  eq(s2.meta.engine, '3.9.0');
 });
 
 test('사람 플레이 기록: 기록·요약·막힌 의뢰·자르기', () => {
@@ -3763,7 +3763,86 @@ test('저장 이주 42→43: 엔진 표시만 바뀐다', () => {
   const st = JSON.parse(JSON.stringify(g.state));
   st.meta.engine = '3.7.0';
   const out = deserialize(JSON.stringify({ format: 'mist-isle-save', dataVersion: 42, state: st }), data);
-  eq((out.state || out).meta.engine, '3.8.0');
+  eq((out.state || out).meta.engine, '3.9.0');
+});
+
+test('콘텐츠 깊이(v3.9): 새 재료마다 얻는 길과 쓰는 길이 있고, 레시피 재료는 모두 실존한다', () => {
+  const recipes = data.lists.recipes;
+  for (const r of recipes) {
+    ok(data.items[r.output.item], `${r.id} 결과물 ${r.output.item}`);
+    for (const sl of r.slots) if (sl.item) ok(data.items[sl.item], `${r.id} 재료 ${sl.item}`);
+  }
+  const NEW_RAW = ['log_pine', 'log_ironwood', 'fiber_flax', 'fiber_mist', 'herb_frost', 'hide_thick'];
+  const NEW_REF = ['lumber_pine', 'lumber_ironwood', 'cloth_flax', 'cloth_mist', 'leather_thick'];
+  for (const id of NEW_RAW) {
+    const got = data.lists.nodes.some((n) => n.item === id) || data.lists.creatures.some((c) => c.loot.some((l) => l.item === id));
+    ok(got, `${id}을(를) 얻는 길`);
+    ok(recipes.some((r) => r.slots.some((sl) => sl.item === id)), `${id}을(를) 쓰는 레시피`);
+  }
+  for (const id of NEW_REF) {
+    ok(recipes.some((r) => r.output.item === id), `${id}을(를) 만드는 레시피`);
+    ok(recipes.some((r) => r.type === 'craft' && r.slots.some((sl) => sl.item === id)), `${id}을(를) 쓰는 물건`);
+  }
+  // 새 레시피의 작업대 단계는 실제로 지을 수 있어야 한다(프로젝트가 만드는 단계)
+  const buildable = { sawbench: 2, smelter: 2, forge: 2, armorbench: 2, tannery: 1, loom: 1, alembic: 1, workbench: 1 };
+  const NEWR = ['rc_lumber_pine', 'rc_lumber_ironwood', 'rc_leather_thick', 'rc_cloth_flax', 'rc_cloth_mist', 'rc_thick_vest', 'rc_thick_pants', 'rc_mist_robe', 'rc_furn_rug_thick', 'rc_potion_heal_hi', 'rc_potion_mana_hi', 'rc_potion_guard_hi', 'rc_furn_table_pine', 'rc_furn_chest_ironwood'];
+  eq(NEWR.length, 14);
+  for (const id of NEWR) { const r = recipes.find((x) => x.id === id); ok(r, id); ok((r.stationTier || 1) <= (buildable[r.station] || 1), `${id} 작업대 ${r.station} ${r.stationTier}단계는 지을 수 없다`); }
+  // 어느 지역에서 나는가: 능선·심장·만에는 나무와 섬유가 생겼다
+  const has = (rid, node) => data.regions[rid].veins.some((v) => v.node === node);
+  ok(has('swamp_shore', 'node_pine') && has('swamp_shore', 'node_flax'), '늪 기슭');
+  ok(has('ember_ridge', 'node_ironwood') && has('ember_ridge', 'node_frostflower'), '불꽃 능선');
+  ok(has('mist_heart', 'node_mistsilk') && has('mist_heart', 'node_ironwood'), '안개 심장');
+  ok(has('moon_bay', 'node_mistsilk'), '달무리 만');
+  const lv40 = data.lists.creatures.filter((c) => c.level >= 40 && c.regions && Object.keys(c.regions).length);
+  ok(lv40.length >= 7, `Lv40 이상 짐승 ${lv40.length}종`);
+});
+
+test('콘텐츠 깊이(v3.9): 새 판은 새 산지·곰·멧돼지가 있고, 아마 천 짜기·진한 물약이 된다', () => {
+  const g = createGame({ data, seed: 11 });
+  const nodeIds = new Set(Object.values(g.state.veins).map((v) => `${v.region}:${v.node}`));
+  for (const k of ['swamp_shore:node_pine', 'swamp_shore:node_flax', 'ember_ridge:node_ironwood', 'mist_heart:node_mistsilk', 'moon_bay:node_frostflower']) ok(nodeIds.has(k), k);
+  const types = new Set(Object.values(g.state.mobGroups).map((m) => m.type));
+  ok(types.has('ash_bear') && types.has('mist_boar'), '곰·멧돼지 무리');
+  const a = g.state.actors.p1;
+  const loom = Object.values(g.state.settlements).flatMap((t) => t.stations).find((s) => s.type === 'loom');
+  a.x = loom.x + 2; a.z = loom.z;
+  a.skills.weaving.level = 20;
+  g.state.lots.Lflax = { id: 'Lflax', item: 'fiber_flax', name: '시험 아마', props: { tenacity: 50, softness: 50 }, vein: null, mix: false };
+  a.bag.push({ item: 'fiber_flax', lot: 'Lflax', bonus: null, qty: 4 });
+  const r = g.dispatch({ type: 'CRAFT', actor: 'p1', recipe: 'rc_cloth_flax' });
+  ok(r.ok, r.error);
+  g.advance(8);
+  ok(home(a).some((e) => e.item === 'cloth_flax'), '아마 천');
+  // 진한 물약이 보통 물약보다 세다
+  const pw = (id) => data.items[id].statConvert.power;
+  ok(pw('potion_heal_hi').base > pw('potion_heal').base * 1.5, '진한 회복');
+  ok(data.items.arm_thick_vest.statConvert.armor.base > data.items.arm_leather_vest.statConvert.armor.base, '두꺼운 조끼');
+});
+
+test('저장 이주 43→44: 옛 저장에 새 산지·무리가 생기고, 있던 산지는 그대로다', () => {
+  const g = createGame({ data, seed: 12 });
+  const st = JSON.parse(JSON.stringify(g.state));
+  const NEW = new Set(['node_pine', 'node_ironwood', 'node_flax', 'node_mistsilk', 'node_frostflower']);
+  for (const [id, v] of Object.entries(st.veins)) if (NEW.has(v.node)) { for (const nid of v.nodes) delete st.nodes[nid]; delete st.veins[id]; }
+  for (const [id, m] of Object.entries(st.mobGroups)) if (['ash_bear', 'mist_boar', 'frost_bear', 'core_wraith'].includes(m.type)) { for (const mid of m.mobs) delete st.mobs[mid]; delete st.mobGroups[id]; }
+  st.meta.engine = '3.8.0';
+  const before = { veins: Object.keys(st.veins).length, groups: Object.keys(st.mobGroups).length };
+  const out = deserialize(JSON.stringify({ format: 'mist-isle-save', dataVersion: 43, state: st }), data);
+  const s2 = out.state || out;
+  ok(Object.values(s2.veins).some((v) => v.node === 'node_pine' && v.region === 'swamp_shore'), '새 소나무 산지');
+  ok(Object.values(s2.veins).some((v) => v.node === 'node_mistsilk' && v.region === 'mist_heart'), '새 명주풀 산지');
+  ok(Object.keys(s2.veins).length > before.veins, '산지가 늘었다');
+  ok(Object.values(s2.mobGroups).some((m) => m.type === 'ash_bear') && Object.values(s2.mobGroups).some((m) => m.type === 'mist_boar'), '새 무리');
+  eq(Object.values(s2.mobGroups).filter((m) => !['ash_bear', 'mist_boar', 'frost_bear', 'core_wraith'].includes(m.type)).length, before.groups, '있던 무리 그대로');
+  eq(s2.meta.engine, '3.9.0');
+});
+
+test('콘텐츠 깊이(v3.9): 노드 자리는 소수 첫째 자리로 맞춘 뒤에도 서식지 안이다(여러 시드)', () => {
+  for (const seed of [2, 5, 9, 11, 21]) {
+    const g = createGame({ data, seed });
+    for (const n of Object.values(g.state.nodes)) ok(fitsHabitat(g.terrain, regionAt(data.lists.regions, n.x), data.nodes[n.type], n.x, n.z), `시드 ${seed} ${n.type} ${n.x},${n.z}`);
+  }
 });
 
 console.log(`\n${pass}개 통과, ${fail}개 실패`);

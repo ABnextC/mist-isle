@@ -33,6 +33,8 @@ WOOD = {  # 껍질, 속, 결
     'birch': ('#e9e2d0', '#f1dcb2', '#3a332c'),
     'oak': ('#6e4526', '#c68a52', '#4a2c15'),
     'plain': ('#8a5a33', '#c99560', '#5a3a1f'),
+    'pine': ('#7a4a2a', '#e0b27a', '#5a3418'),
+    'ironwood': ('#3a3338', '#7a6a72', '#1e1a1e'),
 }
 METAL = {
     'stone': ('#8f908a', '#b9b9b0'),
@@ -1221,6 +1223,18 @@ ICONS.update({
     'arrows_copper': lambda s: arrows(s, 'copper'), 'arrows_iron': lambda s: arrows(s, 'iron'),
     'mg_saddle_leather': lambda s: saddle(s, False), 'mg_saddle_fine': lambda s: saddle(s, True),
     'mg_shoes_iron': lambda s: horseshoe(s, 'iron'), 'mg_shoes_mist': lambda s: horseshoe(s, 'mist'),
+})
+
+# v3.9 콘텐츠 깊이: 새 재료·물건의 그림(색만 바꾼 변주가 많다)
+ICONS.update({
+    'log_pine': lambda s: log(s, 'pine'), 'lumber_pine': lambda s: lumber(s, 'pine'),
+    'log_ironwood': lambda s: log(s, 'ironwood'), 'lumber_ironwood': lambda s: lumber(s, 'ironwood'),
+    'fiber_flax': fiber, 'fiber_mist': fiber, 'hide_thick': hide, 'leather_thick': leather,
+    'cloth_flax': lambda s: cloth(s, '#d8cba0', '#a08a4a'), 'cloth_mist': lambda s: cloth(s, '#b4c6dc', '#6a88b0'),
+    'herb_frost': moonflower,
+    'potion_heal_hi': ICONS['potion_heal'], 'potion_mana_hi': ICONS['potion_mana'], 'potion_guard_hi': ICONS['potion_guard'],
+    'arm_thick_vest': ICONS['arm_leather_vest'], 'arm_thick_pants': ICONS['arm_leather_pants'], 'arm_mist_robe': ICONS['arm_robe'],
+    'furn_rug_thick': ICONS['furn_bearskin'], 'furn_table_pine': ICONS['furn_bookcase'], 'furn_chest_ironwood': ICONS['furn_bookcase'],
 })
 
 def build():

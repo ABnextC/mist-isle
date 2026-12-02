@@ -1,0 +1,368 @@
+{
+ "version": "3.9.0",
+ "campaign_mujin_seed2026": {
+  "before": [
+   {
+    "id": "ch1",
+    "name": "1장 · 검은 돛",
+    "start": 1,
+    "end": 12.2,
+    "mainLevels": [
+     1,
+     2,
+     5,
+     5,
+     8,
+     10,
+     10,
+     10
+    ],
+    "quests": 15,
+    "downs": 2,
+    "minutes": {
+     "fight": 3,
+     "grind": 15,
+     "travel": 29,
+     "life": 14,
+     "rest": 3,
+     "wait": 12
+    }
+   },
+   {
+    "id": "ch2",
+    "name": "2장 · 꺼져 가는 등불",
+    "start": 12.2,
+    "end": 17.4,
+    "mainLevels": [
+     11,
+     12,
+     12,
+     13,
+     13,
+     14,
+     14,
+     15
+    ],
+    "quests": 11,
+    "downs": 0,
+    "minutes": {
+     "fight": 1,
+     "grind": 15,
+     "travel": 5,
+     "life": 5,
+     "rest": 0,
+     "wait": 0
+    }
+   },
+   {
+    "id": "ch3",
+    "name": "3장 · 늪의 불씨",
+    "start": 17.4,
+    "end": 23.9,
+    "mainLevels": [
+     15,
+     16,
+     17,
+     18,
+     18,
+     19,
+     20,
+     21
+    ],
+    "quests": 18,
+    "downs": 33,
+    "minutes": {
+     "fight": 1,
+     "grind": 15,
+     "travel": 14,
+     "life": 15,
+     "rest": 0,
+     "wait": 0
+    }
+   },
+   {
+    "id": "ch4",
+    "name": "4장 · 잿빛 함대",
+    "start": 23.9,
+    "end": 29.7,
+    "mainLevels": [
+     21,
+     22,
+     22,
+     23,
+     24,
+     25,
+     26,
+     26,
+     27
+    ],
+    "quests": 12,
+    "downs": 5,
+    "minutes": {
+     "fight": 3,
+     "grind": 15,
+     "travel": 16,
+     "life": 6,
+     "rest": 1,
+     "wait": 22
+    }
+   },
+   {
+    "id": "ch5",
+    "name": "5장 · 불과 서리의 탑",
+    "start": 29.7,
+    "end": 35.6,
+    "mainLevels": [
+     27,
+     28,
+     29,
+     30,
+     30,
+     31,
+     32,
+     33
+    ],
+    "quests": 13,
+    "downs": 2,
+    "minutes": {
+     "fight": 4,
+     "grind": 15,
+     "travel": 13,
+     "life": 4,
+     "rest": 2,
+     "wait": 10
+    }
+   },
+   {
+    "id": "ch6",
+    "name": "6장 · 안개의 심장",
+    "start": 35.6,
+    "end": 41.8,
+    "mainLevels": [
+     34,
+     34,
+     36,
+     36,
+     39,
+     39,
+     40
+    ],
+    "quests": 9,
+    "downs": 0,
+    "minutes": {
+     "fight": 4,
+     "grind": 15,
+     "travel": 28,
+     "life": 3,
+     "rest": 5,
+     "wait": 0
+    }
+   },
+   {
+    "id": "ch7",
+    "name": "7장 · 달무리 만",
+    "start": 41.8,
+    "end": 48.1,
+    "mainLevels": [
+     40,
+     40,
+     41,
+     42,
+     44
+    ],
+    "quests": 7,
+    "downs": 0,
+    "minutes": {
+     "fight": 2,
+     "grind": 15,
+     "travel": 26,
+     "life": 6,
+     "rest": 17,
+     "wait": 0
+    }
+   }
+  ],
+  "after": [
+   {
+    "id": "ch1",
+    "name": "1장 · 검은 돛",
+    "start": 1,
+    "end": 12.4,
+    "mainLevels": [
+     1,
+     2,
+     5,
+     5,
+     8,
+     10,
+     10,
+     10
+    ],
+    "quests": 17,
+    "downs": 1,
+    "minutes": {
+     "fight": 5,
+     "grind": 15,
+     "travel": 21,
+     "life": 17,
+     "rest": 3,
+     "wait": 5
+    }
+   },
+   {
+    "id": "ch2",
+    "name": "2장 · 꺼져 가는 등불",
+    "start": 12.4,
+    "end": 17.3,
+    "mainLevels": [
+     11,
+     12,
+     12,
+     13,
+     13,
+     14,
+     14,
+     15
+    ],
+    "quests": 10,
+    "downs": 0,
+    "minutes": {
+     "fight": 1,
+     "grind": 15,
+     "travel": 5,
+     "life": 5,
+     "rest": 0,
+     "wait": 3
+    }
+   },
+   {
+    "id": "ch3",
+    "name": "3장 · 늪의 불씨",
+    "start": 17.3,
+    "end": 24.4,
+    "mainLevels": [
+     15,
+     16,
+     17,
+     18,
+     18,
+     19,
+     20,
+     21
+    ],
+    "quests": 21,
+    "downs": 21,
+    "minutes": {
+     "fight": 2,
+     "grind": 15,
+     "travel": 16,
+     "life": 17,
+     "rest": 0,
+     "wait": 45
+    }
+   },
+   {
+    "id": "ch4",
+    "name": "4장 · 잿빛 함대",
+    "start": 24.4,
+    "end": 30.2,
+    "mainLevels": [
+     21,
+     22,
+     22,
+     23,
+     24,
+     25,
+     26,
+     26,
+     27
+    ],
+    "quests": 13,
+    "downs": 1,
+    "minutes": {
+     "fight": 2,
+     "grind": 15,
+     "travel": 14,
+     "life": 13,
+     "rest": 0,
+     "wait": 40
+    }
+   },
+   {
+    "id": "ch5",
+    "name": "5장 · 불과 서리의 탑",
+    "start": 30.2,
+    "end": 36.5,
+    "mainLevels": [
+     27,
+     28,
+     29,
+     30,
+     30,
+     31,
+     32,
+     33
+    ],
+    "quests": 15,
+    "downs": 4,
+    "minutes": {
+     "fight": 4,
+     "grind": 15,
+     "travel": 12,
+     "life": 7,
+     "rest": 2,
+     "wait": 12
+    }
+   },
+   {
+    "id": "ch6",
+    "name": "6장 · 안개의 심장",
+    "start": 36.5,
+    "end": 42.2,
+    "mainLevels": [
+     34,
+     34,
+     36,
+     36,
+     39,
+     39,
+     40
+    ],
+    "quests": 10,
+    "downs": 0,
+    "minutes": {
+     "fight": 4,
+     "grind": 15,
+     "travel": 18,
+     "life": 4,
+     "rest": 4,
+     "wait": 0
+    }
+   },
+   {
+    "id": "ch7",
+    "name": "7장 · 달무리 만",
+    "start": 42.2,
+    "end": 48.3,
+    "mainLevels": [
+     40,
+     40,
+     41,
+     42,
+     44
+    ],
+    "quests": 6,
+    "downs": 5,
+    "minutes": {
+     "fight": 3,
+     "grind": 15,
+     "travel": 23,
+     "life": 8,
+     "rest": 19,
+     "wait": 0
+    }
+   }
+  ]
+ },
+ "tests": 145
+}

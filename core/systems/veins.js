@@ -120,6 +120,8 @@ export function pickNodeSpot(rng, terrain, region, type, center, radius, spacing
     if (!fitsHabitat(terrain, region, type, x, z)) continue;
     const rx = round1(x);
     const rz = round1(z);
+    // 소수 첫째 자리로 맞춘 자리가 경계(구역 선·높이 범위) 밖으로 밀렸으면 다시 뽑는다(v3.9)
+    if (!fitsHabitat(terrain, region, type, rx, rz)) continue;
     if (spacing && !spacing.ok(type, rx, rz)) continue;
     return [rx, rz];
   }

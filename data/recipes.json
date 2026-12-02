@@ -4872,5 +4872,439 @@
     },
     "seconds": 14,
     "xp": 146
+  },
+  {
+    "id": "rc_lumber_pine",
+    "type": "refine",
+    "name": "소나무 켜기",
+    "skill": "sawing",
+    "level": 10,
+    "station": "sawbench",
+    "slots": [
+      {
+        "key": "main",
+        "item": "log_pine",
+        "qty": 3
+      }
+    ],
+    "output": {
+      "item": "lumber_pine",
+      "qty": 1
+    },
+    "seconds": 5,
+    "xp": 20
+  },
+  {
+    "id": "rc_lumber_ironwood",
+    "type": "refine",
+    "name": "무쇠목 켜기",
+    "skill": "sawing",
+    "level": 30,
+    "station": "sawbench",
+    "stationTier": 2,
+    "slots": [
+      {
+        "key": "main",
+        "item": "log_ironwood",
+        "qty": 3
+      }
+    ],
+    "output": {
+      "item": "lumber_ironwood",
+      "qty": 1
+    },
+    "seconds": 8,
+    "xp": 48
+  },
+  {
+    "id": "rc_leather_thick",
+    "type": "refine",
+    "name": "두꺼운 가죽 무두질",
+    "skill": "tanning",
+    "level": 14,
+    "station": "tannery",
+    "slots": [
+      {
+        "key": "main",
+        "item": "hide_thick",
+        "qty": 2
+      }
+    ],
+    "catalyst": "sap_birch",
+    "output": {
+      "item": "leather_thick",
+      "qty": 1
+    },
+    "seconds": 7,
+    "xp": 30
+  },
+  {
+    "id": "rc_cloth_flax",
+    "type": "refine",
+    "name": "아마 천 짜기",
+    "skill": "weaving",
+    "level": 8,
+    "station": "loom",
+    "slots": [
+      {
+        "key": "main",
+        "item": "fiber_flax",
+        "qty": 4
+      }
+    ],
+    "output": {
+      "item": "cloth_flax",
+      "qty": 1
+    },
+    "seconds": 5,
+    "xp": 20
+  },
+  {
+    "id": "rc_cloth_mist",
+    "type": "refine",
+    "name": "안개 명주 짜기",
+    "skill": "weaving",
+    "level": 28,
+    "station": "loom",
+    "slots": [
+      {
+        "key": "main",
+        "item": "fiber_mist",
+        "qty": 4
+      }
+    ],
+    "output": {
+      "item": "cloth_mist",
+      "qty": 1
+    },
+    "seconds": 8,
+    "xp": 46
+  },
+  {
+    "id": "rc_thick_vest",
+    "type": "craft",
+    "name": "두꺼운 가죽 조끼",
+    "skill": "armoring",
+    "level": 16,
+    "station": "armorbench",
+    "slots": [
+      {
+        "key": "shell",
+        "item": "leather_thick",
+        "qty": 4
+      },
+      {
+        "key": "lining",
+        "item": "cloth_flax",
+        "qty": 2
+      }
+    ],
+    "stats": {
+      "armor": {
+        "shell.thickness": 0.8,
+        "shell.suppleness": 0.2
+      },
+      "durability": {
+        "shell.suppleness": 0.5,
+        "lining.tenacity": 0.5
+      }
+    },
+    "output": {
+      "item": "arm_thick_vest",
+      "qty": 1
+    },
+    "seconds": 12,
+    "xp": 96
+  },
+  {
+    "id": "rc_thick_pants",
+    "type": "craft",
+    "name": "두꺼운 가죽 바지",
+    "skill": "armoring",
+    "level": 15,
+    "station": "armorbench",
+    "slots": [
+      {
+        "key": "shell",
+        "item": "leather_thick",
+        "qty": 3
+      },
+      {
+        "key": "lining",
+        "item": "cloth_flax",
+        "qty": 1
+      }
+    ],
+    "stats": {
+      "armor": {
+        "shell.thickness": 0.8,
+        "shell.suppleness": 0.2
+      },
+      "durability": {
+        "shell.suppleness": 0.5,
+        "lining.tenacity": 0.5
+      }
+    },
+    "output": {
+      "item": "arm_thick_pants",
+      "qty": 1
+    },
+    "seconds": 10,
+    "xp": 80
+  },
+  {
+    "id": "rc_mist_robe",
+    "type": "craft",
+    "name": "안개 명주 로브",
+    "skill": "weaving",
+    "level": 30,
+    "station": "loom",
+    "slots": [
+      {
+        "key": "cloth",
+        "item": "cloth_mist",
+        "qty": 5
+      },
+      {
+        "key": "trim",
+        "item": "leather_thick",
+        "qty": 1
+      }
+    ],
+    "stats": {
+      "armor": {
+        "cloth.tenacity": 0.6,
+        "cloth.softness": 0.2,
+        "trim.thickness": 0.2
+      },
+      "durability": {
+        "cloth.tenacity": 0.7,
+        "trim.suppleness": 0.3
+      }
+    },
+    "output": {
+      "item": "arm_mist_robe",
+      "qty": 1
+    },
+    "seconds": 16,
+    "xp": 190
+  },
+  {
+    "id": "rc_furn_rug_thick",
+    "type": "craft",
+    "name": "두꺼운 가죽 깔개",
+    "skill": "tanning",
+    "level": 26,
+    "station": "tannery",
+    "stationTier": 1,
+    "slots": [
+      {
+        "key": "hide",
+        "item": "leather_thick",
+        "qty": 8
+      }
+    ],
+    "stats": {
+      "comfort": {
+        "hide.suppleness": 0.6,
+        "hide.thickness": 0.4
+      },
+      "durability": {
+        "hide.suppleness": 1
+      }
+    },
+    "output": {
+      "item": "furn_rug_thick",
+      "qty": 1
+    },
+    "seconds": 16,
+    "xp": 170
+  },
+  {
+    "id": "rc_potion_heal_hi",
+    "type": "craft",
+    "name": "진한 회복 물약",
+    "skill": "alchemy",
+    "level": 30,
+    "station": "alembic",
+    "stationTier": 1,
+    "slots": [
+      {
+        "key": "base",
+        "item": "sap_birch",
+        "qty": 1
+      },
+      {
+        "key": "herb",
+        "item": "herb_frost",
+        "qty": 2
+      },
+      {
+        "key": "body",
+        "item": "mushroom",
+        "qty": 2
+      }
+    ],
+    "stats": {
+      "power": {
+        "herb.potency": 1.0
+      }
+    },
+    "output": {
+      "item": "potion_heal_hi",
+      "qty": 1
+    },
+    "seconds": 10,
+    "xp": 88
+  },
+  {
+    "id": "rc_potion_mana_hi",
+    "type": "craft",
+    "name": "진한 마나 물약",
+    "skill": "alchemy",
+    "level": 34,
+    "station": "alembic",
+    "stationTier": 1,
+    "slots": [
+      {
+        "key": "base",
+        "item": "sap_birch",
+        "qty": 1
+      },
+      {
+        "key": "herb",
+        "item": "herb_frost",
+        "qty": 2
+      },
+      {
+        "key": "dust",
+        "item": "gem_rough",
+        "qty": 1
+      }
+    ],
+    "stats": {
+      "power": {
+        "herb.potency": 1.0
+      }
+    },
+    "output": {
+      "item": "potion_mana_hi",
+      "qty": 1
+    },
+    "seconds": 10,
+    "xp": 96
+  },
+  {
+    "id": "rc_potion_guard_hi",
+    "type": "craft",
+    "name": "진한 강건 물약",
+    "skill": "alchemy",
+    "level": 38,
+    "station": "alembic",
+    "stationTier": 1,
+    "slots": [
+      {
+        "key": "herb",
+        "item": "herb_frost",
+        "qty": 2
+      },
+      {
+        "key": "body",
+        "item": "fish_glow",
+        "qty": 1
+      },
+      {
+        "key": "grit",
+        "item": "stone_cut",
+        "qty": 1
+      }
+    ],
+    "stats": {
+      "power": {
+        "herb.potency": 0.5,
+        "body.nutrition": 0.5
+      },
+      "sec": {
+        "herb.duration": 1.0
+      }
+    },
+    "output": {
+      "item": "potion_guard_hi",
+      "qty": 1
+    },
+    "seconds": 12,
+    "xp": 112
+  },
+  {
+    "id": "rc_furn_table_pine",
+    "type": "craft",
+    "name": "소나무 식탁",
+    "skill": "carpentry",
+    "level": 12,
+    "station": "workbench",
+    "stationTier": 1,
+    "slots": [
+      {
+        "key": "board",
+        "item": "lumber_pine",
+        "qty": 5
+      },
+      {
+        "key": "nail",
+        "item": "nails_copper",
+        "qty": 6
+      }
+    ],
+    "stats": {
+      "comfort": {
+        "board.strength": 0.6,
+        "board.flex": 0.4
+      },
+      "durability": {
+        "board.strength": 1
+      }
+    },
+    "output": {
+      "item": "furn_table_pine",
+      "qty": 1
+    },
+    "seconds": 12,
+    "xp": 90
+  },
+  {
+    "id": "rc_furn_chest_ironwood",
+    "type": "craft",
+    "name": "무쇠목 장롱",
+    "skill": "carpentry",
+    "level": 32,
+    "station": "workbench",
+    "stationTier": 1,
+    "slots": [
+      {
+        "key": "board",
+        "item": "lumber_ironwood",
+        "qty": 6
+      },
+      {
+        "key": "band",
+        "item": "ingot_iron",
+        "qty": 2
+      }
+    ],
+    "stats": {
+      "comfort": {
+        "board.strength": 0.6,
+        "board.flex": 0.4
+      },
+      "durability": {
+        "board.strength": 1
+      }
+    },
+    "output": {
+      "item": "furn_chest_ironwood",
+      "qty": 1
+    },
+    "seconds": 18,
+    "xp": 210
   }
 ]

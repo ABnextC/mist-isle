@@ -340,6 +340,12 @@ export function buildNodeModels() {
     node_moonherb: [moonherb(151), moonherb(152)],
     node_salt: [stonePile(161), stonePile(162)],
     node_pearl: [fishSchool(171, 'spirit', { n: 4, len: 0.28 })],
+    // 콘텐츠 깊이(v3.9): 기존 모양을 다른 씨앗으로 재사용(색은 채집 조각에서 구분)
+    node_pine: [oak(181), oak(182), oak(183)],
+    node_ironwood: [oak(191), oak(192)],
+    node_flax: [reeds(201), reeds(202)],
+    node_mistsilk: [reeds(211), reeds(212)],
+    node_frostflower: [moonherb(221), moonherb(222)],
   };
 }
 
@@ -350,4 +356,5 @@ export const NODE_CHIP = {
   node_oak: 0x6a4a2c, node_iron: 0x6a4a3a,
   node_fish: 0xdfeff5, node_fish_eel: 0xdfeff5, node_fish_trout: 0xdfeff5, node_fish_glow: 0x9fe6ff, node_moonherb: 0xf3e9b4,
   node_salt: 0xf0f0ec, node_pearl: 0xeadcf2,
+  node_pine: 0x4a5a2c, node_ironwood: 0x3a3a44, node_flax: 0xc8b878, node_mistsilk: 0xb8c8dc, node_frostflower: 0xcfe6ff,
 };

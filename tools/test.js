@@ -4884,6 +4884,18 @@ test('여관·술집·상점(v3.26): 마을마다 공용 건물이 둘 이상이
   }
 });
 
+test('건물 주인(v3.26): 퀘스트의 말 상대·의뢰인이 되지 않고, 다른 NPC와 이름이 겹치지 않는다', () => {
+  const keepers = Object.values(data.npcs).filter((n) => n.keeps);
+  const ids = new Set(keepers.map((n) => n.id));
+  for (const q of Object.values(data.quests)) {
+    ok(!ids.has(q.giver), `${q.id} 의뢰인이 주인`);
+    for (const st of q.steps) ok(!ids.has(st.npc), `${q.id} 말 상대가 주인`);
+  }
+  const names = Object.values(data.npcs).filter((n) => !n.keeps).map((n) => n.name);
+  for (const k of keepers) ok(!names.includes(k.name), `${k.name} 이름이 다른 NPC와 같다`);
+  eq(new Set(keepers.map((k) => k.name)).size, keepers.length);
+});
+
 test('술집 한 잔(TAVERN_DRINK): 안에서 카운터 앞일 때만, 은화를 내고 약한 쉼을 주며 더 큰 쉼을 깎지 않는다', () => {
   const { g, a, b, put } = innRig('tavern_lighthouse');
   const T = data.housing.tavern;

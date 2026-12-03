@@ -177,7 +177,7 @@ export function detourPoint(ctx, ax, az, tx, tz) {
   const m = ctx.cfg.move.radius + 0.9;
   for (const b of list) {
     // 대략 거리로 먼저 거른다
-    const far = b.r + m + 2;
+    const far = b.rad + m + 2;
     if (Math.hypot(ax - b.x, az - b.z) > far + Math.hypot(tx - ax, tz - az) || Math.hypot(tx - b.x, tz - b.z) > far + Math.hypot(tx - ax, tz - az)) continue;
     const hw = b.def.w / 2 + m;
     const hd = b.def.d / 2 + m;

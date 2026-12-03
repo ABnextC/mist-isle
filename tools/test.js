@@ -4857,6 +4857,15 @@ test('여관 묵기(INN_REST): 안에서만, 은화를 내고 쉼 효과와 회�
   eq(g.dispatch({ type: 'INN_REST', actor: 'p1', bld: 'nope' }).error, 'bad_args');
 });
 
+test('여관 묵기: 집에서 쉰 값이 더 크면 깎지 않는다', () => {
+  const { g, a, b, put } = innRig();
+  put(1, 0);
+  a.silver = 100;
+  a.buffs.push({ type: 'rested', value: 0.4, endsAt: g.state.t + 600 });
+  ok(g.dispatch({ type: 'INN_REST', actor: 'p1', bld: b.id }).ok);
+  near(a.buffs.find((x) => x.type === 'rested').value, 0.4, 1e-9);
+});
+
 test('이주 59→60(v3.25): 여관 자리에 있던 바위·나무는 바깥으로 비킨다', () => {
   const g = createGame({ data, seed: 7, actors: [{ id: 'p1', kind: 'player' }] });
   const p = data.housing.buildings[0];

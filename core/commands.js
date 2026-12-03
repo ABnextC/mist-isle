@@ -1226,10 +1226,13 @@ const INN_REST = {
   execute(ctx, a, c, p) {
     const I = ctx.data.housing.inn;
     a.silver -= I.fee;
-    a.buffs = a.buffs.filter((b) => b.type !== 'rested');
-    a.buffs.push({ type: 'rested', value: I.value, endsAt: ctx.state.t + I.minutes * 60 });
+    // 집에서 쉰 효과가 더 크면 그 값을 지킨다(여관이 깎지 않는다)
+    const keep = a.buffs.find((x) => x.type === 'rested' && x.endsAt > ctx.state.t);
+    const value = Math.max(I.value, keep ? keep.value : 0);
+    a.buffs = a.buffs.filter((x) => x.type !== 'rested');
+    a.buffs.push({ type: 'rested', value, endsAt: ctx.state.t + I.minutes * 60 });
     if (I.heal && a.cb) a.cb.hp = a.cb.maxHp;
-    ctx.emit('inn.rest', { actor: a.id, bld: p.b.id, fee: I.fee, value: I.value, minutes: I.minutes });
+    ctx.emit('inn.rest', { actor: a.id, bld: p.b.id, fee: I.fee, value, minutes: I.minutes });
   },
 };
 

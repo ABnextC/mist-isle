@@ -431,6 +431,7 @@ async function boot() {
     else if (t.kind === 'waystone') hud.open('travel', { from: t.id });
     else if (t.kind === 'stable') hud.open('stable', { at: t.id });
     else if (t.kind === 'plot') hud.open('house', { plot: t.id });
+    else if (t.kind === 'inn') hud.open('inn', { bld: t.id });
   }
 
   // 거래소 명령: 가방에 같은 묶음이 있으면 창고로 먼저 옮겨 하나로 판다
@@ -507,6 +508,7 @@ async function boot() {
       case 'house-place': game.dispatch({ type: 'HOUSE_PLACE', actor: PID, uid: v }); break;
       case 'house-take': game.dispatch({ type: 'HOUSE_TAKE', actor: PID, uid: v }); break;
       case 'rest': game.dispatch({ type: 'REST', actor: PID }); break;
+      case 'inn-rest': { const r = game.dispatch({ type: 'INN_REST', actor: PID, bld: v }); if (!r.ok) hud.toast(ERR[r.error] || r.error, 'bad'); break; }
       case 'garden-plant': { const [slot, item] = String(v).split(':'); game.dispatch({ type: 'GARDEN_PLANT', actor: PID, slot: +slot, item }); break; }
       case 'garden-harvest': game.dispatch({ type: 'GARDEN_HARVEST', actor: PID, slot: +v }); break;
       case 'travel-go':
@@ -940,6 +942,16 @@ async function boot() {
         const dz = o.z - a.z;
         const d = Math.hypot(dx, dz);
         if (d <= o.r + 3) consider(d - o.r, dx, dz, { kind: 'plot', id: o.plot, x: o.x, z: o.z });
+      } else if (o.bld) {
+        // 여관(v3.25): 안에 들어가 카운터 앞에 서면 묵을 수 있다
+        const b = game.interior(o.bld);
+        if (b && b.kind === 'inn' && game.interiorAt(a.x, a.z) === b) {
+          const [cx, cz] = b.toW(-2.6, 0.3);
+          const dx = cx - a.x;
+          const dz = cz - a.z;
+          const d = Math.hypot(dx, dz);
+          if (d <= 3.4) consider(d - 0.6, dx, dz, { kind: 'inn', id: o.bld, x: cx, z: cz });
+        }
       }
     }
     // 길잡이 돌·마구간(v3.2)
@@ -998,6 +1010,10 @@ async function boot() {
       best.label = data.objects[best.id].name;
       best.verb = data.objects[best.id].verb || { chest: '열기', supply: '되찾기', papers: '뒤지기', brazier: '불 넣기', door: '오르기' }[best.okind] || '살피기';
       best.radius = 0.8;
+    } else if (best.kind === 'inn') {
+      best.label = `🍺 ${data.housing.buildings.find((x) => x.id === best.id).name}`;
+      best.verb = '묵기';
+      best.radius = 2.4;
     } else if (best.kind === 'plot') {
       const h = state.houses[best.id];
       best.label = h ? (h.owner === PID ? '🏠 내 집' : '남의 집') : '🪧 빈 집터';

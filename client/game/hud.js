@@ -251,6 +251,9 @@ export function createHud(root, game, { touch, onAct }) {
     } else if ((ev.type === 'house.upgrade' || ev.type === 'house.place' || ev.type === 'house.take' || ev.type === 'garden.plant') && ev.actor === PID) {
       if (ev.type === 'house.upgrade') banner(`🏠 ${data.housing.tiers.find((t) => t.id === ev.tier).name}으로 올렸다`, 3600);
       if (panel?.kind === 'house') renderPanel(true);
+    } else if (ev.type === 'inn.rest' && ev.actor === PID) {
+      pushFeed(`🍺 여관에서 푹 쉬었다 — 숙련 경험 +${Math.round(ev.value * 100)}% (${ev.minutes}분) · ${ev.fee}은화`);
+      if (panel?.kind === 'inn') renderPanel(true);
     } else if (ev.type === 'rest' && ev.actor === PID) {
       pushFeed(`🛏️ 푹 쉬었다 — 숙련 경험 +${Math.round(ev.value * 100)}% (${ev.minutes}분)`);
       if (panel?.kind === 'house') renderPanel(true);
@@ -1305,6 +1308,16 @@ export function createHud(root, game, { touch, onAct }) {
     const bdSay = isBirthday(ctx, panel.npc) && bondTier(ctx, a, panel.npc) >= 1 ? `<p class="muted">🎂 오늘은 ${esc(npc.name)}의 생일이다. 오늘 선물하면 정이 곱절로 든다.</p>` : '';
     return `${head}<p class="say">${esc(lines[panel.chat % lines.length])}</p>${bdSay}<div class="btns">${inviteBtn(a, panel.npc)}${giftBtn}<button data-act="close">잘 있어요</button></div>`;
   }
+  // 여관(v3.25)
+  function innHtml(a, bld) {
+    const I = data.housing.inn;
+    const b = data.housing.buildings.find((x) => x.id === bld);
+    const short = a.silver < I.fee;
+    return `<div class="qtag">${esc(b.name)}</div>`
+      + `<p>따뜻한 방에서 푹 쉬고 간다. 숙련 경험이 ${Math.round(I.value * 100)}% 더 붙고(${I.minutes}분) 상처도 아문다.</p>`
+      + `<p class="muted">하룻밤 ${I.fee}은화 · 가진 은화 ${Math.floor(a.silver)}</p>`
+      + `<div class="btns"><button data-act="inn-rest" data-v="${esc(bld)}"${short ? ' disabled' : ''}>🍺 ${short ? '은화가 모자라다' : '묵기'}</button></div>`;
+  }
   // 내 집(v0.8)
   function houseHtml(a, plotId) {
     const ctx = questCtx(game);
@@ -1761,6 +1774,9 @@ export function createHud(root, game, { touch, onAct }) {
     else if (panel.kind === 'talk') {
       title = `💬 ${data.npcs[panel.npc]?.name ?? ''}`;
       html = talkHtml(a);
+    } else if (panel.kind === 'inn') {
+      title = '🍺 여관';
+      html = innHtml(a, panel.bld);
     } else if (panel.kind === 'house') {
       title = '🏠 집';
       html = houseHtml(a, panel.plot);

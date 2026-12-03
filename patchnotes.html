@@ -48,6 +48,38 @@
   </header>
 
   <article>
+    <div class="ver"><h2>v3.25 마을 여관 — 건물 틀과 첫 공공 건물</h2><span>2026-12-03 · 콘텐츠 패치</span></div>
+    <p class="lead">「마을마다 여관·술집·상점이 있고, 건물은 안이 2층까지 있었으면」에 대한 첫 걸음이다. 집 내부 틀을 마을 건물로 넓혔고, 그 첫 건물로 열한 마을 모두에 여관을 한 채씩 세웠다. 은화를 내고 묵으면 쉼 효과와 회복을 받는다.</p>
+    <img src="docs/img/v3.25-inn-outside.png" alt="등대 마을의 2층 여관 외관" style="max-width:100%;height:auto;border-radius:6px;margin:6px 0 10px">
+    <img src="docs/img/v3.25-inn-hall.png" alt="여관 1층: 카운터, 벽난로, 식탁" style="max-width:100%;height:auto;border-radius:6px;margin:6px 0 10px">
+    <img src="docs/img/v3.25-inn-rooms.png" alt="여관 2층: 객실 침대 넷" style="max-width:100%;height:auto;border-radius:6px;margin:6px 0 10px">
+    <h3>바뀐 것</h3>
+    <ul>
+      <li><b>건물 틀</b>(data/housing.json buildings, core/systems/interiors.js): 집이 아닌 건물도 같은 내부 틀(벽·문·계단·2층)을 쓴다. 건물은 마을 기준 좌표와 방향, 배치(layout)만 적으면 서고, 다른 종류는 데이터만 더하면 된다.</li>
+      <li><b>여관</b>: 열한 마을에 한 채씩. 가로 10.4 m·세로 7.6 m 2층집이다. 1층은 카운터·술청 식탁·벽난로, 2층은 객실 넷이다. 간판이 문 옆에 걸린다.</li>
+      <li><b>묵기</b>(INN_REST): 여관 안 카운터 앞에서 40은화를 내면 45분 동안 숙련 경험 +15%를 주고 체력을 다 채운다. 밖이거나 은화가 모자라면 이유를 알려 준다.</li>
+      <li><b>자리 잡기</b>: 여관은 바위·나무·작업대·사람·집터와 겹치지 않는 자리에 놓았다. 새 월드는 광맥 배치가 피하고, 옛 저장은 이주 59→60이 건물 자리의 바위·나무를 9.4 m 밖으로 옮긴다.</li>
+      <li><b>화면</b>: 집과 같은 단면(카메라 쪽 벽 낮춤, 2층 투명)과 실내 조명을 쓴다. 여관 전용 가구(카운터·의자·통·식탁)를 새로 만들었다.</li>
+    </ul>
+    <h3>페르소나 후기</h3>
+    <p>페르소나는 여관에 들어가지 않는다(봇은 건물 안 길찾기가 없다). 코어 변화는 건물 자리와 새 명령뿐이라 걸음 수치가 달라지지 않는다. 후기는 쓰지 않는다.</p>
+    <h3>숫자</h3>
+    <table>
+      <tr><th>항목</th><th>값</th></tr>
+      <tr><td>여관</td><td>11채(마을마다 1)</td></tr>
+      <tr><td>묵기 비용·효과</td><td>40은화 · 45분 · 숙련 +15% · 체력 전부</td></tr>
+      <tr><td>이주 / 데이터 판</td><td>59→60 / 60(tools/data/v325_marker.py)</td></tr>
+    </table>
+    <h3>아직 안 된 것</h3>
+    <ul>
+      <li>주인 NPC가 없다. 카운터 앞에 서면 묵을 수 있을 뿐이다.</li>
+      <li>문 잠금 없음, 전투는 층을 가리지 않고, 화살은 벽을 통과한다. 가구엔 충돌이 없다.</li>
+      <li>봇은 건물 안에 못 들어간다. 밤 실내와 설치형 작업대 화면은 아직 못 봤다.</li>
+      <li>술집·상점 등 다른 건물은 다음 패치다.</li>
+    </ul>
+  </article>
+
+  <article>
     <div class="ver"><h2>v3.24 집 안 조명과 가구·작업대 자리</h2><span>2026-12-03 · 시스템 패치</span></div>
     <p class="lead">「실내면 밝기·디테일이 달라져야 하지 않나」「나중에 집을 꾸미고 작업대를 더 설치할 수 있게」라는 물음에 답한 패치다. 집 안에 들어가면 하늘빛이 빠지고 따뜻한 약한 불빛으로 바뀐다. 가구와 작업대는 집이 내놓은 자리에 서도록 틀을 바꿔, 새 가구·작업대는 데이터와 모양 하나만 더하면 된다.</p>
     <img src="docs/img/v3.24-home-furnished.png" alt="가구를 놓은 큰 집 1층: 등잔, 식탁, 책장, 작업대" style="max-width:100%;height:auto;border-radius:6px;margin:6px 0 10px">

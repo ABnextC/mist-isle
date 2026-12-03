@@ -76,7 +76,7 @@ export function makeSpacing(ctx) {
     }
   }
   for (const o of ctx.statics || []) if (o.r > 0) list.push({ x: o.x, z: o.z, r: o.r });
-  for (const o of ctx.statics || []) if (o.plot) list.push({ x: o.x, z: o.z, r: 7.4 }); // 집터는 큰 집 터만큼 비워 둔다(v3.23)
+  for (const o of ctx.statics || []) if (o.plot || o.bld) list.push({ x: o.x, z: o.z, r: 7.4 }); // 집터는 큰 집 터만큼 비워 둔다(v3.23)
   for (const region of ctx.data.lists.regions) {
     if (!region.spawn || !ctx.terrain) continue;
     const [sx, sz] = ctx.terrain.beachPoint(region.spawn[0], region.spawn[1]);

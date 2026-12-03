@@ -1014,6 +1014,35 @@ const MIGRATIONS = [
       st.meta.engine = '3.24.0';
     },
   },
+  {
+    // v3.25 마을 여관: 마을마다 여관이 서는 자리에 있던 바위·나무를 바깥으로 비킨다
+    from: 59,
+    to: 60,
+    run(st, data) {
+      st.meta.engine = '3.25.0';
+      for (const p of data.housing.buildings || []) {
+        const def = data.housing.interiors?.[p.layout];
+        const t = data.settlements?.[p.at];
+        if (!def || !t) continue;
+        const px = t.x + p.dx;
+        const pz = t.z + p.dz;
+        const c = Math.round(Math.cos(p.rot) * 1e5) / 1e5;
+        const sn = Math.round(Math.sin(p.rot) * 1e5) / 1e5;
+        for (const n of Object.values(st.nodes || {})) {
+          const r = data.nodes[n.type]?.solid || 0;
+          if (!(r > 0)) continue;
+          const lx = (n.x - px) * c - (n.z - pz) * sn;
+          const lz = (n.x - px) * sn + (n.z - pz) * c;
+          if (Math.abs(lx) > def.w / 2 + r + 0.4 || Math.abs(lz) > def.d / 2 + r + 0.4) continue;
+          const d = Math.hypot(n.x - px, n.z - pz);
+          const ux = d > 1e-6 ? (n.x - px) / d : 1;
+          const uz = d > 1e-6 ? (n.z - pz) / d : 0;
+          n.x = Math.round((px + ux * 9.4) * 10) / 10;
+          n.z = Math.round((pz + uz * 9.4) * 10) / 10;
+        }
+      }
+    },
+  },
 ];
 
 // v0.5.2: 1~2장 퀘스트에 생활 단계가 끼었다. 하던 단계 번호를 새 번호로(앞에 낀 단계는 건너뛴다)

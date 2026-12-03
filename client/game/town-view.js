@@ -272,6 +272,7 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
     for (const h of Object.values(homes)) {
       const H = h.H;
       if (!H) continue;
+      if (H.b.kind !== 'home') continue;
       const plot = H.b.plot;
       const house = game.state.houses?.[plot];
       if (!house) continue;
@@ -338,12 +339,13 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
   }
   function syncHomes() {
     for (const o of game.statics) {
-      if (!o.plot || o.x < region.bounds[0] - 60 || o.x > region.bounds[2] + 60) continue;
+      const key = o.plot || o.bld;
+      if (!key || o.x < region.bounds[0] - 60 || o.x > region.bounds[2] + 60) continue;
       const want = o.kind;
-      if (homes[o.plot]?.kind === want) continue;
-      dropHome(homes[o.plot]);
-      const b = want === 'plot_sign' ? null : game.interior(o.plot);
-      if (b) homes[o.plot] = { kind: want, H: placeInterior(b) };
+      if (homes[key]?.kind === want) continue;
+      dropHome(homes[key]);
+      const b = want === 'plot_sign' ? null : game.interior(key);
+      if (b) homes[key] = { kind: want, H: placeInterior(b) };
       else {
         let g;
         if (want === 'plot_sign') g = place(pennant(o.plot.length), o.x, o.z, o.rot);
@@ -352,7 +354,7 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
           g = place(house(houseSeed++ * 13), o.x, o.z, o.rot);
           if (want === 'home_manor') g.scale.setScalar(1.3);
         }
-        homes[o.plot] = { kind: want, g };
+        homes[key] = { kind: want, g };
       }
     }
   }

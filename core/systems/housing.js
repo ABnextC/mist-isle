@@ -2,7 +2,7 @@
 // 가구를 놓으면 아늑함이 오르고, 집에서 쉬면 '푹 쉼'(숙련 경험 버프)을 받는다. 텃밭에서 씨앗을 기른다.
 // 집터는 행위자 하나만 가질 수 있다(state.houses[터] = 집). 멀티플레이에서도 그대로 쓴다.
 
-import { stationTypes, stationSlots, slotWorld } from './interiors.js';
+import { stationTypes, stationSlots, slotWorld, buildingPos } from './interiors.js';
 
 export const H = (ctx) => ctx.data.housing;
 export const plotDef = (ctx, id) => H(ctx).plots.find((p) => p.id === id) || null;
@@ -42,6 +42,10 @@ export function homeStatics(ctx) {
     const h = ctx.state.houses?.[p.id];
     if (h) out.push({ kind: `home_${h.tier}`, x: q.x, z: q.z, r: ctx.data.housing.interiors?.[h.tier] ? 0 : h.tier === 'manor' ? 3.6 : h.tier === 'house' ? 3 : 2.4, rot: q.rot, plot: p.id });
     else out.push({ kind: 'plot_sign', x: q.x, z: q.z, r: 0.3, rot: q.rot, plot: p.id });
+  }
+  for (const b of H(ctx).buildings || []) {
+    const q = buildingPos(ctx, b);
+    out.push({ kind: `bld_${b.kind}`, x: q.x, z: q.z, r: 0, rot: q.rot, bld: b.id });
   }
   return out;
 }

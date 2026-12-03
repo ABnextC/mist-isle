@@ -407,6 +407,139 @@
           "ry": 0
         }
       ]
+    },
+    "inn": {
+      "w": 10.4,
+      "d": 7.6,
+      "floorH": 2.9,
+      "doorW": 1.6,
+      "stair": {
+        "x": -4.1,
+        "z0": 2.3,
+        "z1": -2.7,
+        "w": 1.2
+      },
+      "slots": [],
+      "stations": {},
+      "extraStations": []
     }
+  },
+  "buildings": [
+    {
+      "id": "inn_lighthouse",
+      "kind": "inn",
+      "layout": "inn",
+      "name": "등대 마을 여관",
+      "at": "s_lighthouse",
+      "dx": -22,
+      "dz": 0,
+      "rot": 1.57
+    },
+    {
+      "id": "inn_forest",
+      "kind": "inn",
+      "layout": "inn",
+      "name": "숲머리 여관",
+      "at": "s_forest",
+      "dx": -9,
+      "dz": 15.6,
+      "rot": 2.62
+    },
+    {
+      "id": "inn_gull",
+      "kind": "inn",
+      "layout": "inn",
+      "name": "갈매기 포구 여관",
+      "at": "s_gull",
+      "dx": 0,
+      "dz": -30,
+      "rot": 0
+    },
+    {
+      "id": "inn_port",
+      "kind": "inn",
+      "layout": "inn",
+      "name": "갈대 나루 여관",
+      "at": "s_port",
+      "dx": -5.2,
+      "dz": -19.3,
+      "rot": 0.26
+    },
+    {
+      "id": "inn_valley",
+      "kind": "inn",
+      "layout": "inn",
+      "name": "느티골 여관",
+      "at": "s_valley",
+      "dx": -9.9,
+      "dz": 9.9,
+      "rot": 2.36
+    },
+    {
+      "id": "inn_willow",
+      "kind": "inn",
+      "layout": "inn",
+      "name": "버들 여울 여관",
+      "at": "s_willow",
+      "dx": 20,
+      "dz": 0,
+      "rot": -1.57
+    },
+    {
+      "id": "inn_ash",
+      "kind": "inn",
+      "layout": "inn",
+      "name": "잿고개 여관",
+      "at": "s_ash",
+      "dx": 22,
+      "dz": 0,
+      "rot": -1.57
+    },
+    {
+      "id": "inn_kiln",
+      "kind": "inn",
+      "layout": "inn",
+      "name": "숯가마 마을 여관",
+      "at": "s_kiln",
+      "dx": 19.3,
+      "dz": 5.2,
+      "rot": -1.83
+    },
+    {
+      "id": "inn_gate",
+      "kind": "inn",
+      "layout": "inn",
+      "name": "심장 문 야영지 여관",
+      "at": "s_gate",
+      "dx": 5.2,
+      "dz": -19.3,
+      "rot": -0.26
+    },
+    {
+      "id": "inn_moon",
+      "kind": "inn",
+      "layout": "inn",
+      "name": "달무리 포구 여관",
+      "at": "s_moon",
+      "dx": 20,
+      "dz": 0,
+      "rot": -1.57
+    },
+    {
+      "id": "inn_salt",
+      "kind": "inn",
+      "layout": "inn",
+      "name": "소금마을 여관",
+      "at": "s_salt",
+      "dx": 4.7,
+      "dz": -17.4,
+      "rot": -0.26
+    }
+  ],
+  "inn": {
+    "fee": 40,
+    "minutes": 45,
+    "value": 0.15,
+    "heal": true
   }
 }

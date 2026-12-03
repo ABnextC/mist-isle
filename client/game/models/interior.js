@@ -8,8 +8,8 @@ const cyl = (rt, rb, h, seg, t = {}, c = 0xffffff) => P(new THREE.CylinderGeomet
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const TH = 0.24; // 벽 두께
 const LOW = 1.1; // 가려진 벽 높이
-const WALL = { hut: 0xe3cfa4, house: 0xece2cb, manor: 0xdcd9bd };
-const RIDGE = { hut: 1.7, house: 2.4, manor: 2.9 };
+const WALL = { hut: 0xe3cfa4, house: 0xece2cb, manor: 0xdcd9bd, inn: 0xe2cfa8 };
+const RIDGE = { hut: 1.7, house: 2.4, manor: 2.9, inn: 2.7 };
 
 function kit() {
   const parts = {};
@@ -120,6 +120,14 @@ function base(tier, def) {
   const cx = w * 0.18;
   add('stone', box(1.1, topOf(def, tier) + RIDGE[tier] + 0.7, 0.7, { x: cx, y: (topOf(def, tier) + RIDGE[tier] + 0.7) / 2, z: -d / 2 - 0.42 }));
   add('stone', box(1.3, 0.16, 0.9, { x: cx, y: topOf(def, tier) + RIDGE[tier] + 0.75, z: -d / 2 - 0.42 }));
+  if (tier === 'inn') {
+    // 문 곁에 걸린 간판: 기둥·팔·매단 판
+    const sx = def.doorW / 2 + 1.1;
+    add('planksDark', box(0.14, 3.2, 0.14, { x: sx, y: 1.6, z: d / 2 + 0.9 }));
+    add('planksDark', box(0.14, 0.14, 1.1, { x: sx, y: 3.0, z: d / 2 + 0.4 }));
+    add('planks', box(0.08, 0.7, 0.8, { x: sx, y: 2.45, z: d / 2 + 0.4 }));
+    add('clothRed', box(0.1, 0.5, 0.62, { x: sx, y: 2.45, z: d / 2 + 0.4 }));
+  }
   fx.smokes.push(V(cx, topOf(def, tier) + RIDGE[tier] + 0.9, -d / 2 - 0.42));
   return { parts, fx };
 }
@@ -205,22 +213,59 @@ function hearth(add, fx, def) {
   fx.lights.push({ p: V(x, 1.1, z + 0.5), kind: 'torch' });
 }
 
-// 붙박이: 벽난로·기본 침대만. 나머지 가구는 집에 놓은 물건이 자리(slot)에 선다(models/furniture.js)
+// 붙박이: 벽난로·기본 침대만. 나머지 가구는 집에 놓은 물건이 자리(slot)에 선다(models/furniture.js).
+// 여관은 집이 아니라 붙박이로 다 갖춘다(카운터·식탁·통, 2층 방).
+const barrel = (add, x, y, z) => {
+  add('planks', cyl(0.38, 0.36, 0.9, 10, { x, y: y + 0.45, z }));
+  for (const h of [0.2, 0.7]) add('iron', cyl(0.4, 0.4, 0.05, 10, { x, y: y + h, z }));
+};
 function decor0(tier, def) {
   const { add, parts, fx } = kit();
   hearth(add, fx, def);
-  bed(add, -def.w / 2 + 0.8, 0, -def.d / 2 + 1.25, 0);
+  if (tier !== 'inn') {
+    bed(add, -def.w / 2 + 0.8, 0, -def.d / 2 + 1.25, 0);
+    return { parts, fx };
+  }
+  // 카운터(왼쪽 뒤)와 의자, 뒤쪽 통과 선반
+  add('planksDark', box(3.6, 1.05, 0.7, { x: -2.6, y: 0.52, z: -1.1 }));
+  add('planks', box(3.8, 0.08, 0.9, { x: -2.6, y: 1.08, z: -1.1 }));
+  for (const sx of [-3.6, -2.6, -1.6]) chair(add, sx, 0, -0.35, Math.PI);
+  for (const sx of [-3.6, -1.9]) barrel(add, sx, 0, -3.15);
+  shelf(add, -2.6, 0, -3.5, 0, 1.6);
+  // 식탁 셋과 의자
+  for (const [tx, tz] of [[1.6, 1.0], [3.8, 0.1], [3.4, 2.4]]) {
+    table(add, tx, 0, tz, 1.6, 0.9, 0);
+    chair(add, tx - 0.5, 0, tz - 0.8, 0);
+    chair(add, tx + 0.5, 0, tz - 0.8, 0);
+    chair(add, tx - 0.5, 0, tz + 0.8, Math.PI);
+    chair(add, tx + 0.5, 0, tz + 0.8, Math.PI);
+  }
+  rug(add, 2.6, 0, 1.2, 4.6, 3.0);
+  fx.lights.push({ p: V(-2.6, 1.6, -0.2), kind: 'torch' });
   return { parts, fx };
 }
 
-function decor1() {
-  const { parts, fx } = kit();
+function decor1(tier, def) {
+  const { add, parts, fx } = kit();
+  if (tier !== 'inn') return { parts, fx };
+  const y = def.floorH;
+  const hw = def.w / 2;
+  const hd = def.d / 2;
+  // 손님방 넷: 뒷벽 따라 침대·상자
+  for (const x of [-1.6, 0.5, 2.6, 4.2]) {
+    bed(add, x, y, -hd + 1.25, 0);
+    chest(add, x, y, -hd + 2.7, 0);
+  }
+  rug(add, 1.0, y, 1.0, 5.0, 2.4);
+  table(add, 3.4, y, 2.4, 1.4, 0.8);
+  chair(add, 3.4, y, 3.1, Math.PI);
+  fx.lights.push({ p: V(1.5, y + 1.4, 0.5), kind: 'torch' });
   return { parts, fx };
 }
 
 // 집 하나의 조각 모음. 화면(town-view)이 조각별로 묶음을 만들어 보이고 감춘다.
 export function homeKit(tier, def) {
-  const out = { base: base(tier, def), roof: roof(tier, def), slab: slab(tier, def), stairs: stairs(tier, def), decor0: decor0(tier, def), decor1: decor1(), walls: {} };
+  const out = { base: base(tier, def), roof: roof(tier, def), slab: slab(tier, def), stairs: stairs(tier, def), decor0: decor0(tier, def), decor1: decor1(tier, def), walls: {} };
   for (const side of ['front', 'back', 'left', 'right']) {
     out.walls[side] = { w0: wall(tier, def, side, 0, false), w0low: wall(tier, def, side, 0, true), w1: wall(tier, def, side, 1, false), w1low: wall(tier, def, side, 1, true) };
   }

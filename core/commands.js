@@ -1214,6 +1214,25 @@ const REST = {
   },
 };
 
+// 여관에서 묵기(v3.25): 은화를 내고 여관 안에서 쉰다. 집 쉬기와 같은 '쉼' 효과를 아늑함 없이 고정 값으로 준다
+const INN_REST = {
+  validate(ctx, a, c) {
+    const b = ctx.obstacles?.interiors?.list.find((x) => x.id === c.bld && x.kind === 'inn');
+    if (!b) return 'bad_args';
+    if (ctx.obstacles.interiors.at(a.x, a.z) !== b) return 'not_inside';
+    if (a.silver < ctx.data.housing.inn.fee) return 'no_silver';
+    return { b };
+  },
+  execute(ctx, a, c, p) {
+    const I = ctx.data.housing.inn;
+    a.silver -= I.fee;
+    a.buffs = a.buffs.filter((b) => b.type !== 'rested');
+    a.buffs.push({ type: 'rested', value: I.value, endsAt: ctx.state.t + I.minutes * 60 });
+    if (I.heal && a.cb) a.cb.hp = a.cb.maxHp;
+    ctx.emit('inn.rest', { actor: a.id, bld: p.b.id, fee: I.fee, value: I.value, minutes: I.minutes });
+  },
+};
+
 // 텃밭: 씨앗(또는 버섯·갈대 섬유)을 심고, 다 자라면 거둔다
 const GARDEN_PLANT = {
   validate(ctx, a, c) {
@@ -1667,7 +1686,7 @@ const MOUNT_UNGEAR = {
 const HANDLERS = {
   FAST_TRAVEL, MOUNT, DISMOUNT, MOUNT_BUY, MOUNT_PICK, MOUNT_GEAR, MOUNT_UNGEAR,
   WAR_DECLARE, WAR_SUPPLY, SEED_PLANT, PVP_FLAG, EXP_START, EXP_LEAVE, LEARN_BP, ATTR_SPEND, ATTR_RESET, INVITE, DISMISS_ALLY, GREET, GIFT, TALK, TALK_OPEN, TALK_CLOSE, QUEST_ACCEPT, QUEST_ABANDON, QUEST_USE, QUEST_TRACK, FACTION_JOIN, FACTION_TASK,
-  HOUSE_BUY, HOUSE_UPGRADE, HOUSE_PLACE, HOUSE_TAKE, REST, GARDEN_PLANT, GARDEN_HARVEST,
+  HOUSE_BUY, HOUSE_UPGRADE, HOUSE_PLACE, HOUSE_TAKE, REST, INN_REST, GARDEN_PLANT, GARDEN_HARVEST,
   FERRY, GUILD_CREATE, GUILD_JOIN, GUILD_LEAVE, GUILD_HIRE, GUILD_DISMISS, GUILD_GIVE, GUILD_PUT, GUILD_TAKE,
   MOVE, MOVE_INPUT, GATHER, CRAFT, EAT, STORE, TAKE, SET_AUTOPILOT, RECALL,
   MARKET_SELL, MARKET_BUY, MARKET_CANCEL, MARKET_DUMP, ORDER_DELIVER, REPAIR, DISMANTLE, SURVEY,

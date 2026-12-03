@@ -8,14 +8,20 @@ const r3 = (v) => Math.round(v * 1000) / 1000;
 const r5 = (v) => Math.round(v * 100000) / 100000;
 const MARGIN = 0.6; // 벽 바깥으로 '안'으로 치지 않는 여유
 
+// 마을 공용 건물의 월드 자리: 마을 + (dx, dz), 방향 rot
+export function buildingPos(ctx, p) {
+  const t = ctx.data.settlements[p.at];
+  return { x: t.x + p.dx, z: t.z + p.dz, rot: p.rot };
+}
+
 export function interiorDef(ctx, tier) {
   return ctx.data.housing.interiors?.[tier] || null;
 }
 
-function makeBuilding(ctx, p, h) {
+function makeBuilding(ctx, p, h, kind = 'home') {
   const def = interiorDef(ctx, h.tier);
   if (!def) return null;
-  const q = plotPos(ctx, p);
+  const q = kind === 'home' ? plotPos(ctx, p) : buildingPos(ctx, p);
   const c = r5(Math.cos(q.rot));
   const s = r5(Math.sin(q.rot));
   const toW = (lx, lz) => [r3(q.x + lx * c + lz * s), r3(q.z - lx * s + lz * c)];
@@ -46,7 +52,7 @@ function makeBuilding(ctx, p, h) {
   let top = -1e9;
   for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) top = Math.max(top, ctx.terrain.height(...toW((i / 4) * (hw + 0.8), (j / 4) * (hd + 0.8))));
   const [dx, dz] = toW(0, hd);
-  return { plot: p.id, tier: h.tier, x: q.x, z: q.z, rot: q.rot, c, s, def, segs, base: r3(top + 0.08), toL, toW, door: [dx, dz], rad: Math.hypot(hw, hd) + MARGIN };
+  return { plot: p.id, id: p.id, kind, tier: h.tier, x: q.x, z: q.z, rot: q.rot, c, s, def, segs, base: r3(top + 0.08), toL, toW, door: [dx, dz], rad: Math.hypot(hw, hd) + MARGIN };
 }
 
 export function buildInteriors(ctx) {
@@ -55,6 +61,11 @@ export function buildInteriors(ctx) {
     const h = ctx.state.houses?.[p.id];
     if (!h) continue;
     const b = makeBuilding(ctx, p, h);
+    if (b) list.push(b);
+  }
+  // 마을 공용 건물(여관 같은 것): 늘 서 있다(v3.25)
+  for (const p of ctx.data.housing.buildings || []) {
+    const b = makeBuilding(ctx, p, { tier: p.layout }, p.kind);
     if (b) list.push(b);
   }
   return {
@@ -164,6 +175,9 @@ export function standY(ctx, x, z, floor = 0, ground = null) {
   }
   return g;
 }
+
+// 안에 있는 건물(없으면 null)
+export const insideOf = (ctx, a) => ctx.obstacles?.interiors?.at(a.x, a.z) || null;
 
 export const inHome = (ctx, a, plotId) => {
   const b = ctx.obstacles?.interiors?.byPlot(plotId);

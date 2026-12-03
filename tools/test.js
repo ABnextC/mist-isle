@@ -1368,7 +1368,7 @@ test('v0.5 세이브(1장 끝)를 불러오면 2장이 이어지고, 옛 등불�
   const g = loadGame({ data, save: old });
   const st = g.state;
   eq(st.meta.dataVersion, cfg.dataVersion);
-  eq(st.meta.engine, '3.24.0');
+  eq(st.meta.engine, '3.25.0');
   const count = (groups, t) => Object.values(groups).filter((x) => x.type === t && !x.site && x.x < 600).length; // 등대섬만(v0.6 본섬 무리 빼고)
   for (const t of ['crab', 'deer', 'boar', 'wolf', 'mist_wolf']) eq(count(st.mobGroups, t), count(before.mobGroups, t), `${t} 무리 수`);
   eq(count(st.mobGroups, 'mist_wraith'), data.creatures.mist_wraith.groups, '밤 망령 무리');
@@ -1560,7 +1560,7 @@ test('v0.5.2 세이브(데이터 9)를 불러오면 본섬이 생기고 AI 개�
   for (const ag of s.econ.agents) ag.home = ag.home === 's_valley' ? 's_forest' : 's_lighthouse';
   const g = loadGame({ data, save: JSON.stringify(obj) });
   const st = g.state;
-  eq(st.meta.engine, '3.24.0');
+  eq(st.meta.engine, '3.25.0');
   eq(st.meta.dataVersion, data.config.dataVersion, '데이터 버전');
   ok(st.settlements.s_port && st.settlements.s_valley, '본섬 두 마을');
   ok(Object.values(st.nodes).filter((n) => onMain(n.x)).length > 150, '본섬 노드');
@@ -3038,7 +3038,7 @@ test('이주 34→35→36: 탈것·길잡이 돌·귀걸이 자리를 만들고,
   obj.state.meta.dataVersion = 34;
   const g2 = loadGame({ data, save: JSON.stringify(obj) });
   const a = g2.state.actors.p1;
-  eq(g2.state.meta.engine, '3.24.0');
+  eq(g2.state.meta.engine, '3.25.0');
   ok(a.mounts && a.mounts.own.length === 0 && a.riding === null);
   ok(a.equip && 'ear' in a.equip, '이주 35→36: 귀걸이 자리');
   ok(a.ways.w_lighthouse != null && a.ways.w_forest != null && a.ways.w_gull != null, '등대섬 마을 돌');
@@ -3845,7 +3845,7 @@ test('저장 이주 40→41: 옛 저장은 달무리 만이 생기고, 있던 �
   ok(n(s2.mobGroups, (m) => m.x > 4000) >= 8, '새 무리');
   ok(n(s2.nodes, (m) => m.x > 4000) >= 60, '새 노드');
   ok(s2.settlements.s_moon && s2.settlements.s_salt, '새 마을');
-  eq(s2.meta.engine, '3.24.0');
+  eq(s2.meta.engine, '3.25.0');
 });
 
 test('사람 플레이 기록: 기록·요약·막힌 의뢰·자르기', () => {
@@ -3884,7 +3884,7 @@ test('저장 이주 42→43: 엔진 표시만 바뀐다', () => {
   const st = JSON.parse(JSON.stringify(g.state));
   st.meta.engine = '3.7.0';
   const out = deserialize(JSON.stringify({ format: 'mist-isle-save', dataVersion: 42, state: st }), data);
-  eq((out.state || out).meta.engine, '3.24.0');
+  eq((out.state || out).meta.engine, '3.25.0');
 });
 
 test('콘텐츠 깊이(v3.9): 새 재료마다 얻는 길과 쓰는 길이 있고, 레시피 재료는 모두 실존한다', () => {
@@ -3956,7 +3956,7 @@ test('저장 이주 43→44: 옛 저장에 새 산지·무리가 생기고, 있�
   ok(Object.keys(s2.veins).length > before.veins, '산지가 늘었다');
   ok(Object.values(s2.mobGroups).some((m) => m.type === 'ash_bear') && Object.values(s2.mobGroups).some((m) => m.type === 'mist_boar'), '새 무리');
   eq(Object.values(s2.mobGroups).filter((m) => !['ash_bear', 'mist_boar', 'frost_bear', 'core_wraith'].includes(m.type)).length, before.groups, '있던 무리 그대로');
-  eq(s2.meta.engine, '3.24.0');
+  eq(s2.meta.engine, '3.25.0');
 });
 
 test('콘텐츠 깊이(v3.9): 노드 자리는 소수 첫째 자리로 맞춘 뒤에도 서식지 안이다(여러 시드)', () => {
@@ -4361,7 +4361,7 @@ test('이주 49→50(v3.15): 굴곡으로 서식지를 벗어난 노드는 새 �
   const g2 = loadGame({ data, save: JSON.stringify(obj) });
   g2.advance(40);
   ok(g2.state.tick > 0, '옮긴 뒤에도 돈다');
-  eq(g2.state.meta.engine, '3.24.0');
+  eq(g2.state.meta.engine, '3.25.0');
 });
 
 test('높은 산(v3.16): 지역마다 밑동에 맞는 산이 솟고, 정착지·터·바닷가는 한 칸도 안 변한다', () => {
@@ -4448,7 +4448,7 @@ test('이주 50→51(v3.16): 산·강이 생긴 자리의 서식지 밖 노드�
   const g2 = loadGame({ data, save: JSON.stringify(obj) });
   g2.advance(40);
   ok(g2.state.tick > 0, '옮긴 뒤에도 돈다');
-  eq(g2.state.meta.engine, '3.24.0');
+  eq(g2.state.meta.engine, '3.25.0');
   // 새 게임도 물길에 노드를 두지 않는다
   const g3 = createGame({ data, seed: 77, actors: [{ id: 'p1', kind: 'player' }] });
   const W3 = makeWorld(rs0, g3.state.meta.worldSeed);
@@ -4462,7 +4462,7 @@ test('이주 51→52(v3.17): 화면 장식만 늘어서 저장은 엔진 표시�
   obj.state.meta.dataVersion = 51;
   obj.state.meta.engine = '3.16.0';
   const st = deserialize(JSON.stringify(obj), data);
-  eq(st.meta.engine, '3.24.0');
+  eq(st.meta.engine, '3.25.0');
   eq(st.meta.dataVersion, data.config.dataVersion);
   eq(JSON.stringify(st.nodes), JSON.stringify(g.state.nodes), '노드는 그대로');
   eq(JSON.stringify(st.mobs), JSON.stringify(g.state.mobs), '짐승은 그대로');
@@ -4475,7 +4475,7 @@ test('이주 52→53(v3.18): 화면 정리만 있어서 저장은 엔진 표시�
   obj.state.meta.dataVersion = 52;
   obj.state.meta.engine = '3.17.0';
   const st = deserialize(JSON.stringify(obj), data);
-  eq(st.meta.engine, '3.24.0');
+  eq(st.meta.engine, '3.25.0');
   eq(st.meta.dataVersion, data.config.dataVersion);
   eq(JSON.stringify(st.nodes), JSON.stringify(g.state.nodes), '노드는 그대로');
   eq(JSON.stringify(st.mobs), JSON.stringify(g.state.mobs), '짐승은 그대로');
@@ -4488,7 +4488,7 @@ test('이주 53→54(v3.19): 풀 모양만 바뀌어서 저장은 엔진 표시�
   obj.state.meta.dataVersion = 53;
   obj.state.meta.engine = '3.18.0';
   const st = deserialize(JSON.stringify(obj), data);
-  eq(st.meta.engine, '3.24.0');
+  eq(st.meta.engine, '3.25.0');
   eq(st.meta.dataVersion, data.config.dataVersion);
   eq(JSON.stringify(st.nodes), JSON.stringify(g.state.nodes), '노드는 그대로');
   eq(JSON.stringify(st.mobs), JSON.stringify(g.state.mobs), '짐승은 그대로');
@@ -4501,7 +4501,7 @@ test('이주 54→55(v3.20): 퀘스트 자동 진행만 더해져서 저장은 �
   obj.state.meta.dataVersion = 54;
   obj.state.meta.engine = '3.19.0';
   const st = deserialize(JSON.stringify(obj), data);
-  eq(st.meta.engine, '3.24.0');
+  eq(st.meta.engine, '3.25.0');
   eq(st.meta.dataVersion, data.config.dataVersion);
   eq(JSON.stringify(st.nodes), JSON.stringify(g.state.nodes), '노드는 그대로');
 });
@@ -4549,7 +4549,7 @@ test('이주 55→56(v3.21): 화면만 바뀌어서 저장은 엔진 표시만 �
   obj.state.meta.dataVersion = 55;
   obj.state.meta.engine = '3.20.0';
   const st = deserialize(JSON.stringify(obj), data);
-  eq(st.meta.engine, '3.24.0');
+  eq(st.meta.engine, '3.25.0');
   eq(st.meta.dataVersion, data.config.dataVersion);
   eq(JSON.stringify(st.nodes), JSON.stringify(g.state.nodes), '노드는 그대로');
 });
@@ -4561,7 +4561,7 @@ test('이주 56→57(v3.22): 화면만 바뀌어서 저장은 엔진 표시만 �
   obj.state.meta.dataVersion = 56;
   obj.state.meta.engine = '3.21.0';
   const st = deserialize(JSON.stringify(obj), data);
-  eq(st.meta.engine, '3.24.0');
+  eq(st.meta.engine, '3.25.0');
   eq(st.meta.dataVersion, data.config.dataVersion);
   eq(JSON.stringify(st.nodes), JSON.stringify(g.state.nodes), '노드는 그대로');
 });
@@ -4686,7 +4686,7 @@ test('이주 57→58(v3.23): 행위자에 층 0이 생긴다', () => {
   obj.state.meta.engine = '3.22.0';
   delete obj.state.actors.p1.floor;
   const st = deserialize(JSON.stringify(obj), data);
-  eq(st.meta.engine, '3.24.0');
+  eq(st.meta.engine, '3.25.0');
   eq(st.actors.p1.floor, 0);
 });
 
@@ -4771,8 +4771,106 @@ test('이주 58→59(v3.24): 엔진 표시만 바뀌고 집·가구는 그대로
   obj.state.meta.dataVersion = 58;
   obj.state.meta.engine = '3.23.0';
   const st = deserialize(JSON.stringify(obj), data);
-  eq(st.meta.engine, '3.24.0');
+  eq(st.meta.engine, '3.25.0');
   eq(JSON.stringify(st.houses), JSON.stringify(g.state.houses));
+});
+
+// ── v3.25 마을 여관 ──
+function innRig(id = 'inn_lighthouse', seed = 7) {
+  const g = createGame({ data, seed, actors: [{ id: 'p1', kind: 'player' }] });
+  const C = g._ctx;
+  C.obstacles = buildObstacles(C);
+  C.obstaclesDirty = false;
+  const a = g.state.actors.p1;
+  const b = C.obstacles.interiors.byPlot(id);
+  const put = (lx, lz, f = 0) => {
+    [a.x, a.z] = b.toW(lx, lz);
+    a.floor = f;
+  };
+  const walk = (lx, lz) => {
+    const [tx, tz] = b.toW(lx, lz);
+    for (let i = 0; i < 600; i++) {
+      const dx = tx - a.x;
+      const dz = tz - a.z;
+      const d = Math.hypot(dx, dz);
+      if (d < 0.05) break;
+      const k = Math.min(0.2, d) / d;
+      [a.x, a.z] = resolveMove(C, a, a.x + dx * k, a.z + dz * k);
+    }
+    return b.toL(a.x, a.z);
+  };
+  return { g, C, a, b, put, walk };
+}
+
+test('여관: 마을마다 한 채 이상 서 있고, 집터·바위·나무·작업대·사람과 겹치지 않는다(여러 시드)', () => {
+  const inns = data.housing.buildings.filter((x) => x.kind === 'inn');
+  for (const id of Object.keys(data.settlements)) ok(inns.some((x) => x.at === id), `${id}에 여관 없음`);
+  for (const seed of [7, 11, 2026, 3]) {
+    const g = createGame({ data, seed, actors: [{ id: 'p1', kind: 'player' }] });
+    const C = g._ctx;
+    C.obstacles = buildObstacles(C);
+    for (const b of C.obstacles.interiors.list.filter((x) => x.kind === 'inn')) {
+      const hit = (x, z, r) => Math.abs(b.toL(x, z)[0]) <= b.def.w / 2 + r && Math.abs(b.toL(x, z)[1]) <= b.def.d / 2 + r;
+      for (const n of Object.values(g.state.nodes)) ok(!((data.nodes[n.type].solid || 0) > 0 && hit(n.x, n.z, data.nodes[n.type].solid)), `시드 ${seed} ${b.id}에 ${n.type}`);
+      for (const t of Object.values(g.state.settlements)) for (const st of t.stations) ok(!hit(st.x, st.z, 0.5), `${b.id}에 작업대 ${st.type}`);
+      for (const n of Object.values(data.npcs)) {
+        const t = data.settlements[n.at];
+        if (t) ok(!hit(t.x + n.dx, t.z + n.dz, 0.5), `${b.id}에 사람 ${n.id}`);
+      }
+      for (const p of data.housing.plots) ok(Math.hypot(plotPos(C, p).x - b.x, plotPos(C, p).z - b.z) > 9, `${b.id}와 집터 ${p.id}가 겹친다`);
+    }
+  }
+});
+
+test('여관: 벽은 막고 문으로 들어가며 2층까지 오르내린다', () => {
+  const { a, b, put, walk } = innRig();
+  const hd = b.def.d / 2;
+  const wx = (b.def.doorW / 2 + b.def.w / 2) / 2;
+  put(wx, hd + 3);
+  ok(walk(wx, 0)[1] > hd, '앞벽은 막힌다');
+  put(0, hd + 3);
+  const [ex, ez] = walk(1, 0);
+  ok(Math.abs(ex - 1) < 0.1 && Math.abs(ez) < 0.1, '문으로 들어간다');
+  const S = b.def.stair;
+  put(0, hd - 0.5);
+  walk(S.x, S.z0 + 0.6);
+  walk(S.x, S.z1 - 0.5);
+  eq(a.floor, 1);
+});
+
+test('여관 묵기(INN_REST): 안에서만, 은화를 내고 쉼 효과와 회복을 준다', () => {
+  const { g, a, b, put } = innRig();
+  const fee = data.housing.inn.fee;
+  put(0, b.def.d / 2 + 4);
+  eq(g.dispatch({ type: 'INN_REST', actor: 'p1', bld: b.id }).error, 'not_inside');
+  put(1, 0);
+  a.silver = fee - 1;
+  eq(g.dispatch({ type: 'INN_REST', actor: 'p1', bld: b.id }).error, 'no_silver');
+  a.silver = fee + 5;
+  if (a.cb) a.cb.hp = 1;
+  const r = g.dispatch({ type: 'INN_REST', actor: 'p1', bld: b.id });
+  ok(r.ok, '묵기 성공');
+  eq(a.silver, 5);
+  const buff = a.buffs.find((x) => x.type === 'rested');
+  near(buff.value, data.housing.inn.value, 1e-9);
+  if (a.cb) eq(a.cb.hp, a.cb.maxHp);
+  eq(g.dispatch({ type: 'INN_REST', actor: 'p1', bld: 'nope' }).error, 'bad_args');
+});
+
+test('이주 59→60(v3.25): 여관 자리에 있던 바위·나무는 바깥으로 비킨다', () => {
+  const g = createGame({ data, seed: 7, actors: [{ id: 'p1', kind: 'player' }] });
+  const p = data.housing.buildings[0];
+  const t = data.settlements[p.at];
+  const n = Object.values(g.state.nodes).find((x) => (data.nodes[x.type].solid || 0) > 0);
+  n.x = t.x + p.dx + 1;
+  n.z = t.z + p.dz - 1;
+  const obj = JSON.parse(serializeOf(g));
+  obj.dataVersion = 59;
+  obj.state.meta.dataVersion = 59;
+  obj.state.meta.engine = '3.24.0';
+  const st = deserialize(JSON.stringify(obj), data);
+  eq(st.meta.engine, '3.25.0');
+  ok(Math.hypot(st.nodes[n.id].x - (t.x + p.dx), st.nodes[n.id].z - (t.z + p.dz)) > 8.5, '바깥으로 나갔다');
 });
 
 console.log(`\n${pass}개 통과, ${fail}개 실패`);

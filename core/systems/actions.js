@@ -15,7 +15,7 @@ import { addXp } from './progress.js';
 import { questNote } from './quests.js';
 import { combatMove, equipLoad } from './combat.js';
 import { finishSkin } from './mobs.js';
-import { resolveInterior } from './interiors.js';
+import { resolveInterior, detourPoint } from './interiors.js';
 
 // 지형 밖·깊은 물·장애물을 피해 최종 위치를 정한다.
 export function resolve(ctx, a, nx, nz) {
@@ -114,12 +114,28 @@ export function movementTick(ctx, dt) {
       continue;
     }
     const nav = a.nav || (a.nav = { near: null, side: 0 });
-    const [nx, nz, vx, vz] = steer(ctx, a, nav, dx / d, dz / d, Math.min(step, d));
+    // 건물이 가로막으면 모서리를 하나 거쳐 돌아간다(v3.26). 도착하면 다시 곧장 간다.
+    if (nav.way && Math.hypot(nav.way[0] - a.x, nav.way[1] - a.z) < 0.9) {
+      nav.way = null;
+      nav.near = null;
+    }
+    if (!nav.way) {
+      const w = detourPoint(ctx, a.x, a.z, a.dest[0], a.dest[1]);
+      if (w) {
+        nav.way = [round3(w[0]), round3(w[1])];
+        nav.near = null;
+        nav.side = 0;
+      }
+    }
+    const gx = nav.way ? nav.way[0] : a.dest[0];
+    const gz = nav.way ? nav.way[1] : a.dest[1];
+    const gd = Math.hypot(gx - a.x, gz - a.z);
+    const [nx, nz, vx, vz] = steer(ctx, a, nav, (gx - a.x) / gd, (gz - a.z) / gd, Math.min(step, gd));
     a.yaw = round3(Math.atan2(vx, vz));
     a.x = round3(nx);
     a.z = round3(nz);
-    // 3초 동안 목적지에 더 가까워지지 못하면 멈춘다
-    const nd = Math.hypot(a.dest[0] - a.x, a.dest[1] - a.z);
+    // 3초 동안 목적지(돌아가는 중이면 모서리)에 더 가까워지지 못하면 멈춘다
+    const nd = Math.hypot(gx - a.x, gz - a.z);
     if (nav.near == null || nd < nav.near - 0.05) {
       nav.near = round3(nd);
       a.stuck = 0;

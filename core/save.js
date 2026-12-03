@@ -1020,30 +1020,43 @@ const MIGRATIONS = [
     to: 60,
     run(st, data) {
       st.meta.engine = '3.25.0';
-      for (const p of data.housing.buildings || []) {
-        const def = data.housing.interiors?.[p.layout];
-        const t = data.settlements?.[p.at];
-        if (!def || !t) continue;
-        const px = t.x + p.dx;
-        const pz = t.z + p.dz;
-        const c = Math.round(Math.cos(p.rot) * 1e5) / 1e5;
-        const sn = Math.round(Math.sin(p.rot) * 1e5) / 1e5;
-        for (const n of Object.values(st.nodes || {})) {
-          const r = data.nodes[n.type]?.solid || 0;
-          if (!(r > 0)) continue;
-          const lx = (n.x - px) * c - (n.z - pz) * sn;
-          const lz = (n.x - px) * sn + (n.z - pz) * c;
-          if (Math.abs(lx) > def.w / 2 + r + 0.4 || Math.abs(lz) > def.d / 2 + r + 0.4) continue;
-          const d = Math.hypot(n.x - px, n.z - pz);
-          const ux = d > 1e-6 ? (n.x - px) / d : 1;
-          const uz = d > 1e-6 ? (n.z - pz) / d : 0;
-          n.x = Math.round((px + ux * 9.4) * 10) / 10;
-          n.z = Math.round((pz + uz * 9.4) * 10) / 10;
-        }
-      }
+      clearBuildingSpots(st, data);
+    },
+  },
+  {
+    from: 60,
+    to: 61,
+    run(st, data) {
+      st.meta.engine = '3.26.0';
+      clearBuildingSpots(st, data);
     },
   },
 ];
+
+// 마을 건물(여관·술집·상점) 터에 걸린 바위·나무를 중심에서 9.4m 밖으로 비킨다(v3.25~)
+function clearBuildingSpots(st, data) {
+  for (const p of data.housing.buildings || []) {
+    const def = data.housing.interiors?.[p.layout];
+    const t = data.settlements?.[p.at];
+    if (!def || !t) continue;
+    const px = t.x + p.dx;
+    const pz = t.z + p.dz;
+    const c = Math.round(Math.cos(p.rot) * 1e5) / 1e5;
+    const sn = Math.round(Math.sin(p.rot) * 1e5) / 1e5;
+    for (const n of Object.values(st.nodes || {})) {
+      const r = data.nodes[n.type]?.solid || 0;
+      if (!(r > 0)) continue;
+      const lx = (n.x - px) * c - (n.z - pz) * sn;
+      const lz = (n.x - px) * sn + (n.z - pz) * c;
+      if (Math.abs(lx) > def.w / 2 + r + 0.4 || Math.abs(lz) > def.d / 2 + r + 0.4) continue;
+      const d = Math.hypot(n.x - px, n.z - pz);
+      const ux = d > 1e-6 ? (n.x - px) / d : 1;
+      const uz = d > 1e-6 ? (n.z - pz) / d : 0;
+      n.x = Math.round((px + ux * 9.4) * 10) / 10;
+      n.z = Math.round((pz + uz * 9.4) * 10) / 10;
+    }
+  }
+}
 
 // v0.5.2: 1~2장 퀘스트에 생활 단계가 끼었다. 하던 단계 번호를 새 번호로(앞에 낀 단계는 건너뛴다)
 const STEP_MAP_9 = { q1_ashore: [2], q3_lookout: [0, 3, 4, 5, 6], q4_forest: [3], q5_supplies: [0, 2, 3, 4], q7_raid: [0, 2, 3] };

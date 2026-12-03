@@ -1,3055 +1,3838 @@
 [
-  {
-    "id": "haerim",
-    "name": "해림",
-    "title": "등대지기",
+ {
+  "id": "haerim",
+  "name": "해림",
+  "title": "등대지기",
+  "at": "s_lighthouse",
+  "dx": -16.5,
+  "dz": -12.5,
+  "yaw": 0.92,
+  "look": {
+   "body": "f",
+   "seed": 41,
+   "chest": "robe",
+   "head": "robe",
+   "tint": {
+    "robe": "#3a4a5c",
+    "sash": "#c8a050",
+    "hood": "#34404e",
+    "shirt": "#d0c6b0",
+    "trousers": "#3a3632"
+   }
+  },
+  "chat": [
+   "안개가 짙은 날엔 등불을 더 높이 올린다네.",
+   "밤길은 조심하게. 안개 늑대는 불빛을 꺼려도 겁은 없어.",
+   "작업대에서 손을 놀려 보게. 이 섬에선 손이 곧 칼일세."
+  ]
+ },
+ {
+  "id": "gangdu",
+  "name": "강두",
+  "title": "경비대장",
+  "at": "s_lighthouse",
+  "dx": -3.2,
+  "dz": 6.2,
+  "yaw": 2.3,
+  "look": {
+   "body": "m",
+   "seed": 43,
+   "chest": "light",
+   "legs": "light",
+   "weapon": "wpn_spear_copper",
+   "tint": {
+    "scarf": "#3e6a8a",
+    "lthr": "#5a3a22",
+    "linen": "#6a6a5a",
+    "pad": "#4a4236"
+   }
+  },
+  "chat": [
+   "막기만 믿지 마라. 기력이 바닥나면 비틀거린다.",
+   "검은 돛 놈들은 크게 휘두를 때 꼭 뜸을 들인다. 그때 굴러.",
+   "갑옷은 무거울수록 단단하지만, 무거우면 구르기도 굼떠."
+  ]
+ },
+ {
+  "id": "yeoul",
+  "name": "여울",
+  "title": "사냥꾼",
+  "at": "s_forest",
+  "dx": -4.0,
+  "dz": 4.6,
+  "yaw": 2.1,
+  "look": {
+   "body": "f",
+   "seed": 47,
+   "chest": "light",
+   "head": "light",
+   "tint": {
+    "lthr": "#4a3a28",
+    "linen": "#5a6a3a",
+    "hood": "#3e5a30",
+    "pad": "#4a5232",
+    "scarf": "#8a6a2a"
+   }
+  },
+  "chat": [
+   "숲 깊은 곳 늑대는 무리로 다녀요. 하나 건드리면 다 와요.",
+   "사냥감은 손질해야 가죽이 나와요. 수렵 솜씨가 모자라면 못 하고요.",
+   "밤에 들판에 나가면 푸른 눈을 조심하세요."
+  ]
+ },
+ {
+  "id": "yunseo",
+  "name": "윤서",
+  "title": "본토 학자",
+  "site": "mainland_wreck",
+  "dx": 7.0,
+  "dz": 7.5,
+  "yaw": 3.46,
+  "look": {
+   "body": "f",
+   "seed": 53,
+   "chest": "robe",
+   "tint": {
+    "robe": "#2e4a6e",
+    "sash": "#d8d0b8",
+    "shirt": "#e6e0d2",
+    "trousers": "#2a2e38",
+    "scarf": "#8aa0b8"
+   }
+  },
+  "chat": [
+   "등지기 글자는 그림에 가까워요. 불, 물, 숨… 같은 뜻을 겹쳐 쓰거든요.",
+   "본토는 지금 많이 힘들어요. 땅이 재처럼 부서지는 병이 십 년째예요.",
+   "망령은 불빛을 싫어해요. 기록에 그렇게 적혀 있어요. 진짜인지는… 아직 모르겠어요."
+  ]
+ },
+ {
+  "id": "gangdu_port",
+  "name": "강두",
+  "title": "경비대장",
+  "at": "s_port",
+  "dx": -18,
+  "dz": -16,
+  "yaw": 0.6,
+  "look": {
+   "body": "m",
+   "seed": 43,
+   "chest": "light",
+   "legs": "light",
+   "weapon": "wpn_spear_copper",
+   "tint": {
+    "scarf": "#3e6a8a",
+    "lthr": "#5a3a22",
+    "linen": "#6a6a5a",
+    "pad": "#4a4236"
+   }
+  },
+  "chat": [
+   "본섬 바람은 등대섬보다 무겁다. 늪 냄새가 섞였어.",
+   "배는 여기 매어 둔다. 돌아갈 일은 없겠지만.",
+   "나루 장터엔 별 물건이 다 모인다. 주문 게시판도 봐 둬.",
+   "늪에선 발밑부터 봐라. 물이 깊은 데가 있다.",
+   "자유 선단은 누구 밑에도 안 들어간다. 사냥하고, 나르고, 판다."
+  ]
+ },
+ {
+  "id": "yeoul_mist",
+  "name": "여울",
+  "title": "사냥꾼",
+  "dx": -4.5,
+  "dz": 2.5,
+  "yaw": 1.9,
+  "look": {
+   "body": "f",
+   "seed": 47,
+   "chest": "light",
+   "head": "light",
+   "tint": {
+    "lthr": "#4a3a28",
+    "linen": "#5a6a3a",
+    "hood": "#3e5a30",
+    "pad": "#4a5232",
+    "scarf": "#8a6a2a"
+   }
+  },
+  "chat": [
+   "아버지는 이 늪 어딘가에 계세요. 느낌이 와요.",
+   "물안개 사람들은 바깥 사람을 꺼려요. 그래도 아라 님은 달라요.",
+   "늪에선 늑대보다 물이 더 무서워요. 깊은 데는 돌아가요."
+  ],
+  "site": "mist_village"
+ },
+ {
+  "id": "ara",
+  "name": "아라",
+  "title": "물안개 무녀",
+  "site": "mist_village",
+  "dx": 2.5,
+  "dz": 3,
+  "yaw": 3.4,
+  "look": {
+   "body": "f",
+   "seed": 59,
+   "chest": "robe",
+   "head": "robe",
+   "tint": {
+    "robe": "#4e5e52",
+    "sash": "#b89a5a",
+    "hood": "#3e4a42",
+    "shirt": "#d8d4c0",
+    "trousers": "#3a3a32",
+    "scarf": "#7a9a8a"
+   }
+  },
+  "chat": [
+   "늪은 숨을 쉬느니라. 탑이 꺼진 뒤로 그 숨이 탁해졌지.",
+   "물안개 사람은 물을 거스르지 않느니라. 너도 발밑을 살피거라.",
+   "등지기의 불은 빼앗으면 꺼지고, 나누면 밝아지느니라."
+  ]
+ },
+ {
+  "id": "haerim_port",
+  "name": "해림",
+  "title": "등대지기",
+  "at": "s_port",
+  "dx": 10,
+  "dz": -12,
+  "yaw": 2.6,
+  "look": {
+   "body": "f",
+   "seed": 41,
+   "chest": "robe",
+   "head": "robe",
+   "tint": {
+    "robe": "#3a4a5c",
+    "sash": "#c8a050",
+    "hood": "#34404e",
+    "shirt": "#d0c6b0",
+    "trousers": "#3a3632"
+   }
+  },
+  "chat": [
+   "깃발은 셋이어도 지키려는 섬은 하나일세.",
+   "등불단은 먹이고 짓고 지키네. 나루 사람들 배를 곯게 둘 순 없지."
+  ],
+  "appear": "c4_mother"
+ },
+ {
+  "id": "yunseo_port",
+  "name": "윤서",
+  "title": "본토 학자",
+  "dx": 16,
+  "dz": 12,
+  "yaw": -2.2,
+  "look": {
+   "body": "f",
+   "seed": 53,
+   "chest": "robe",
+   "tint": {
+    "robe": "#2e4a6e",
+    "sash": "#d8d0b8",
+    "shirt": "#e6e0d2",
+    "trousers": "#2a2e38",
+    "scarf": "#8aa0b8"
+   }
+  },
+  "chat": [
+   "영맥을 재는 일이 섬을 지키는 일이 될 수도 있어요.",
+   "안개 학회는 캐고 다듬는 법을 나눠요. 아는 만큼 덜 빼앗기니까요."
+  ],
+  "at": "s_port",
+  "appear": "c4_mother"
+ },
+ {
+  "id": "haeden",
+  "name": "해든",
+  "title": "잿빛 함대 제독",
+  "site": "gray_camp",
+  "dx": 0,
+  "dz": 2.5,
+  "yaw": 3.1,
+  "appear": "c4_sails",
+  "look": {
+   "body": "m",
+   "seed": 71,
+   "chest": "heavy",
+   "legs": "light",
+   "tint": {
+    "shirt": "#d8d4c8",
+    "vest": "#2a3446",
+    "trousers": "#232a36",
+    "scarf": "#8a8f98",
+    "belt": "#2a2018",
+    "lthr": "#2a2018",
+    "linen": "#c8c4b8",
+    "pad": "#2c3a52",
+    "hood": "#2a3446",
+    "mail": "#6a7078",
+    "plate": "#3a4250",
+    "steel": "#9aa0a8"
+   }
+  },
+  "chat": [
+   "정오까지 기다리겠소.",
+   "본토의 아이들은 기다려 주지 않소."
+  ]
+ },
+ {
+  "id": "gangdu_ridge",
+  "name": "강두",
+  "title": "경비대장",
+  "at": "s_ash",
+  "dx": -6,
+  "dz": -8,
+  "yaw": 0.4,
+  "look": {
+   "body": "m",
+   "seed": 43,
+   "chest": "light",
+   "legs": "light",
+   "weapon": "wpn_spear_copper",
+   "tint": {
+    "scarf": "#3e6a8a",
+    "lthr": "#5a3a22",
+    "linen": "#6a6a5a",
+    "pad": "#4a4236"
+   }
+  },
+  "chat": [
+   "능선 바람은 뜨겁고, 고개 바람은 차다. 둘 다 사람 잡아.",
+   "해든 녀석, 여기까지 따라왔군."
+  ],
+  "appear": "c5_ridge"
+ },
+ {
+  "id": "yunseo_heart",
+  "name": "윤서",
+  "title": "본토 학자",
+  "dx": -5,
+  "dz": -7,
+  "yaw": 0.4,
+  "look": {
+   "body": "f",
+   "seed": 53,
+   "chest": "robe",
+   "tint": {
+    "robe": "#2e4a6e",
+    "sash": "#d8d0b8",
+    "shirt": "#e6e0d2",
+    "trousers": "#2a2e38",
+    "scarf": "#8aa0b8"
+   }
+  },
+  "chat": [
+   "심장이 이렇게 가까이서 숨 쉬는 건 처음 봐요.",
+   "해든 제독은 끝까지 장치 곁에 있을 거예요."
+  ],
+  "at": "s_gate",
+  "appear": "c6_gate"
+ },
+ {
+  "id": "haerim_heart",
+  "name": "해림",
+  "title": "등대지기",
+  "dx": -3,
+  "dz": -4,
+  "yaw": 0.2,
+  "look": {
+   "body": "f",
+   "seed": 41,
+   "chest": "robe",
+   "head": "robe",
+   "tint": {
+    "robe": "#3a4a5c",
+    "sash": "#c8a050",
+    "hood": "#34404e",
+    "shirt": "#d0c6b0",
+    "trousers": "#3a3632"
+   }
+  },
+  "chat": [
+   "등불은 무기가 아닐세. 길을 비추는 것이지.",
+   "이 아이가… 끝내 여기까지 왔구먼."
+  ],
+  "appear": "c6_lantern",
+  "site": "heart_core"
+ },
+ {
+  "id": "haeden_heart",
+  "name": "해든",
+  "title": "잿빛 함대 제독",
+  "site": "heart_core",
+  "dx": 3,
+  "dz": -4,
+  "yaw": -0.2,
+  "appear": "c6_lantern",
+  "look": {
+   "body": "m",
+   "seed": 71,
+   "chest": "heavy",
+   "legs": "light",
+   "tint": {
+    "shirt": "#d8d4c8",
+    "vest": "#2a3446",
+    "trousers": "#232a36",
+    "scarf": "#8a8f98",
+    "belt": "#2a2018",
+    "lthr": "#2a2018",
+    "linen": "#c8c4b8",
+    "pad": "#2c3a52",
+    "hood": "#2a3446",
+    "mail": "#6a7078",
+    "plate": "#3a4250",
+    "steel": "#9aa0a8"
+   }
+  },
+  "chat": [
+   "…어머니의 등불이 이렇게 밝았던가.",
+   "본토엔… 다른 길을 찾아 주시오."
+  ]
+ },
+ {
+  "id": "seondeok",
+  "name": "순덕",
+  "title": "생선 장수",
+  "dx": -9,
+  "dz": 6,
+  "yaw": 1.2,
+  "look": {
+   "body": "f",
+   "seed": 101,
+   "chest": "robe",
+   "legs": "light",
+   "tint": {
+    "robe": "#6a5a48",
+    "sash": "#c87a3a",
+    "shirt": "#e0d6c0",
+    "trousers": "#3a342c"
+   }
+  },
+  "chat": [
+   "오늘 고등어는 눈이 맑아. 살 거면 지금 사.",
+   "검은 돛이 사라진 뒤로 장이 좀 서는구먼."
+  ],
+  "at": "s_lighthouse",
+  "routine": [
+   {
+    "h": 0,
     "at": "s_lighthouse",
-    "dx": -16.5,
-    "dz": -12.5,
-    "yaw": 0.92,
-    "look": {
-      "body": "f",
-      "seed": 41,
-      "chest": "robe",
-      "head": "robe",
-      "tint": {
-        "robe": "#3a4a5c",
-        "sash": "#c8a050",
-        "hood": "#34404e",
-        "shirt": "#d0c6b0",
-        "trousers": "#3a3632"
-      }
-    },
-    "chat": [
-      "안개가 짙은 날엔 등불을 더 높이 올린다네.",
-      "밤길은 조심하게. 안개 늑대는 불빛을 꺼려도 겁은 없어.",
-      "작업대에서 손을 놀려 보게. 이 섬에선 손이 곧 칼일세."
-    ]
-  },
-  {
-    "id": "gangdu",
-    "name": "강두",
-    "title": "경비대장",
-    "at": "s_lighthouse",
-    "dx": -3.2,
-    "dz": 6.2,
-    "yaw": 2.3,
-    "look": {
-      "body": "m",
-      "seed": 43,
-      "chest": "light",
-      "legs": "light",
-      "weapon": "wpn_spear_copper",
-      "tint": {
-        "scarf": "#3e6a8a",
-        "lthr": "#5a3a22",
-        "linen": "#6a6a5a",
-        "pad": "#4a4236"
-      }
-    },
-    "chat": [
-      "막기만 믿지 마라. 기력이 바닥나면 비틀거린다.",
-      "검은 돛 놈들은 크게 휘두를 때 꼭 뜸을 들인다. 그때 굴러.",
-      "갑옷은 무거울수록 단단하지만, 무거우면 구르기도 굼떠."
-    ]
-  },
-  {
-    "id": "yeoul",
-    "name": "여울",
-    "title": "사냥꾼",
-    "at": "s_forest",
-    "dx": -4.0,
-    "dz": 4.6,
-    "yaw": 2.1,
-    "look": {
-      "body": "f",
-      "seed": 47,
-      "chest": "light",
-      "head": "light",
-      "tint": {
-        "lthr": "#4a3a28",
-        "linen": "#5a6a3a",
-        "hood": "#3e5a30",
-        "pad": "#4a5232",
-        "scarf": "#8a6a2a"
-      }
-    },
-    "chat": [
-      "숲 깊은 곳 늑대는 무리로 다녀요. 하나 건드리면 다 와요.",
-      "사냥감은 손질해야 가죽이 나와요. 수렵 솜씨가 모자라면 못 하고요.",
-      "밤에 들판에 나가면 푸른 눈을 조심하세요."
-    ]
-  },
-  {
-    "id": "yunseo",
-    "name": "윤서",
-    "title": "본토 학자",
-    "site": "mainland_wreck",
-    "dx": 7.0,
-    "dz": 7.5,
-    "yaw": 3.46,
-    "look": {
-      "body": "f",
-      "seed": 53,
-      "chest": "robe",
-      "tint": {
-        "robe": "#2e4a6e",
-        "sash": "#d8d0b8",
-        "shirt": "#e6e0d2",
-        "trousers": "#2a2e38",
-        "scarf": "#8aa0b8"
-      }
-    },
-    "chat": [
-      "등지기 글자는 그림에 가까워요. 불, 물, 숨… 같은 뜻을 겹쳐 쓰거든요.",
-      "본토는 지금 많이 힘들어요. 땅이 재처럼 부서지는 병이 십 년째예요.",
-      "망령은 불빛을 싫어해요. 기록에 그렇게 적혀 있어요. 진짜인지는… 아직 모르겠어요."
-    ]
-  },
-  {
-    "id": "gangdu_port",
-    "name": "강두",
-    "title": "경비대장",
-    "at": "s_port",
-    "dx": -18,
-    "dz": -16,
-    "yaw": 0.6,
-    "look": {
-      "body": "m",
-      "seed": 43,
-      "chest": "light",
-      "legs": "light",
-      "weapon": "wpn_spear_copper",
-      "tint": {
-        "scarf": "#3e6a8a",
-        "lthr": "#5a3a22",
-        "linen": "#6a6a5a",
-        "pad": "#4a4236"
-      }
-    },
-    "chat": [
-      "본섬 바람은 등대섬보다 무겁다. 늪 냄새가 섞였어.",
-      "배는 여기 매어 둔다. 돌아갈 일은 없겠지만.",
-      "나루 장터엔 별 물건이 다 모인다. 주문 게시판도 봐 둬.",
-      "늪에선 발밑부터 봐라. 물이 깊은 데가 있다.",
-      "자유 선단은 누구 밑에도 안 들어간다. 사냥하고, 나르고, 판다."
-    ]
-  },
-  {
-    "id": "yeoul_mist",
-    "name": "여울",
-    "title": "사냥꾼",
-    "dx": -4.5,
-    "dz": 2.5,
-    "yaw": 1.9,
-    "look": {
-      "body": "f",
-      "seed": 47,
-      "chest": "light",
-      "head": "light",
-      "tint": {
-        "lthr": "#4a3a28",
-        "linen": "#5a6a3a",
-        "hood": "#3e5a30",
-        "pad": "#4a5232",
-        "scarf": "#8a6a2a"
-      }
-    },
-    "chat": [
-      "아버지는 이 늪 어딘가에 계세요. 느낌이 와요.",
-      "물안개 사람들은 바깥 사람을 꺼려요. 그래도 아라 님은 달라요.",
-      "늪에선 늑대보다 물이 더 무서워요. 깊은 데는 돌아가요."
-    ],
-    "site": "mist_village"
-  },
-  {
-    "id": "ara",
-    "name": "아라",
-    "title": "물안개 무녀",
-    "site": "mist_village",
-    "dx": 2.5,
-    "dz": 3,
-    "yaw": 3.4,
-    "look": {
-      "body": "f",
-      "seed": 59,
-      "chest": "robe",
-      "head": "robe",
-      "tint": {
-        "robe": "#4e5e52",
-        "sash": "#b89a5a",
-        "hood": "#3e4a42",
-        "shirt": "#d8d4c0",
-        "trousers": "#3a3a32",
-        "scarf": "#7a9a8a"
-      }
-    },
-    "chat": [
-      "늪은 숨을 쉬느니라. 탑이 꺼진 뒤로 그 숨이 탁해졌지.",
-      "물안개 사람은 물을 거스르지 않느니라. 너도 발밑을 살피거라.",
-      "등지기의 불은 빼앗으면 꺼지고, 나누면 밝아지느니라."
-    ]
-  },
-  {
-    "id": "haerim_port",
-    "name": "해림",
-    "title": "등대지기",
-    "at": "s_port",
-    "dx": 10,
-    "dz": -12,
-    "yaw": 2.6,
-    "look": {
-      "body": "f",
-      "seed": 41,
-      "chest": "robe",
-      "head": "robe",
-      "tint": {
-        "robe": "#3a4a5c",
-        "sash": "#c8a050",
-        "hood": "#34404e",
-        "shirt": "#d0c6b0",
-        "trousers": "#3a3632"
-      }
-    },
-    "chat": [
-      "깃발은 셋이어도 지키려는 섬은 하나일세.",
-      "등불단은 먹이고 짓고 지키네. 나루 사람들 배를 곯게 둘 순 없지."
-    ],
-    "appear": "c4_mother"
-  },
-  {
-    "id": "yunseo_port",
-    "name": "윤서",
-    "title": "본토 학자",
-    "dx": 16,
-    "dz": 12,
-    "yaw": -2.2,
-    "look": {
-      "body": "f",
-      "seed": 53,
-      "chest": "robe",
-      "tint": {
-        "robe": "#2e4a6e",
-        "sash": "#d8d0b8",
-        "shirt": "#e6e0d2",
-        "trousers": "#2a2e38",
-        "scarf": "#8aa0b8"
-      }
-    },
-    "chat": [
-      "영맥을 재는 일이 섬을 지키는 일이 될 수도 있어요.",
-      "안개 학회는 캐고 다듬는 법을 나눠요. 아는 만큼 덜 빼앗기니까요."
-    ],
-    "at": "s_port",
-    "appear": "c4_mother"
-  },
-  {
-    "id": "haeden",
-    "name": "해든",
-    "title": "잿빛 함대 제독",
-    "site": "gray_camp",
-    "dx": 0,
-    "dz": 2.5,
-    "yaw": 3.1,
-    "appear": "c4_sails",
-    "look": {
-      "body": "m",
-      "seed": 71,
-      "chest": "heavy",
-      "legs": "light",
-      "tint": {
-        "shirt": "#d8d4c8",
-        "vest": "#2a3446",
-        "trousers": "#232a36",
-        "scarf": "#8a8f98",
-        "belt": "#2a2018",
-        "lthr": "#2a2018",
-        "linen": "#c8c4b8",
-        "pad": "#2c3a52",
-        "hood": "#2a3446",
-        "mail": "#6a7078",
-        "plate": "#3a4250",
-        "steel": "#9aa0a8"
-      }
-    },
-    "chat": [
-      "정오까지 기다리겠소.",
-      "본토의 아이들은 기다려 주지 않소."
-    ]
-  },
-  {
-    "id": "gangdu_ridge",
-    "name": "강두",
-    "title": "경비대장",
-    "at": "s_ash",
-    "dx": -6,
-    "dz": -8,
-    "yaw": 0.4,
-    "look": {
-      "body": "m",
-      "seed": 43,
-      "chest": "light",
-      "legs": "light",
-      "weapon": "wpn_spear_copper",
-      "tint": {
-        "scarf": "#3e6a8a",
-        "lthr": "#5a3a22",
-        "linen": "#6a6a5a",
-        "pad": "#4a4236"
-      }
-    },
-    "chat": [
-      "능선 바람은 뜨겁고, 고개 바람은 차다. 둘 다 사람 잡아.",
-      "해든 녀석, 여기까지 따라왔군."
-    ],
-    "appear": "c5_ridge"
-  },
-  {
-    "id": "yunseo_heart",
-    "name": "윤서",
-    "title": "본토 학자",
-    "dx": -5,
-    "dz": -7,
-    "yaw": 0.4,
-    "look": {
-      "body": "f",
-      "seed": 53,
-      "chest": "robe",
-      "tint": {
-        "robe": "#2e4a6e",
-        "sash": "#d8d0b8",
-        "shirt": "#e6e0d2",
-        "trousers": "#2a2e38",
-        "scarf": "#8aa0b8"
-      }
-    },
-    "chat": [
-      "심장이 이렇게 가까이서 숨 쉬는 건 처음 봐요.",
-      "해든 제독은 끝까지 장치 곁에 있을 거예요."
-    ],
-    "at": "s_gate",
-    "appear": "c6_gate"
-  },
-  {
-    "id": "haerim_heart",
-    "name": "해림",
-    "title": "등대지기",
-    "dx": -3,
-    "dz": -4,
-    "yaw": 0.2,
-    "look": {
-      "body": "f",
-      "seed": 41,
-      "chest": "robe",
-      "head": "robe",
-      "tint": {
-        "robe": "#3a4a5c",
-        "sash": "#c8a050",
-        "hood": "#34404e",
-        "shirt": "#d0c6b0",
-        "trousers": "#3a3632"
-      }
-    },
-    "chat": [
-      "등불은 무기가 아닐세. 길을 비추는 것이지.",
-      "이 아이가… 끝내 여기까지 왔구먼."
-    ],
-    "appear": "c6_lantern",
-    "site": "heart_core"
-  },
-  {
-    "id": "haeden_heart",
-    "name": "해든",
-    "title": "잿빛 함대 제독",
-    "site": "heart_core",
-    "dx": 3,
-    "dz": -4,
-    "yaw": -0.2,
-    "appear": "c6_lantern",
-    "look": {
-      "body": "m",
-      "seed": 71,
-      "chest": "heavy",
-      "legs": "light",
-      "tint": {
-        "shirt": "#d8d4c8",
-        "vest": "#2a3446",
-        "trousers": "#232a36",
-        "scarf": "#8a8f98",
-        "belt": "#2a2018",
-        "lthr": "#2a2018",
-        "linen": "#c8c4b8",
-        "pad": "#2c3a52",
-        "hood": "#2a3446",
-        "mail": "#6a7078",
-        "plate": "#3a4250",
-        "steel": "#9aa0a8"
-      }
-    },
-    "chat": [
-      "…어머니의 등불이 이렇게 밝았던가.",
-      "본토엔… 다른 길을 찾아 주시오."
-    ]
-  },
-  {
-    "id": "seondeok",
-    "name": "순덕",
-    "title": "생선 장수",
     "dx": -9,
     "dz": 6,
     "yaw": 1.2,
-    "look": {
-      "body": "f",
-      "seed": 101,
-      "chest": "robe",
-      "legs": "light",
-      "tint": {
-        "robe": "#6a5a48",
-        "sash": "#c87a3a",
-        "shirt": "#e0d6c0",
-        "trousers": "#3a342c"
-      }
-    },
-    "chat": [
-      "오늘 고등어는 눈이 맑아. 살 거면 지금 사.",
-      "검은 돛이 사라진 뒤로 장이 좀 서는구먼."
-    ],
+    "what": "일하는 중"
+   },
+   {
+    "h": 8,
     "at": "s_lighthouse",
-    "routine": [
-      {
-        "h": 0,
-        "at": "s_lighthouse",
-        "dx": -9,
-        "dz": 6,
-        "yaw": 1.2,
-        "what": "일하는 중"
-      },
-      {
-        "h": 8,
-        "at": "s_lighthouse",
-        "dx": 5.11,
-        "dz": -0.85,
-        "yaw": -2.07,
-        "what": "게시판·장터 둘레에서"
-      },
-      {
-        "h": 13,
-        "at": "s_lighthouse",
-        "dx": 0.62,
-        "dz": 5.22,
-        "yaw": -2.87,
-        "what": "모닥불 곁에서 쉬는 중"
-      },
-      {
-        "h": 18,
-        "at": "s_lighthouse",
-        "dx": -15.7,
-        "dz": 12.4,
-        "yaw": -0.9,
-        "what": "집 앞에서 하루를 마무리하는 중"
-      }
-    ],
-    "chatAfter": [
-      {
-        "quest": "sq_lh_fish",
-        "lines": [
-          "자네 덕에 국솥이 안 비네.",
-          "바다가 잔잔하니 장사할 맛이 나."
-        ]
-      }
-    ],
-    "gifts": {
-      "love": [
-        "food_soup",
-        "mushroom"
-      ],
-      "like": [
-        "seaweed",
-        "berry",
-        "food_berry"
-      ],
-      "hate": [
-        "hide_raw"
-      ]
-    },
-    "chatBond": {
-      "2": [
-        "요즘은 자네 오는 소리가 들리면 국을 한 국자 더 떠 놔."
-      ],
-      "4": [
-        "자네는 이제 우리 식구야. 솥 바닥 긁는 것도 자네 몫이지."
-      ]
-    },
-    "birthday": 3
+    "dx": 5.11,
+    "dz": -0.85,
+    "yaw": -2.07,
+    "what": "게시판·장터 둘레에서"
+   },
+   {
+    "h": 13,
+    "at": "s_lighthouse",
+    "dx": 0.62,
+    "dz": 5.22,
+    "yaw": -2.87,
+    "what": "모닥불 곁에서 쉬는 중"
+   },
+   {
+    "h": 18,
+    "at": "s_lighthouse",
+    "dx": -15.7,
+    "dz": 12.4,
+    "yaw": -0.9,
+    "what": "집 앞에서 하루를 마무리하는 중"
+   }
+  ],
+  "chatAfter": [
+   {
+    "quest": "sq_lh_fish",
+    "lines": [
+     "자네 덕에 국솥이 안 비네.",
+     "바다가 잔잔하니 장사할 맛이 나."
+    ]
+   }
+  ],
+  "gifts": {
+   "love": [
+    "food_soup",
+    "mushroom"
+   ],
+   "like": [
+    "seaweed",
+    "berry",
+    "food_berry"
+   ],
+   "hate": [
+    "hide_raw"
+   ]
   },
-  {
-    "id": "makdong",
-    "name": "막동",
-    "title": "견습 선원",
+  "chatBond": {
+   "2": [
+    "요즘은 자네 오는 소리가 들리면 국을 한 국자 더 떠 놔."
+   ],
+   "4": [
+    "자네는 이제 우리 식구야. 솥 바닥 긁는 것도 자네 몫이지."
+   ]
+  },
+  "birthday": 3
+ },
+ {
+  "id": "makdong",
+  "name": "막동",
+  "title": "견습 선원",
+  "dx": -3,
+  "dz": -13,
+  "yaw": -1.4,
+  "look": {
+   "body": "m",
+   "seed": 102,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "shirt": "#c8c0a8",
+    "vest": "#4a5a6a",
+    "trousers": "#3a3a3a",
+    "scarf": "#a83a2a"
+   }
+  },
+  "chat": [
+   "배만 있으면 당장이라도 바다로 나갈 텐데요.",
+   "강두 대장님은 무섭지만 노는 잘 저어요."
+  ],
+  "at": "s_lighthouse",
+  "routine": [
+   {
+    "h": 0,
+    "at": "s_lighthouse",
     "dx": -3,
     "dz": -13,
     "yaw": -1.4,
-    "look": {
-      "body": "m",
-      "seed": 102,
-      "chest": "light",
-      "legs": "light",
-      "tint": {
-        "shirt": "#c8c0a8",
-        "vest": "#4a5a6a",
-        "trousers": "#3a3a3a",
-        "scarf": "#a83a2a"
-      }
-    },
-    "chat": [
-      "배만 있으면 당장이라도 바다로 나갈 텐데요.",
-      "강두 대장님은 무섭지만 노는 잘 저어요."
-    ],
+    "what": "일하는 중"
+   },
+   {
+    "h": 8,
     "at": "s_lighthouse",
-    "routine": [
-      {
-        "h": 0,
-        "at": "s_lighthouse",
-        "dx": -3,
-        "dz": -13,
-        "yaw": -1.4,
-        "what": "일하는 중"
-      },
-      {
-        "h": 8,
-        "at": "s_lighthouse",
-        "dx": 0.89,
-        "dz": -3.15,
-        "yaw": 1.07,
-        "what": "게시판·장터 둘레에서"
-      },
-      {
-        "h": 13,
-        "at": "s_lighthouse",
-        "dx": -0.62,
-        "dz": 0.78,
-        "yaw": 0.27,
-        "what": "모닥불 곁에서 쉬는 중"
-      },
-      {
-        "h": 18,
-        "at": "s_lighthouse",
-        "dx": 15.7,
-        "dz": 12.4,
-        "yaw": 0.9,
-        "what": "집 앞에서 하루를 마무리하는 중"
-      }
-    ],
-    "chatAfter": [
-      {
-        "quest": "sq_gu_log3",
-        "lines": [
-          "선장님 나침반이에요. 이게 있으면 안개 속에서도 길을 안대요.",
-          "언젠가 이걸로 바다 끝까지 가 볼 거예요."
-        ]
-      }
-    ],
-    "gifts": {
-      "love": [
-        "food_jerky",
-        "lumber_birch"
-      ],
-      "like": [
-        "food_meat",
-        "nails_copper",
-        "log_drift"
-      ],
-      "hate": [
-        "seaweed"
-      ]
-    },
-    "chatBond": {
-      "2": [
-        "개척자님! 오늘도 바다 얘기 해 주세요!"
-      ],
-      "4": [
-        "나중에 배 지으면 첫 손님은 무조건 개척자님이에요. 약속!"
-      ]
-    },
-    "birthday": 9
+    "dx": 0.89,
+    "dz": -3.15,
+    "yaw": 1.07,
+    "what": "게시판·장터 둘레에서"
+   },
+   {
+    "h": 13,
+    "at": "s_lighthouse",
+    "dx": -0.62,
+    "dz": 0.78,
+    "yaw": 0.27,
+    "what": "모닥불 곁에서 쉬는 중"
+   },
+   {
+    "h": 18,
+    "at": "s_lighthouse",
+    "dx": 15.7,
+    "dz": 12.4,
+    "yaw": 0.9,
+    "what": "집 앞에서 하루를 마무리하는 중"
+   }
+  ],
+  "chatAfter": [
+   {
+    "quest": "sq_gu_log3",
+    "lines": [
+     "선장님 나침반이에요. 이게 있으면 안개 속에서도 길을 안대요.",
+     "언젠가 이걸로 바다 끝까지 가 볼 거예요."
+    ]
+   }
+  ],
+  "gifts": {
+   "love": [
+    "food_jerky",
+    "lumber_birch"
+   ],
+   "like": [
+    "food_meat",
+    "nails_copper",
+    "log_drift"
+   ],
+   "hate": [
+    "seaweed"
+   ]
   },
-  {
-    "id": "soli",
-    "name": "솔이",
-    "title": "약초꾼",
+  "chatBond": {
+   "2": [
+    "개척자님! 오늘도 바다 얘기 해 주세요!"
+   ],
+   "4": [
+    "나중에 배 지으면 첫 손님은 무조건 개척자님이에요. 약속!"
+   ]
+  },
+  "birthday": 9
+ },
+ {
+  "id": "soli",
+  "name": "솔이",
+  "title": "약초꾼",
+  "dx": -10,
+  "dz": -4,
+  "yaw": 1.0,
+  "look": {
+   "body": "f",
+   "seed": 103,
+   "chest": "robe",
+   "legs": "light",
+   "head": "robe",
+   "tint": {
+    "robe": "#4a6a3a",
+    "sash": "#c8b070",
+    "hood": "#3e5a32",
+    "shirt": "#d8d0b8",
+    "trousers": "#3a3228"
+   }
+  },
+  "chat": [
+   "버섯은 그늘진 참나무 밑에 숨어 있어요.",
+   "산딸기는 볕 드는 덤불이 제일 달아요."
+  ],
+  "at": "s_forest",
+  "routine": [
+   {
+    "h": 0,
+    "at": "s_forest",
     "dx": -10,
     "dz": -4,
     "yaw": 1.0,
-    "look": {
-      "body": "f",
-      "seed": 103,
-      "chest": "robe",
-      "legs": "light",
-      "head": "robe",
-      "tint": {
-        "robe": "#4a6a3a",
-        "sash": "#c8b070",
-        "hood": "#3e5a32",
-        "shirt": "#d8d0b8",
-        "trousers": "#3a3228"
-      }
-    },
-    "chat": [
-      "버섯은 그늘진 참나무 밑에 숨어 있어요.",
-      "산딸기는 볕 드는 덤불이 제일 달아요."
-    ],
+    "what": "일하는 중"
+   },
+   {
+    "h": 8,
     "at": "s_forest",
-    "routine": [
-      {
-        "h": 0,
-        "at": "s_forest",
-        "dx": -10,
-        "dz": -4,
-        "yaw": 1.0,
-        "what": "일하는 중"
-      },
-      {
-        "h": 8,
-        "at": "s_forest",
-        "dx": -5.89,
-        "dz": -4.85,
-        "yaw": -2.07,
-        "what": "게시판·장터 둘레에서"
-      },
-      {
-        "h": 13,
-        "at": "s_forest",
-        "dx": 0.62,
-        "dz": 4.22,
-        "yaw": -2.87,
-        "what": "모닥불 곁에서 쉬는 중"
-      },
-      {
-        "h": 18,
-        "at": "s_forest",
-        "dx": -10.89,
-        "dz": -3.89,
-        "yaw": -1.91,
-        "what": "집 앞에서 하루를 마무리하는 중"
-      }
-    ],
-    "gifts": {
-      "love": [
-        "mushroom",
-        "sap_birch"
-      ],
-      "like": [
-        "berry",
-        "seed_berry",
-        "fiber_reed"
-      ],
-      "hate": [
-        "meat_raw"
-      ]
-    },
-    "chatBond": {
-      "2": [
-        "이 버섯은 독이 있어요. …그쪽은 이제 다 알죠?"
-      ],
-      "4": [
-        "숲에서 길 잃으면 제 이름 불러요. 어디서든 찾아갈게요."
-      ]
-    },
-    "birthday": 14
+    "dx": -5.89,
+    "dz": -4.85,
+    "yaw": -2.07,
+    "what": "게시판·장터 둘레에서"
+   },
+   {
+    "h": 13,
+    "at": "s_forest",
+    "dx": 0.62,
+    "dz": 4.22,
+    "yaw": -2.87,
+    "what": "모닥불 곁에서 쉬는 중"
+   },
+   {
+    "h": 18,
+    "at": "s_forest",
+    "dx": -10.89,
+    "dz": -3.89,
+    "yaw": -1.91,
+    "what": "집 앞에서 하루를 마무리하는 중"
+   }
+  ],
+  "gifts": {
+   "love": [
+    "mushroom",
+    "sap_birch"
+   ],
+   "like": [
+    "berry",
+    "seed_berry",
+    "fiber_reed"
+   ],
+   "hate": [
+    "meat_raw"
+   ]
   },
-  {
-    "id": "gombo",
-    "name": "곰보 영감",
-    "title": "나무꾼",
+  "chatBond": {
+   "2": [
+    "이 버섯은 독이 있어요. …그쪽은 이제 다 알죠?"
+   ],
+   "4": [
+    "숲에서 길 잃으면 제 이름 불러요. 어디서든 찾아갈게요."
+   ]
+  },
+  "birthday": 14
+ },
+ {
+  "id": "gombo",
+  "name": "곰보 영감",
+  "title": "나무꾼",
+  "dx": 11,
+  "dz": -7,
+  "yaw": -1.0,
+  "look": {
+   "body": "m",
+   "seed": 104,
+   "chest": "light",
+   "legs": "light",
+   "weapon": "wpn_battleaxe_copper",
+   "tint": {
+    "shirt": "#a8a090",
+    "vest": "#5a4630",
+    "trousers": "#3a3026",
+    "lthr": "#4a3420"
+   }
+  },
+  "chat": [
+   "나무는 베는 만큼 심어야 하는 법이여.",
+   "요새 밤마다 늑대 우는 소리가 가까워."
+  ],
+  "at": "s_forest",
+  "routine": [
+   {
+    "h": 0,
+    "at": "s_forest",
     "dx": 11,
     "dz": -7,
     "yaw": -1.0,
-    "look": {
-      "body": "m",
-      "seed": 104,
-      "chest": "light",
-      "legs": "light",
-      "weapon": "wpn_battleaxe_copper",
-      "tint": {
-        "shirt": "#a8a090",
-        "vest": "#5a4630",
-        "trousers": "#3a3026",
-        "lthr": "#4a3420"
-      }
-    },
-    "chat": [
-      "나무는 베는 만큼 심어야 하는 법이여.",
-      "요새 밤마다 늑대 우는 소리가 가까워."
-    ],
+    "what": "일하는 중"
+   },
+   {
+    "h": 8,
     "at": "s_forest",
-    "routine": [
-      {
-        "h": 0,
-        "at": "s_forest",
-        "dx": 11,
-        "dz": -7,
-        "yaw": -1.0,
-        "what": "일하는 중"
-      },
-      {
-        "h": 8,
-        "at": "s_forest",
-        "dx": -10.11,
-        "dz": -7.15,
-        "yaw": 1.07,
-        "what": "게시판·장터 둘레에서"
-      },
-      {
-        "h": 13,
-        "at": "s_forest",
-        "dx": -0.62,
-        "dz": -0.22,
-        "yaw": 0.27,
-        "what": "모닥불 곁에서 쉬는 중"
-      },
-      {
-        "h": 18,
-        "at": "s_forest",
-        "dx": 12.17,
-        "dz": 7.3,
-        "yaw": 1.03,
-        "what": "집 앞에서 하루를 마무리하는 중"
-      }
-    ],
-    "chatAfter": [
-      {
-        "quest": "sq_fo_wolves",
-        "lines": [
-          "밤이 조용하니 나무가 잘 마르는구먼."
-        ]
-      }
-    ],
-    "gifts": {
-      "love": [
-        "log_oak",
-        "food_meat"
-      ],
-      "like": [
-        "log_birch",
-        "lumber_birch",
-        "food_jerky"
-      ],
-      "hate": [
-        "sand_fine"
-      ]
-    },
-    "chatBond": {
-      "2": [
-        "허허, 자네 도끼질 소리는 멀리서도 알아듣겠어."
-      ],
-      "4": [
-        "내 도끼 자루, 자네한테 물려줄까 생각 중이야. 농담 아니야."
-      ]
-    },
-    "birthday": 21,
-    "perk": {
-      "kind": "companion",
-      "weapon": "wpn_battleaxe_iron",
-      "text": "같이 숲을 지킨다(철 대도끼)"
-    }
+    "dx": -10.11,
+    "dz": -7.15,
+    "yaw": 1.07,
+    "what": "게시판·장터 둘레에서"
+   },
+   {
+    "h": 13,
+    "at": "s_forest",
+    "dx": -0.62,
+    "dz": -0.22,
+    "yaw": 0.27,
+    "what": "모닥불 곁에서 쉬는 중"
+   },
+   {
+    "h": 18,
+    "at": "s_forest",
+    "dx": 12.17,
+    "dz": 7.3,
+    "yaw": 1.03,
+    "what": "집 앞에서 하루를 마무리하는 중"
+   }
+  ],
+  "chatAfter": [
+   {
+    "quest": "sq_fo_wolves",
+    "lines": [
+     "밤이 조용하니 나무가 잘 마르는구먼."
+    ]
+   }
+  ],
+  "gifts": {
+   "love": [
+    "log_oak",
+    "food_meat"
+   ],
+   "like": [
+    "log_birch",
+    "lumber_birch",
+    "food_jerky"
+   ],
+   "hate": [
+    "sand_fine"
+   ]
   },
-  {
-    "id": "jogae",
-    "name": "조개댁",
-    "title": "어부",
+  "chatBond": {
+   "2": [
+    "허허, 자네 도끼질 소리는 멀리서도 알아듣겠어."
+   ],
+   "4": [
+    "내 도끼 자루, 자네한테 물려줄까 생각 중이야. 농담 아니야."
+   ]
+  },
+  "birthday": 21,
+  "perk": {
+   "kind": "companion",
+   "weapon": "wpn_battleaxe_iron",
+   "text": "같이 숲을 지킨다(철 대도끼)"
+  }
+ },
+ {
+  "id": "jogae",
+  "name": "조개댁",
+  "title": "어부",
+  "dx": -6,
+  "dz": -4,
+  "yaw": 0.6,
+  "look": {
+   "body": "f",
+   "seed": 105,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "shirt": "#d0c8b0",
+    "vest": "#3a5a6a",
+    "trousers": "#2e3a44",
+    "scarf": "#d8b048"
+   }
+  },
+  "chat": [
+   "포구 이름이 갈매기인 건, 갈매기가 우리보다 먼저 와 살았기 때문이지.",
+   "그물만 성하면 굶을 일은 없어."
+  ],
+  "at": "s_gull",
+  "routine": [
+   {
+    "h": 0,
+    "at": "s_gull",
     "dx": -6,
     "dz": -4,
     "yaw": 0.6,
-    "look": {
-      "body": "f",
-      "seed": 105,
-      "chest": "light",
-      "legs": "light",
-      "tint": {
-        "shirt": "#d0c8b0",
-        "vest": "#3a5a6a",
-        "trousers": "#2e3a44",
-        "scarf": "#d8b048"
-      }
-    },
-    "chat": [
-      "포구 이름이 갈매기인 건, 갈매기가 우리보다 먼저 와 살았기 때문이지.",
-      "그물만 성하면 굶을 일은 없어."
-    ],
+    "what": "일하는 중"
+   },
+   {
+    "h": 8,
     "at": "s_gull",
-    "routine": [
-      {
-        "h": 0,
-        "at": "s_gull",
-        "dx": -6,
-        "dz": -4,
-        "yaw": 0.6,
-        "what": "일하는 중"
-      },
-      {
-        "h": 8,
-        "at": "s_gull",
-        "dx": 5.11,
-        "dz": -1.85,
-        "yaw": -2.07,
-        "what": "게시판·장터 둘레에서"
-      },
-      {
-        "h": 13,
-        "at": "s_gull",
-        "dx": 0.62,
-        "dz": 4.22,
-        "yaw": -2.87,
-        "what": "모닥불 곁에서 쉬는 중"
-      },
-      {
-        "h": 18,
-        "at": "s_gull",
-        "dx": -8.8,
-        "dz": -6.6,
-        "yaw": -2.21,
-        "what": "집 앞에서 하루를 마무리하는 중"
-      }
-    ],
-    "chatAfter": [
-      {
-        "quest": "sq_gu_crab",
-        "lines": [
-          "그물이 성하니 갈매기도 덜 시끄러워."
-        ]
-      }
-    ],
-    "gifts": {
-      "love": [
-        "seaweed",
-        "fiber_reed"
-      ],
-      "like": [
-        "food_soup",
-        "cloth_reed"
-      ],
-      "hate": [
-        "stone"
-      ]
-    },
-    "chatBond": {
-      "2": [
-        "그물 보러 오는 사람은 자네뿐이야. 고마워."
-      ],
-      "4": [
-        "우리 갈매기들도 자네는 안 쪼아. 식구인 줄 알아."
-      ]
-    },
-    "birthday": 5
+    "dx": 5.11,
+    "dz": -1.85,
+    "yaw": -2.07,
+    "what": "게시판·장터 둘레에서"
+   },
+   {
+    "h": 13,
+    "at": "s_gull",
+    "dx": 0.62,
+    "dz": 4.22,
+    "yaw": -2.87,
+    "what": "모닥불 곁에서 쉬는 중"
+   },
+   {
+    "h": 18,
+    "at": "s_gull",
+    "dx": -8.8,
+    "dz": -6.6,
+    "yaw": -2.21,
+    "what": "집 앞에서 하루를 마무리하는 중"
+   }
+  ],
+  "chatAfter": [
+   {
+    "quest": "sq_gu_crab",
+    "lines": [
+     "그물이 성하니 갈매기도 덜 시끄러워."
+    ]
+   }
+  ],
+  "gifts": {
+   "love": [
+    "seaweed",
+    "fiber_reed"
+   ],
+   "like": [
+    "food_soup",
+    "cloth_reed"
+   ],
+   "hate": [
+    "stone"
+   ]
   },
-  {
-    "id": "noseon",
-    "name": "노 선장",
-    "title": "물러난 뱃사람",
+  "chatBond": {
+   "2": [
+    "그물 보러 오는 사람은 자네뿐이야. 고마워."
+   ],
+   "4": [
+    "우리 갈매기들도 자네는 안 쪼아. 식구인 줄 알아."
+   ]
+  },
+  "birthday": 5
+ },
+ {
+  "id": "noseon",
+  "name": "노 선장",
+  "title": "물러난 뱃사람",
+  "dx": 6,
+  "dz": 5,
+  "yaw": -2.2,
+  "look": {
+   "body": "m",
+   "seed": 106,
+   "chest": "heavy",
+   "legs": "light",
+   "tint": {
+    "shirt": "#d8d4c8",
+    "vest": "#2a3a4a",
+    "trousers": "#2a2e36",
+    "scarf": "#8a8f98"
+   }
+  },
+  "chat": [
+   "마흔 해를 바다에서 살았지. 이젠 파도 소리만 들어도 날씨를 알아.",
+   "내 배 「물수리」가 이 근처에서 가라앉았어."
+  ],
+  "at": "s_gull",
+  "routine": [
+   {
+    "h": 0,
+    "at": "s_gull",
     "dx": 6,
     "dz": 5,
     "yaw": -2.2,
-    "look": {
-      "body": "m",
-      "seed": 106,
-      "chest": "heavy",
-      "legs": "light",
-      "tint": {
-        "shirt": "#d8d4c8",
-        "vest": "#2a3a4a",
-        "trousers": "#2a2e36",
-        "scarf": "#8a8f98"
-      }
-    },
-    "chat": [
-      "마흔 해를 바다에서 살았지. 이젠 파도 소리만 들어도 날씨를 알아.",
-      "내 배 「물수리」가 이 근처에서 가라앉았어."
-    ],
+    "what": "일하는 중"
+   },
+   {
+    "h": 8,
     "at": "s_gull",
-    "routine": [
-      {
-        "h": 0,
-        "at": "s_gull",
-        "dx": 6,
-        "dz": 5,
-        "yaw": -2.2,
-        "what": "일하는 중"
-      },
-      {
-        "h": 8,
-        "at": "s_gull",
-        "dx": 0.95,
-        "dz": -1.75,
-        "yaw": 2.12,
-        "what": "게시판·장터 둘레에서"
-      },
-      {
-        "h": 13,
-        "at": "s_gull",
-        "dx": -2.23,
-        "dz": 1.42,
-        "yaw": 1.32,
-        "what": "모닥불 곁에서 쉬는 중"
-      },
-      {
-        "h": 18,
-        "at": "s_gull",
-        "dx": 8.8,
-        "dz": 6.6,
-        "yaw": 0.93,
-        "what": "집 앞에서 하루를 마무리하는 중"
-      }
-    ],
-    "chatAfter": [
-      {
-        "quest": "sq_gu_log2",
-        "lines": [
-          "종소리를 다시 들으니 마흔 해 전 바람 냄새가 나는구먼."
-        ]
-      },
-      {
-        "quest": "sq_gu_log3",
-        "lines": [
-          "물수리는 이제 막동이 녀석 몫이야.",
-          "바다는 기다릴 줄 아는 녀석한테 길을 내주지."
-        ]
-      }
-    ],
-    "gifts": {
-      "love": [
-        "food_jerky",
-        "food_tea"
-      ],
-      "like": [
-        "seaweed",
-        "lumber_birch",
-        "nails_copper"
-      ],
-      "hate": [
-        "berry"
-      ]
-    },
-    "chatBond": {
-      "2": [
-        "바다 얘기 들으러 왔나? 앉게, 오늘은 긴 얘기를 하지."
-      ],
-      "4": [
-        "물수리 선원 명부에 자네 이름을 적어 뒀네. 마지막 줄에."
-      ]
-    },
-    "birthday": 27
+    "dx": 0.95,
+    "dz": -1.75,
+    "yaw": 2.12,
+    "what": "게시판·장터 둘레에서"
+   },
+   {
+    "h": 13,
+    "at": "s_gull",
+    "dx": -2.23,
+    "dz": 1.42,
+    "yaw": 1.32,
+    "what": "모닥불 곁에서 쉬는 중"
+   },
+   {
+    "h": 18,
+    "at": "s_gull",
+    "dx": 8.8,
+    "dz": 6.6,
+    "yaw": 0.93,
+    "what": "집 앞에서 하루를 마무리하는 중"
+   }
+  ],
+  "chatAfter": [
+   {
+    "quest": "sq_gu_log2",
+    "lines": [
+     "종소리를 다시 들으니 마흔 해 전 바람 냄새가 나는구먼."
+    ]
+   },
+   {
+    "quest": "sq_gu_log3",
+    "lines": [
+     "물수리는 이제 막동이 녀석 몫이야.",
+     "바다는 기다릴 줄 아는 녀석한테 길을 내주지."
+    ]
+   }
+  ],
+  "gifts": {
+   "love": [
+    "food_jerky",
+    "food_tea"
+   ],
+   "like": [
+    "seaweed",
+    "lumber_birch",
+    "nails_copper"
+   ],
+   "hate": [
+    "berry"
+   ]
   },
-  {
-    "id": "baram",
-    "name": "바람",
-    "title": "그물 짓는 이",
+  "chatBond": {
+   "2": [
+    "바다 얘기 들으러 왔나? 앉게, 오늘은 긴 얘기를 하지."
+   ],
+   "4": [
+    "물수리 선원 명부에 자네 이름을 적어 뒀네. 마지막 줄에."
+   ]
+  },
+  "birthday": 27
+ },
+ {
+  "id": "baram",
+  "name": "바람",
+  "title": "그물 짓는 이",
+  "dx": -4,
+  "dz": 8,
+  "yaw": 2.6,
+  "look": {
+   "body": "f",
+   "seed": 107,
+   "chest": "robe",
+   "legs": "light",
+   "tint": {
+    "robe": "#5a6a7a",
+    "sash": "#a8c0c8",
+    "shirt": "#e0dcd0",
+    "trousers": "#34383e"
+   }
+  },
+  "chat": [
+   "갈대를 꼬아 줄을 만들고, 줄을 엮어 그물을 만들지.",
+   "바닷바람이 그물을 금방 삭게 해."
+  ],
+  "at": "s_gull",
+  "routine": [
+   {
+    "h": 0,
+    "at": "s_gull",
     "dx": -4,
     "dz": 8,
     "yaw": 2.6,
-    "look": {
-      "body": "f",
-      "seed": 107,
-      "chest": "robe",
-      "legs": "light",
-      "tint": {
-        "robe": "#5a6a7a",
-        "sash": "#a8c0c8",
-        "shirt": "#e0dcd0",
-        "trousers": "#34383e"
-      }
-    },
-    "chat": [
-      "갈대를 꼬아 줄을 만들고, 줄을 엮어 그물을 만들지.",
-      "바닷바람이 그물을 금방 삭게 해."
-    ],
+    "what": "일하는 중"
+   },
+   {
+    "h": 8,
     "at": "s_gull",
-    "routine": [
-      {
-        "h": 0,
-        "at": "s_gull",
-        "dx": -4,
-        "dz": 8,
-        "yaw": 2.6,
-        "what": "일하는 중"
-      },
-      {
-        "h": 8,
-        "at": "s_gull",
-        "dx": 2.94,
-        "dz": -5.4,
-        "yaw": 0.02,
-        "what": "게시판·장터 둘레에서"
-      },
-      {
-        "h": 13,
-        "at": "s_gull",
-        "dx": 1.61,
-        "dz": 0.36,
-        "yaw": -0.78,
-        "what": "모닥불 곁에서 쉬는 중"
-      },
-      {
-        "h": 18,
-        "at": "s_gull",
-        "dx": 0.0,
-        "dz": 8.4,
-        "yaw": 0.0,
-        "what": "집 앞에서 하루를 마무리하는 중"
-      }
-    ],
-    "gifts": {
-      "love": [
-        "fiber_reed",
-        "cloth_reed"
-      ],
-      "like": [
-        "seaweed",
-        "sap_birch"
-      ],
-      "hate": [
-        "ore_copper"
-      ]
-    },
-    "chatBond": {
-      "2": [
-        "이 매듭 봐 봐. 자네한테만 알려 주는 거야."
-      ],
-      "4": [
-        "자네 그물은 내가 평생 공짜로 짜 줄게."
-      ]
-    },
-    "birthday": 11
+    "dx": 2.94,
+    "dz": -5.4,
+    "yaw": 0.02,
+    "what": "게시판·장터 둘레에서"
+   },
+   {
+    "h": 13,
+    "at": "s_gull",
+    "dx": 1.61,
+    "dz": 0.36,
+    "yaw": -0.78,
+    "what": "모닥불 곁에서 쉬는 중"
+   },
+   {
+    "h": 18,
+    "at": "s_gull",
+    "dx": 0.0,
+    "dz": 8.4,
+    "yaw": 0.0,
+    "what": "집 앞에서 하루를 마무리하는 중"
+   }
+  ],
+  "gifts": {
+   "love": [
+    "fiber_reed",
+    "cloth_reed"
+   ],
+   "like": [
+    "seaweed",
+    "sap_birch"
+   ],
+   "hate": [
+    "ore_copper"
+   ]
   },
-  {
-    "id": "cheongun",
-    "name": "청운",
-    "title": "숲의 은자",
+  "chatBond": {
+   "2": [
+    "이 매듭 봐 봐. 자네한테만 알려 주는 거야."
+   ],
+   "4": [
+    "자네 그물은 내가 평생 공짜로 짜 줄게."
+   ]
+  },
+  "birthday": 11
+ },
+ {
+  "id": "cheongun",
+  "name": "청운",
+  "title": "숲의 은자",
+  "dx": 2,
+  "dz": -3,
+  "yaw": 0.2,
+  "look": {
+   "body": "m",
+   "seed": 108,
+   "chest": "robe",
+   "legs": "light",
+   "head": "robe",
+   "tint": {
+    "robe": "#5a5248",
+    "sash": "#8a7a5a",
+    "hood": "#4a443a",
+    "shirt": "#c8c0ac",
+    "trousers": "#3a362e"
+   }
+  },
+  "chat": [
+   "숲은 말이 없지만 다 기억하네.",
+   "밤에 오래된 등불터 쪽에서 우는 것들이 있지."
+  ],
+  "site": "hermit_hut",
+  "routine": [
+   {
+    "h": 0,
+    "site": "hermit_hut",
     "dx": 2,
     "dz": -3,
     "yaw": 0.2,
-    "look": {
-      "body": "m",
-      "seed": 108,
-      "chest": "robe",
-      "legs": "light",
-      "head": "robe",
-      "tint": {
-        "robe": "#5a5248",
-        "sash": "#8a7a5a",
-        "hood": "#4a443a",
-        "shirt": "#c8c0ac",
-        "trousers": "#3a362e"
-      }
-    },
-    "chat": [
-      "숲은 말이 없지만 다 기억하네.",
-      "밤에 오래된 등불터 쪽에서 우는 것들이 있지."
-    ],
+    "what": "일하는 중"
+   },
+   {
+    "h": 13,
     "site": "hermit_hut",
-    "routine": [
-      {
-        "h": 0,
-        "site": "hermit_hut",
-        "dx": 2,
-        "dz": -3,
-        "yaw": 0.2,
-        "what": "일하는 중"
-      },
-      {
-        "h": 13,
-        "site": "hermit_hut",
-        "dx": 0.62,
-        "dz": 0.72,
-        "yaw": -2.87,
-        "what": "모닥불 곁에서 쉬는 중"
-      },
-      {
-        "h": 18,
-        "site": "hermit_hut",
-        "dx": 0.0,
-        "dz": 1.0,
-        "yaw": 0.0,
-        "what": "집 앞에서 하루를 마무리하는 중"
-      }
-    ],
-    "gifts": {
-      "love": [
-        "food_tea",
-        "mushroom"
-      ],
-      "like": [
-        "sap_birch",
-        "berry",
-        "gem_rough"
-      ],
-      "hate": [
-        "food_meat"
-      ]
-    },
-    "chatBond": {
-      "2": [
-        "바람이 자네 이름을 자주 부르는구려."
-      ],
-      "4": [
-        "숲이 자네를 받아들였소. 이제 길을 잃을 일은 없을 거요."
-      ]
-    },
-    "birthday": 1
+    "dx": 0.62,
+    "dz": 0.72,
+    "yaw": -2.87,
+    "what": "모닥불 곁에서 쉬는 중"
+   },
+   {
+    "h": 18,
+    "site": "hermit_hut",
+    "dx": 0.0,
+    "dz": 1.0,
+    "yaw": 0.0,
+    "what": "집 앞에서 하루를 마무리하는 중"
+   }
+  ],
+  "gifts": {
+   "love": [
+    "food_tea",
+    "mushroom"
+   ],
+   "like": [
+    "sap_birch",
+    "berry",
+    "gem_rough"
+   ],
+   "hate": [
+    "food_meat"
+   ]
   },
-  {
-    "id": "darae",
-    "name": "다래",
-    "title": "낚시꾼",
+  "chatBond": {
+   "2": [
+    "바람이 자네 이름을 자주 부르는구려."
+   ],
+   "4": [
+    "숲이 자네를 받아들였소. 이제 길을 잃을 일은 없을 거요."
+   ]
+  },
+  "birthday": 1
+ },
+ {
+  "id": "darae",
+  "name": "다래",
+  "title": "낚시꾼",
+  "dx": 2,
+  "dz": -2,
+  "yaw": -0.4,
+  "look": {
+   "body": "f",
+   "seed": 109,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "shirt": "#c8b898",
+    "vest": "#6a5038",
+    "trousers": "#3a3428",
+    "scarf": "#5a8a6a"
+   }
+  },
+  "chat": [
+   "물고기는 기다리는 사람한테만 와.",
+   "고기 굽는 냄새는 멧돼지 고기가 제일이지."
+  ],
+  "site": "fish_rock",
+  "routine": [
+   {
+    "h": 0,
+    "site": "fish_rock",
     "dx": 2,
     "dz": -2,
     "yaw": -0.4,
-    "look": {
-      "body": "f",
-      "seed": 109,
-      "chest": "light",
-      "legs": "light",
-      "tint": {
-        "shirt": "#c8b898",
-        "vest": "#6a5038",
-        "trousers": "#3a3428",
-        "scarf": "#5a8a6a"
-      }
-    },
-    "chat": [
-      "물고기는 기다리는 사람한테만 와.",
-      "고기 굽는 냄새는 멧돼지 고기가 제일이지."
-    ],
+    "what": "일하는 중"
+   },
+   {
+    "h": 13,
     "site": "fish_rock",
-    "routine": [
-      {
-        "h": 0,
-        "site": "fish_rock",
-        "dx": 2,
-        "dz": -2,
-        "yaw": -0.4,
-        "what": "일하는 중"
-      },
-      {
-        "h": 13,
-        "site": "fish_rock",
-        "dx": 0.62,
-        "dz": 1.22,
-        "yaw": -2.87,
-        "what": "모닥불 곁에서 쉬는 중"
-      },
-      {
-        "h": 18,
-        "site": "fish_rock",
-        "dx": -0.67,
-        "dz": 0.67,
-        "yaw": -0.79,
-        "what": "집 앞에서 하루를 마무리하는 중"
-      }
-    ],
-    "gifts": {
-      "love": [
-        "seaweed",
-        "food_berry"
-      ],
-      "like": [
-        "food_soup",
-        "fiber_reed"
-      ],
-      "hate": [
-        "ore_iron"
-      ]
-    },
-    "chatBond": {
-      "2": [
-        "오늘은 물이 좋아. 자네 오니 고기도 잘 물고."
-      ],
-      "4": [
-        "내 낚시 자리, 자네한테만 알려 준 거 비밀이야."
-      ]
-    },
-    "birthday": 17
+    "dx": 0.62,
+    "dz": 1.22,
+    "yaw": -2.87,
+    "what": "모닥불 곁에서 쉬는 중"
+   },
+   {
+    "h": 18,
+    "site": "fish_rock",
+    "dx": -0.67,
+    "dz": 0.67,
+    "yaw": -0.79,
+    "what": "집 앞에서 하루를 마무리하는 중"
+   }
+  ],
+  "gifts": {
+   "love": [
+    "seaweed",
+    "food_berry"
+   ],
+   "like": [
+    "food_soup",
+    "fiber_reed"
+   ],
+   "hate": [
+    "ore_iron"
+   ]
   },
-  {
-    "id": "doseon",
-    "name": "도선",
-    "title": "뱃사공",
+  "chatBond": {
+   "2": [
+    "오늘은 물이 좋아. 자네 오니 고기도 잘 물고."
+   ],
+   "4": [
+    "내 낚시 자리, 자네한테만 알려 준 거 비밀이야."
+   ]
+  },
+  "birthday": 17
+ },
+ {
+  "id": "doseon",
+  "name": "도선",
+  "title": "뱃사공",
+  "dx": -12,
+  "dz": 4,
+  "yaw": 1.3,
+  "look": {
+   "body": "m",
+   "seed": 110,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "shirt": "#b8b098",
+    "vest": "#3a4a3a",
+    "trousers": "#2e3228",
+    "scarf": "#6a8aa8"
+   }
+  },
+  "chat": [
+   "나루에서 느티골까지 물길로 반나절이면 가.",
+   "물안개 사람들은 배를 잘 안 타. 늪이 길이라 그런가."
+  ],
+  "at": "s_port",
+  "routine": [
+   {
+    "h": 0,
+    "at": "s_port",
     "dx": -12,
     "dz": 4,
     "yaw": 1.3,
-    "look": {
-      "body": "m",
-      "seed": 110,
-      "chest": "light",
-      "legs": "light",
-      "tint": {
-        "shirt": "#b8b098",
-        "vest": "#3a4a3a",
-        "trousers": "#2e3228",
-        "scarf": "#6a8aa8"
-      }
-    },
-    "chat": [
-      "나루에서 느티골까지 물길로 반나절이면 가.",
-      "물안개 사람들은 배를 잘 안 타. 늪이 길이라 그런가."
-    ],
+    "what": "일하는 중"
+   },
+   {
+    "h": 8,
     "at": "s_port",
-    "routine": [
-      {
-        "h": 0,
-        "at": "s_port",
-        "dx": -12,
-        "dz": 4,
-        "yaw": 1.3,
-        "what": "일하는 중"
-      },
-      {
-        "h": 8,
-        "at": "s_port",
-        "dx": 5.11,
-        "dz": -0.85,
-        "yaw": -2.07,
-        "what": "게시판·장터 둘레에서"
-      },
-      {
-        "h": 13,
-        "at": "s_port",
-        "dx": 0.75,
-        "dz": 5.7,
-        "yaw": -2.87,
-        "what": "모닥불 곁에서 쉬는 중"
-      },
-      {
-        "h": 18,
-        "at": "s_port",
-        "dx": -17.87,
-        "dz": -3.25,
-        "yaw": -1.75,
-        "what": "집 앞에서 하루를 마무리하는 중"
-      }
-    ],
-    "gifts": {
-      "love": [
-        "food_jerky",
-        "lumber_oak"
-      ],
-      "like": [
-        "cloth_reed",
-        "nails_copper",
-        "food_meat"
-      ],
-      "hate": [
-        "mushroom"
-      ]
-    },
-    "chatBond": {
-      "2": [
-        "노 젓는 법 가르쳐 줄까? 자네라면 금방 배우겠어."
-      ],
-      "4": [
-        "나룻배 삯은 이제 안 받아. 자네한테는 영영."
-      ]
-    },
-    "birthday": 7,
-    "perk": {
-      "kind": "ship",
-      "mult": 0.7,
-      "text": "마을 사이 운송료 30% 덜 낸다"
-    }
+    "dx": 5.11,
+    "dz": -0.85,
+    "yaw": -2.07,
+    "what": "게시판·장터 둘레에서"
+   },
+   {
+    "h": 13,
+    "at": "s_port",
+    "dx": 0.75,
+    "dz": 5.7,
+    "yaw": -2.87,
+    "what": "모닥불 곁에서 쉬는 중"
+   },
+   {
+    "h": 18,
+    "at": "s_port",
+    "dx": -17.87,
+    "dz": -3.25,
+    "yaw": -1.75,
+    "what": "집 앞에서 하루를 마무리하는 중"
+   }
+  ],
+  "gifts": {
+   "love": [
+    "food_jerky",
+    "lumber_oak"
+   ],
+   "like": [
+    "cloth_reed",
+    "nails_copper",
+    "food_meat"
+   ],
+   "hate": [
+    "mushroom"
+   ]
   },
-  {
-    "id": "pal",
-    "name": "팔복",
-    "title": "장꾼",
+  "chatBond": {
+   "2": [
+    "노 젓는 법 가르쳐 줄까? 자네라면 금방 배우겠어."
+   ],
+   "4": [
+    "나룻배 삯은 이제 안 받아. 자네한테는 영영."
+   ]
+  },
+  "birthday": 7,
+  "perk": {
+   "kind": "ship",
+   "mult": 0.7,
+   "text": "마을 사이 운송료 30% 덜 낸다"
+  }
+ },
+ {
+  "id": "pal",
+  "name": "팔복",
+  "title": "장꾼",
+  "dx": 13,
+  "dz": -2,
+  "yaw": -1.6,
+  "look": {
+   "body": "m",
+   "seed": 111,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "shirt": "#d0c4a8",
+    "vest": "#7a4a2a",
+    "trousers": "#3a302a",
+    "scarf": "#c8a050"
+   }
+  },
+  "chat": [
+   "싸게 사서 비싸게 판다. 장사는 그게 다야.",
+   "함대가 물러가니 물건이 다시 돈다니까."
+  ],
+  "at": "s_port",
+  "routine": [
+   {
+    "h": 0,
+    "at": "s_port",
     "dx": 13,
     "dz": -2,
     "yaw": -1.6,
-    "look": {
-      "body": "m",
-      "seed": 111,
-      "chest": "light",
-      "legs": "light",
-      "tint": {
-        "shirt": "#d0c4a8",
-        "vest": "#7a4a2a",
-        "trousers": "#3a302a",
-        "scarf": "#c8a050"
-      }
-    },
-    "chat": [
-      "싸게 사서 비싸게 판다. 장사는 그게 다야.",
-      "함대가 물러가니 물건이 다시 돈다니까."
-    ],
+    "what": "일하는 중"
+   },
+   {
+    "h": 8,
     "at": "s_port",
-    "routine": [
-      {
-        "h": 0,
-        "at": "s_port",
-        "dx": 13,
-        "dz": -2,
-        "yaw": -1.6,
-        "what": "일하는 중"
-      },
-      {
-        "h": 8,
-        "at": "s_port",
-        "dx": 2.56,
-        "dz": 0.36,
-        "yaw": 2.96,
-        "what": "게시판·장터 둘레에서"
-      },
-      {
-        "h": 13,
-        "at": "s_port",
-        "dx": -2.33,
-        "dz": 4.55,
-        "yaw": 2.16,
-        "what": "모닥불 곁에서 쉬는 중"
-      },
-      {
-        "h": 18,
-        "at": "s_port",
-        "dx": 17.82,
-        "dz": -1.62,
-        "yaw": 1.66,
-        "what": "집 앞에서 하루를 마무리하는 중"
-      }
-    ],
-    "gifts": {
-      "love": [
-        "gem_rough",
-        "ingot_copper"
-      ],
-      "like": [
-        "leather",
-        "cloth_reed",
-        "food_tea"
-      ],
-      "hate": [
-        "log_drift"
-      ]
-    },
-    "chatBond": {
-      "2": [
-        "단골한테는 좋은 물건부터 보여 주는 법이지."
-      ],
-      "4": [
-        "장사 삼십 년에 이런 손님은 처음이야. 아니, 이제 손님이 아니지."
-      ]
-    },
-    "birthday": 24,
-    "perk": {
-      "kind": "market",
-      "mult": 0.8,
-      "text": "거래소 수수료·판매세 20% 덜 낸다"
-    }
+    "dx": 2.56,
+    "dz": 0.36,
+    "yaw": 2.96,
+    "what": "게시판·장터 둘레에서"
+   },
+   {
+    "h": 13,
+    "at": "s_port",
+    "dx": -2.33,
+    "dz": 4.55,
+    "yaw": 2.16,
+    "what": "모닥불 곁에서 쉬는 중"
+   },
+   {
+    "h": 18,
+    "at": "s_port",
+    "dx": 17.82,
+    "dz": -1.62,
+    "yaw": 1.66,
+    "what": "집 앞에서 하루를 마무리하는 중"
+   }
+  ],
+  "gifts": {
+   "love": [
+    "gem_rough",
+    "ingot_copper"
+   ],
+   "like": [
+    "leather",
+    "cloth_reed",
+    "food_tea"
+   ],
+   "hate": [
+    "log_drift"
+   ]
   },
-  {
-    "id": "okhwa",
-    "name": "옥화",
-    "title": "느티골 촌장",
+  "chatBond": {
+   "2": [
+    "단골한테는 좋은 물건부터 보여 주는 법이지."
+   ],
+   "4": [
+    "장사 삼십 년에 이런 손님은 처음이야. 아니, 이제 손님이 아니지."
+   ]
+  },
+  "birthday": 24,
+  "perk": {
+   "kind": "market",
+   "mult": 0.8,
+   "text": "거래소 수수료·판매세 20% 덜 낸다"
+  }
+ },
+ {
+  "id": "okhwa",
+  "name": "옥화",
+  "title": "느티골 촌장",
+  "dx": -12,
+  "dz": -2,
+  "yaw": 0.7,
+  "look": {
+   "body": "f",
+   "seed": 112,
+   "chest": "robe",
+   "legs": "light",
+   "tint": {
+    "robe": "#7a5a3a",
+    "sash": "#d8b060",
+    "shirt": "#e8e0cc",
+    "trousers": "#3a3228"
+   }
+  },
+  "chat": [
+   "느티나무가 마을을 지켜 준다고들 하지.",
+   "밭이 넓어지니 멧돼지가 먼저 알고 오는구먼."
+  ],
+  "at": "s_valley",
+  "routine": [
+   {
+    "h": 0,
+    "at": "s_valley",
     "dx": -12,
     "dz": -2,
     "yaw": 0.7,
-    "look": {
-      "body": "f",
-      "seed": 112,
-      "chest": "robe",
-      "legs": "light",
-      "tint": {
-        "robe": "#7a5a3a",
-        "sash": "#d8b060",
-        "shirt": "#e8e0cc",
-        "trousers": "#3a3228"
-      }
-    },
-    "chat": [
-      "느티나무가 마을을 지켜 준다고들 하지.",
-      "밭이 넓어지니 멧돼지가 먼저 알고 오는구먼."
-    ],
+    "what": "일하는 중"
+   },
+   {
+    "h": 8,
     "at": "s_valley",
-    "routine": [
-      {
-        "h": 0,
-        "at": "s_valley",
-        "dx": -12,
-        "dz": -2,
-        "yaw": 0.7,
-        "what": "일하는 중"
-      },
-      {
-        "h": 8,
-        "at": "s_valley",
-        "dx": -5.89,
-        "dz": -4.85,
-        "yaw": -2.07,
-        "what": "게시판·장터 둘레에서"
-      },
-      {
-        "h": 13,
-        "at": "s_valley",
-        "dx": 0.62,
-        "dz": 4.22,
-        "yaw": -2.87,
-        "what": "모닥불 곁에서 쉬는 중"
-      },
-      {
-        "h": 18,
-        "at": "s_valley",
-        "dx": -10.89,
-        "dz": -3.89,
-        "yaw": -1.91,
-        "what": "집 앞에서 하루를 마무리하는 중"
-      }
-    ],
-    "chatAfter": [
-      {
-        "quest": "sq_va_bridge",
-        "lines": [
-          "다리 덕에 장 보러 가는 길이 반으로 줄었네."
-        ]
-      }
-    ],
-    "gifts": {
-      "love": [
-        "food_tea",
-        "berry"
-      ],
-      "like": [
-        "food_soup",
-        "cloth_reed",
-        "lumber_oak"
-      ],
-      "hate": [
-        "meat_raw"
-      ]
-    },
-    "chatBond": {
-      "2": [
-        "느티골 사람들이 자네 얘기를 자주 해."
-      ],
-      "4": [
-        "느티나무 아래 자네 자리를 하나 비워 뒀네. 언제든 와서 앉게."
-      ]
-    },
-    "birthday": 12
+    "dx": -5.89,
+    "dz": -4.85,
+    "yaw": -2.07,
+    "what": "게시판·장터 둘레에서"
+   },
+   {
+    "h": 13,
+    "at": "s_valley",
+    "dx": 0.62,
+    "dz": 4.22,
+    "yaw": -2.87,
+    "what": "모닥불 곁에서 쉬는 중"
+   },
+   {
+    "h": 18,
+    "at": "s_valley",
+    "dx": -10.89,
+    "dz": -3.89,
+    "yaw": -1.91,
+    "what": "집 앞에서 하루를 마무리하는 중"
+   }
+  ],
+  "chatAfter": [
+   {
+    "quest": "sq_va_bridge",
+    "lines": [
+     "다리 덕에 장 보러 가는 길이 반으로 줄었네."
+    ]
+   }
+  ],
+  "gifts": {
+   "love": [
+    "food_tea",
+    "berry"
+   ],
+   "like": [
+    "food_soup",
+    "cloth_reed",
+    "lumber_oak"
+   ],
+   "hate": [
+    "meat_raw"
+   ]
   },
-  {
-    "id": "hansol",
-    "name": "한솔",
-    "title": "목수",
+  "chatBond": {
+   "2": [
+    "느티골 사람들이 자네 얘기를 자주 해."
+   ],
+   "4": [
+    "느티나무 아래 자네 자리를 하나 비워 뒀네. 언제든 와서 앉게."
+   ]
+  },
+  "birthday": 12
+ },
+ {
+  "id": "hansol",
+  "name": "한솔",
+  "title": "목수",
+  "dx": 9,
+  "dz": 8,
+  "yaw": -2.4,
+  "look": {
+   "body": "m",
+   "seed": 113,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "shirt": "#c8b490",
+    "vest": "#6a5236",
+    "trousers": "#3a3026",
+    "lthr": "#4a3420"
+   }
+  },
+  "chat": [
+   "나무는 결을 따라 켜야 안 터져요.",
+   "개울 건너는 다리가 삐걱대서 큰일이에요."
+  ],
+  "at": "s_valley",
+  "routine": [
+   {
+    "h": 0,
+    "at": "s_valley",
     "dx": 9,
     "dz": 8,
     "yaw": -2.4,
-    "look": {
-      "body": "m",
-      "seed": 113,
-      "chest": "light",
-      "legs": "light",
-      "tint": {
-        "shirt": "#c8b490",
-        "vest": "#6a5236",
-        "trousers": "#3a3026",
-        "lthr": "#4a3420"
-      }
-    },
-    "chat": [
-      "나무는 결을 따라 켜야 안 터져요.",
-      "개울 건너는 다리가 삐걱대서 큰일이에요."
-    ],
+    "what": "일하는 중"
+   },
+   {
+    "h": 8,
     "at": "s_valley",
-    "routine": [
-      {
-        "h": 0,
-        "at": "s_valley",
-        "dx": 9,
-        "dz": 8,
-        "yaw": -2.4,
-        "what": "일하는 중"
-      },
-      {
-        "h": 8,
-        "at": "s_valley",
-        "dx": -10.05,
-        "dz": -4.75,
-        "yaw": 2.12,
-        "what": "게시판·장터 둘레에서"
-      },
-      {
-        "h": 13,
-        "at": "s_valley",
-        "dx": -2.23,
-        "dz": 1.42,
-        "yaw": 1.32,
-        "what": "모닥불 곁에서 쉬는 중"
-      },
-      {
-        "h": 18,
-        "at": "s_valley",
-        "dx": 12.17,
-        "dz": 7.3,
-        "yaw": 1.03,
-        "what": "집 앞에서 하루를 마무리하는 중"
-      }
-    ],
-    "chatAfter": [
-      {
-        "quest": "sq_va_bridge",
-        "lines": [
-          "다리 첫 손님이 당신이었죠. 기억해요."
-        ]
-      }
-    ],
-    "gifts": {
-      "love": [
-        "lumber_oak",
-        "nails_copper"
-      ],
-      "like": [
-        "lumber_birch",
-        "stake_wood",
-        "ingot_iron"
-      ],
-      "hate": [
-        "seaweed"
-      ]
-    },
-    "chatBond": {
-      "2": [
-        "대패질 좀 봐 줄래요? 당신 눈은 정확하니까."
-      ],
-      "4": [
-        "다음에 짓는 집 대들보엔 당신 이름을 새길 거예요."
-      ]
-    },
-    "birthday": 19
+    "dx": -10.05,
+    "dz": -4.75,
+    "yaw": 2.12,
+    "what": "게시판·장터 둘레에서"
+   },
+   {
+    "h": 13,
+    "at": "s_valley",
+    "dx": -2.23,
+    "dz": 1.42,
+    "yaw": 1.32,
+    "what": "모닥불 곁에서 쉬는 중"
+   },
+   {
+    "h": 18,
+    "at": "s_valley",
+    "dx": 12.17,
+    "dz": 7.3,
+    "yaw": 1.03,
+    "what": "집 앞에서 하루를 마무리하는 중"
+   }
+  ],
+  "chatAfter": [
+   {
+    "quest": "sq_va_bridge",
+    "lines": [
+     "다리 첫 손님이 당신이었죠. 기억해요."
+    ]
+   }
+  ],
+  "gifts": {
+   "love": [
+    "lumber_oak",
+    "nails_copper"
+   ],
+   "like": [
+    "lumber_birch",
+    "stake_wood",
+    "ingot_iron"
+   ],
+   "hate": [
+    "seaweed"
+   ]
   },
-  {
-    "id": "ggul",
-    "name": "꿀벌댁",
-    "title": "양봉가",
+  "chatBond": {
+   "2": [
+    "대패질 좀 봐 줄래요? 당신 눈은 정확하니까."
+   ],
+   "4": [
+    "다음에 짓는 집 대들보엔 당신 이름을 새길 거예요."
+   ]
+  },
+  "birthday": 19
+ },
+ {
+  "id": "ggul",
+  "name": "꿀벌댁",
+  "title": "양봉가",
+  "dx": 4,
+  "dz": -11,
+  "yaw": -0.3,
+  "look": {
+   "body": "f",
+   "seed": 114,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "shirt": "#e0d098",
+    "vest": "#8a6a2a",
+    "trousers": "#4a3a28",
+    "scarf": "#e0b030"
+   }
+  },
+  "chat": [
+   "벌이 들꽃을 찾아가는 길이 곧 계절이야.",
+   "꿀은 아침 일찍 떠야 맑아."
+  ],
+  "at": "s_valley",
+  "routine": [
+   {
+    "h": 0,
+    "at": "s_valley",
     "dx": 4,
     "dz": -11,
     "yaw": -0.3,
-    "look": {
-      "body": "f",
-      "seed": 114,
-      "chest": "light",
-      "legs": "light",
-      "tint": {
-        "shirt": "#e0d098",
-        "vest": "#8a6a2a",
-        "trousers": "#4a3a28",
-        "scarf": "#e0b030"
-      }
-    },
-    "chat": [
-      "벌이 들꽃을 찾아가는 길이 곧 계절이야.",
-      "꿀은 아침 일찍 떠야 맑아."
-    ],
+    "what": "일하는 중"
+   },
+   {
+    "h": 8,
     "at": "s_valley",
-    "routine": [
-      {
-        "h": 0,
-        "at": "s_valley",
-        "dx": 4,
-        "dz": -11,
-        "yaw": -0.3,
-        "what": "일하는 중"
-      },
-      {
-        "h": 8,
-        "at": "s_valley",
-        "dx": -8.06,
-        "dz": -8.4,
-        "yaw": 0.02,
-        "what": "게시판·장터 둘레에서"
-      },
-      {
-        "h": 13,
-        "at": "s_valley",
-        "dx": 1.61,
-        "dz": 0.36,
-        "yaw": -0.78,
-        "what": "모닥불 곁에서 쉬는 중"
-      },
-      {
-        "h": 18,
-        "at": "s_valley",
-        "dx": -10.29,
-        "dz": 7.12,
-        "yaw": -0.97,
-        "what": "집 앞에서 하루를 마무리하는 중"
-      }
-    ],
-    "gifts": {
-      "love": [
-        "sap_birch",
-        "berry"
-      ],
-      "like": [
-        "food_berry",
-        "lumber_oak",
-        "seed_berry"
-      ],
-      "hate": [
-        "food_meat"
-      ]
-    },
-    "chatBond": {
-      "2": [
-        "벌들이 당신 냄새를 기억해요. 이제 안 쏠 거예요."
-      ],
-      "4": [
-        "올해 첫 꿀은 당신 거예요. 벌들도 찬성했어요."
-      ]
-    },
-    "birthday": 4
+    "dx": -8.06,
+    "dz": -8.4,
+    "yaw": 0.02,
+    "what": "게시판·장터 둘레에서"
+   },
+   {
+    "h": 13,
+    "at": "s_valley",
+    "dx": 1.61,
+    "dz": 0.36,
+    "yaw": -0.78,
+    "what": "모닥불 곁에서 쉬는 중"
+   },
+   {
+    "h": 18,
+    "at": "s_valley",
+    "dx": -10.29,
+    "dz": 7.12,
+    "yaw": -0.97,
+    "what": "집 앞에서 하루를 마무리하는 중"
+   }
+  ],
+  "gifts": {
+   "love": [
+    "sap_birch",
+    "berry"
+   ],
+   "like": [
+    "food_berry",
+    "lumber_oak",
+    "seed_berry"
+   ],
+   "hate": [
+    "food_meat"
+   ]
   },
-  {
-    "id": "beodeul",
-    "name": "버들 할매",
-    "title": "여울 어른",
+  "chatBond": {
+   "2": [
+    "벌들이 당신 냄새를 기억해요. 이제 안 쏠 거예요."
+   ],
+   "4": [
+    "올해 첫 꿀은 당신 거예요. 벌들도 찬성했어요."
+   ]
+  },
+  "birthday": 4
+ },
+ {
+  "id": "beodeul",
+  "name": "버들 할매",
+  "title": "여울 어른",
+  "dx": -5,
+  "dz": -5,
+  "yaw": 0.7,
+  "look": {
+   "body": "f",
+   "seed": 115,
+   "chest": "robe",
+   "legs": "light",
+   "head": "robe",
+   "tint": {
+    "robe": "#5a6a4a",
+    "sash": "#a8b080",
+    "hood": "#4a5a3e",
+    "shirt": "#d8d4c0",
+    "trousers": "#3a3a30"
+   }
+  },
+  "chat": [
+   "여울물 소리가 바뀌면 손님이 오는 게야.",
+   "물안개 사람들과는 오래 이웃이었지."
+  ],
+  "at": "s_willow",
+  "routine": [
+   {
+    "h": 0,
+    "at": "s_willow",
     "dx": -5,
     "dz": -5,
     "yaw": 0.7,
-    "look": {
-      "body": "f",
-      "seed": 115,
-      "chest": "robe",
-      "legs": "light",
-      "head": "robe",
-      "tint": {
-        "robe": "#5a6a4a",
-        "sash": "#a8b080",
-        "hood": "#4a5a3e",
-        "shirt": "#d8d4c0",
-        "trousers": "#3a3a30"
-      }
-    },
-    "chat": [
-      "여울물 소리가 바뀌면 손님이 오는 게야.",
-      "물안개 사람들과는 오래 이웃이었지."
-    ],
+    "what": "일하는 중"
+   },
+   {
+    "h": 8,
     "at": "s_willow",
-    "routine": [
-      {
-        "h": 0,
-        "at": "s_willow",
-        "dx": -5,
-        "dz": -5,
-        "yaw": 0.7,
-        "what": "일하는 중"
-      },
-      {
-        "h": 8,
-        "at": "s_willow",
-        "dx": 5.11,
-        "dz": -1.85,
-        "yaw": -2.07,
-        "what": "게시판·장터 둘레에서"
-      },
-      {
-        "h": 13,
-        "at": "s_willow",
-        "dx": 0.62,
-        "dz": 4.22,
-        "yaw": -2.87,
-        "what": "모닥불 곁에서 쉬는 중"
-      },
-      {
-        "h": 18,
-        "at": "s_willow",
-        "dx": -9.62,
-        "dz": -8.88,
-        "yaw": -2.32,
-        "what": "집 앞에서 하루를 마무리하는 중"
-      }
-    ],
-    "chatAfter": [
-      {
-        "quest": "sq_wi_feast",
-        "lines": [
-          "여울과 늪이 한자리에 앉은 건 내 평생 처음이었구먼."
-        ]
-      }
-    ],
-    "gifts": {
-      "love": [
-        "food_soup",
-        "food_tea"
-      ],
-      "like": [
-        "cloth_reed",
-        "berry",
-        "fiber_reed"
-      ],
-      "hate": [
-        "ore_iron"
-      ]
-    },
-    "chatBond": {
-      "2": [
-        "이리 와 앉게. 여울 옛날 얘기 하나 해 주지."
-      ],
-      "4": [
-        "내 손주가 하나 더 생긴 것 같구먼."
-      ]
-    },
-    "birthday": 26
+    "dx": 5.11,
+    "dz": -1.85,
+    "yaw": -2.07,
+    "what": "게시판·장터 둘레에서"
+   },
+   {
+    "h": 13,
+    "at": "s_willow",
+    "dx": 0.62,
+    "dz": 4.22,
+    "yaw": -2.87,
+    "what": "모닥불 곁에서 쉬는 중"
+   },
+   {
+    "h": 18,
+    "at": "s_willow",
+    "dx": -9.62,
+    "dz": -8.88,
+    "yaw": -2.32,
+    "what": "집 앞에서 하루를 마무리하는 중"
+   }
+  ],
+  "chatAfter": [
+   {
+    "quest": "sq_wi_feast",
+    "lines": [
+     "여울과 늪이 한자리에 앉은 건 내 평생 처음이었구먼."
+    ]
+   }
+  ],
+  "gifts": {
+   "love": [
+    "food_soup",
+    "food_tea"
+   ],
+   "like": [
+    "cloth_reed",
+    "berry",
+    "fiber_reed"
+   ],
+   "hate": [
+    "ore_iron"
+   ]
   },
-  {
-    "id": "jaegan",
-    "name": "재간",
-    "title": "대장장이",
+  "chatBond": {
+   "2": [
+    "이리 와 앉게. 여울 옛날 얘기 하나 해 주지."
+   ],
+   "4": [
+    "내 손주가 하나 더 생긴 것 같구먼."
+   ]
+  },
+  "birthday": 26
+ },
+ {
+  "id": "jaegan",
+  "name": "재간",
+  "title": "대장장이",
+  "dx": 7,
+  "dz": 8,
+  "yaw": -2.2,
+  "look": {
+   "body": "m",
+   "seed": 116,
+   "chest": "heavy",
+   "legs": "light",
+   "tint": {
+    "shirt": "#a89880",
+    "vest": "#3a3028",
+    "trousers": "#2e2a26",
+    "lthr": "#3a2818"
+   }
+  },
+  "chat": [
+   "쇠는 거짓말을 안 해. 두드린 만큼 단단해지지.",
+   "구리가 모자라서 못도 제대로 못 쳐."
+  ],
+  "at": "s_willow",
+  "routine": [
+   {
+    "h": 0,
+    "at": "s_willow",
     "dx": 7,
     "dz": 8,
     "yaw": -2.2,
-    "look": {
-      "body": "m",
-      "seed": 116,
-      "chest": "heavy",
-      "legs": "light",
-      "tint": {
-        "shirt": "#a89880",
-        "vest": "#3a3028",
-        "trousers": "#2e2a26",
-        "lthr": "#3a2818"
-      }
-    },
-    "chat": [
-      "쇠는 거짓말을 안 해. 두드린 만큼 단단해지지.",
-      "구리가 모자라서 못도 제대로 못 쳐."
-    ],
+    "what": "일하는 중"
+   },
+   {
+    "h": 8,
     "at": "s_willow",
-    "routine": [
-      {
-        "h": 0,
-        "at": "s_willow",
-        "dx": 7,
-        "dz": 8,
-        "yaw": -2.2,
-        "what": "일하는 중"
-      },
-      {
-        "h": 8,
-        "at": "s_willow",
-        "dx": 0.95,
-        "dz": -1.75,
-        "yaw": 2.12,
-        "what": "게시판·장터 둘레에서"
-      },
-      {
-        "h": 13,
-        "at": "s_willow",
-        "dx": -2.23,
-        "dz": 1.42,
-        "yaw": 1.32,
-        "what": "모닥불 곁에서 쉬는 중"
-      },
-      {
-        "h": 18,
-        "at": "s_willow",
-        "dx": 9.62,
-        "dz": -8.88,
-        "yaw": 2.32,
-        "what": "집 앞에서 하루를 마무리하는 중"
-      }
-    ],
-    "gifts": {
-      "love": [
-        "ingot_iron",
-        "ingot_copper"
-      ],
-      "like": [
-        "ore_iron",
-        "log_oak",
-        "leather"
-      ],
-      "hate": [
-        "berry"
-      ]
-    },
-    "chatBond": {
-      "2": [
-        "풀무질 좀 거들어. 자네 손이면 불이 고르게 붙어."
-      ],
-      "4": [
-        "내 망치 쥐는 법은 자네한테만 가르쳐 줬다. 다른 데 가서 말하지 마."
-      ]
-    },
-    "birthday": 15,
-    "perk": {
-      "kind": "repair",
-      "mult": 0.7,
-      "text": "수리비 30% 덜 낸다"
-    }
+    "dx": 0.95,
+    "dz": -1.75,
+    "yaw": 2.12,
+    "what": "게시판·장터 둘레에서"
+   },
+   {
+    "h": 13,
+    "at": "s_willow",
+    "dx": -2.23,
+    "dz": 1.42,
+    "yaw": 1.32,
+    "what": "모닥불 곁에서 쉬는 중"
+   },
+   {
+    "h": 18,
+    "at": "s_willow",
+    "dx": 9.62,
+    "dz": -8.88,
+    "yaw": 2.32,
+    "what": "집 앞에서 하루를 마무리하는 중"
+   }
+  ],
+  "gifts": {
+   "love": [
+    "ingot_iron",
+    "ingot_copper"
+   ],
+   "like": [
+    "ore_iron",
+    "log_oak",
+    "leather"
+   ],
+   "hate": [
+    "berry"
+   ]
   },
-  {
-    "id": "miru",
-    "name": "미루",
-    "title": "물들이는 이",
+  "chatBond": {
+   "2": [
+    "풀무질 좀 거들어. 자네 손이면 불이 고르게 붙어."
+   ],
+   "4": [
+    "내 망치 쥐는 법은 자네한테만 가르쳐 줬다. 다른 데 가서 말하지 마."
+   ]
+  },
+  "birthday": 15,
+  "perk": {
+   "kind": "repair",
+   "mult": 0.7,
+   "text": "수리비 30% 덜 낸다"
+  }
+ },
+ {
+  "id": "miru",
+  "name": "미루",
+  "title": "물들이는 이",
+  "dx": -11,
+  "dz": 3,
+  "yaw": 1.6,
+  "look": {
+   "body": "f",
+   "seed": 117,
+   "chest": "robe",
+   "legs": "light",
+   "tint": {
+    "robe": "#8a3a5a",
+    "sash": "#d8a8c0",
+    "shirt": "#e8dcd8",
+    "trousers": "#3a2e36"
+   }
+  },
+  "chat": [
+   "산딸기를 끓이면 고운 붉은빛이 나요.",
+   "갈대 천에 물을 들이면 늪 사람들도 좋아해요."
+  ],
+  "at": "s_willow",
+  "routine": [
+   {
+    "h": 0,
+    "at": "s_willow",
     "dx": -11,
     "dz": 3,
     "yaw": 1.6,
-    "look": {
-      "body": "f",
-      "seed": 117,
-      "chest": "robe",
-      "legs": "light",
-      "tint": {
-        "robe": "#8a3a5a",
-        "sash": "#d8a8c0",
-        "shirt": "#e8dcd8",
-        "trousers": "#3a2e36"
-      }
-    },
-    "chat": [
-      "산딸기를 끓이면 고운 붉은빛이 나요.",
-      "갈대 천에 물을 들이면 늪 사람들도 좋아해요."
-    ],
+    "what": "일하는 중"
+   },
+   {
+    "h": 8,
     "at": "s_willow",
-    "routine": [
-      {
-        "h": 0,
-        "at": "s_willow",
-        "dx": -11,
-        "dz": 3,
-        "yaw": 1.6,
-        "what": "일하는 중"
-      },
-      {
-        "h": 8,
-        "at": "s_willow",
-        "dx": 2.94,
-        "dz": -5.4,
-        "yaw": 0.02,
-        "what": "게시판·장터 둘레에서"
-      },
-      {
-        "h": 13,
-        "at": "s_willow",
-        "dx": 1.61,
-        "dz": 0.36,
-        "yaw": -0.78,
-        "what": "모닥불 곁에서 쉬는 중"
-      },
-      {
-        "h": 18,
-        "at": "s_willow",
-        "dx": 0.0,
-        "dz": 10.0,
-        "yaw": 0.0,
-        "what": "집 앞에서 하루를 마무리하는 중"
-      }
-    ],
-    "chatAfter": [
-      {
-        "quest": "sq_wi_feast",
-        "lines": [
-          "잔치 때 입은 붉은 천, 늪 사람들도 한 벌씩 가져갔어요."
-        ]
-      }
-    ],
-    "gifts": {
-      "love": [
-        "berry",
-        "cloth_reed"
-      ],
-      "like": [
-        "food_berry",
-        "fiber_reed",
-        "sap_birch"
-      ],
-      "hate": [
-        "ore_copper"
-      ]
-    },
-    "chatBond": {
-      "2": [
-        "이 빛깔 봐요. 당신 생각하면서 물들였어요."
-      ],
-      "4": [
-        "당신 옷은 평생 제가 물들일래요. 다른 사람한텐 맡기지 마요."
-      ]
-    },
-    "birthday": 8
+    "dx": 2.94,
+    "dz": -5.4,
+    "yaw": 0.02,
+    "what": "게시판·장터 둘레에서"
+   },
+   {
+    "h": 13,
+    "at": "s_willow",
+    "dx": 1.61,
+    "dz": 0.36,
+    "yaw": -0.78,
+    "what": "모닥불 곁에서 쉬는 중"
+   },
+   {
+    "h": 18,
+    "at": "s_willow",
+    "dx": 0.0,
+    "dz": 10.0,
+    "yaw": 0.0,
+    "what": "집 앞에서 하루를 마무리하는 중"
+   }
+  ],
+  "chatAfter": [
+   {
+    "quest": "sq_wi_feast",
+    "lines": [
+     "잔치 때 입은 붉은 천, 늪 사람들도 한 벌씩 가져갔어요."
+    ]
+   }
+  ],
+  "gifts": {
+   "love": [
+    "berry",
+    "cloth_reed"
+   ],
+   "like": [
+    "food_berry",
+    "fiber_reed",
+    "sap_birch"
+   ],
+   "hate": [
+    "ore_copper"
+   ]
   },
-  {
-    "id": "jumo",
-    "name": "금순",
-    "title": "주막 주모",
+  "chatBond": {
+   "2": [
+    "이 빛깔 봐요. 당신 생각하면서 물들였어요."
+   ],
+   "4": [
+    "당신 옷은 평생 제가 물들일래요. 다른 사람한텐 맡기지 마요."
+   ]
+  },
+  "birthday": 8
+ },
+ {
+  "id": "jumo",
+  "name": "금순",
+  "title": "주막 주모",
+  "dx": -1,
+  "dz": 1,
+  "yaw": 0.1,
+  "look": {
+   "body": "f",
+   "seed": 118,
+   "chest": "robe",
+   "legs": "light",
+   "tint": {
+    "robe": "#7a4a3a",
+    "sash": "#e0c080",
+    "shirt": "#ece4d4",
+    "trousers": "#3a302a"
+   }
+  },
+  "chat": [
+   "국밥 한 그릇에 나루 소식 한 숟갈 얹어 줄게.",
+   "뱃사람, 사냥꾼, 학자 양반… 여긴 다 모여."
+  ],
+  "site": "ferry_inn",
+  "routine": [
+   {
+    "h": 0,
+    "site": "ferry_inn",
     "dx": -1,
     "dz": 1,
     "yaw": 0.1,
-    "look": {
-      "body": "f",
-      "seed": 118,
-      "chest": "robe",
-      "legs": "light",
-      "tint": {
-        "robe": "#7a4a3a",
-        "sash": "#e0c080",
-        "shirt": "#ece4d4",
-        "trousers": "#3a302a"
-      }
-    },
-    "chat": [
-      "국밥 한 그릇에 나루 소식 한 숟갈 얹어 줄게.",
-      "뱃사람, 사냥꾼, 학자 양반… 여긴 다 모여."
-    ],
+    "what": "일하는 중"
+   },
+   {
+    "h": 13,
     "site": "ferry_inn",
-    "routine": [
-      {
-        "h": 0,
-        "site": "ferry_inn",
-        "dx": -1,
-        "dz": 1,
-        "yaw": 0.1,
-        "what": "일하는 중"
-      },
-      {
-        "h": 13,
-        "site": "ferry_inn",
-        "dx": -2.38,
-        "dz": 0.22,
-        "yaw": -2.87,
-        "what": "모닥불 곁에서 쉬는 중"
-      },
-      {
-        "h": 18,
-        "site": "ferry_inn",
-        "dx": 0.0,
-        "dz": 1.4,
-        "yaw": 0.0,
-        "what": "집 앞에서 하루를 마무리하는 중"
-      }
-    ],
-    "chatAfter": [
-      {
-        "quest": "sq_in_song3",
-        "lines": [
-          "그 잔치 뒤로 손님이 배로 늘었어. 다 자네 덕이야."
-        ]
-      }
-    ],
-    "gifts": {
-      "love": [
-        "food_meat",
-        "mushroom"
-      ],
-      "like": [
-        "food_soup",
-        "log_birch",
-        "seaweed"
-      ],
-      "hate": [
-        "sand_fine"
-      ]
-    },
-    "chatBond": {
-      "2": [
-        "자리 비워 놨어. 자네는 늘 창가 자리지."
-      ],
-      "4": [
-        "자네는 이제 손님이 아니라 주막 식구야. 밥값은 넣어 둬."
-      ]
-    },
-    "birthday": 22
+    "dx": -2.38,
+    "dz": 0.22,
+    "yaw": -2.87,
+    "what": "모닥불 곁에서 쉬는 중"
+   },
+   {
+    "h": 18,
+    "site": "ferry_inn",
+    "dx": 0.0,
+    "dz": 1.4,
+    "yaw": 0.0,
+    "what": "집 앞에서 하루를 마무리하는 중"
+   }
+  ],
+  "chatAfter": [
+   {
+    "quest": "sq_in_song3",
+    "lines": [
+     "그 잔치 뒤로 손님이 배로 늘었어. 다 자네 덕이야."
+    ]
+   }
+  ],
+  "gifts": {
+   "love": [
+    "food_meat",
+    "mushroom"
+   ],
+   "like": [
+    "food_soup",
+    "log_birch",
+    "seaweed"
+   ],
+   "hate": [
+    "sand_fine"
+   ]
   },
-  {
-    "id": "aksa",
-    "name": "소리",
-    "title": "떠돌이 악사",
+  "chatBond": {
+   "2": [
+    "자리 비워 놨어. 자네는 늘 창가 자리지."
+   ],
+   "4": [
+    "자네는 이제 손님이 아니라 주막 식구야. 밥값은 넣어 둬."
+   ]
+  },
+  "birthday": 22
+ },
+ {
+  "id": "aksa",
+  "name": "소리",
+  "title": "떠돌이 악사",
+  "dx": 4,
+  "dz": -3,
+  "yaw": -1.0,
+  "look": {
+   "body": "m",
+   "seed": 119,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "shirt": "#d8c8a8",
+    "vest": "#3a4a6a",
+    "trousers": "#2e3040",
+    "scarf": "#c84a4a"
+   }
+  },
+  "chat": [
+   "노래는 길에서 주워 길에 두고 가는 거요.",
+   "물안개 사람들 노래는 늪 냄새가 나지."
+  ],
+  "site": "ferry_inn",
+  "routine": [
+   {
+    "h": 0,
+    "site": "ferry_inn",
     "dx": 4,
     "dz": -3,
     "yaw": -1.0,
-    "look": {
-      "body": "m",
-      "seed": 119,
-      "chest": "light",
-      "legs": "light",
-      "tint": {
-        "shirt": "#d8c8a8",
-        "vest": "#3a4a6a",
-        "trousers": "#2e3040",
-        "scarf": "#c84a4a"
-      }
-    },
-    "chat": [
-      "노래는 길에서 주워 길에 두고 가는 거요.",
-      "물안개 사람들 노래는 늪 냄새가 나지."
-    ],
+    "what": "일하는 중"
+   },
+   {
+    "h": 13,
     "site": "ferry_inn",
-    "routine": [
-      {
-        "h": 0,
-        "site": "ferry_inn",
-        "dx": 4,
-        "dz": -3,
-        "yaw": -1.0,
-        "what": "일하는 중"
-      },
-      {
-        "h": 13,
-        "site": "ferry_inn",
-        "dx": -3.62,
-        "dz": -4.22,
-        "yaw": 0.27,
-        "what": "모닥불 곁에서 쉬는 중"
-      },
-      {
-        "h": 18,
-        "site": "ferry_inn",
-        "dx": 4.31,
-        "dz": -3.08,
-        "yaw": 2.19,
-        "what": "집 앞에서 하루를 마무리하는 중"
-      }
-    ],
-    "chatAfter": [
-      {
-        "quest": "sq_in_song3",
-        "lines": [
-          "그날 밤 노래, 기억하오? 나루 사람들이 아직도 흥얼거리오.",
-          "다음 노래는 심장 이야기로 지을까 하오."
-        ]
-      }
-    ],
-    "gifts": {
-      "love": [
-        "food_tea",
-        "log_oak"
-      ],
-      "like": [
-        "sap_birch",
-        "food_berry",
-        "cloth_reed"
-      ],
-      "hate": [
-        "hide_raw"
-      ]
-    },
-    "chatBond": {
-      "2": [
-        "그대 발소리에 장단을 맞춰 보았소. 들어 보시오."
-      ],
-      "4": [
-        "내 노래 끝 소절은 이제 그대 이야기라오."
-      ]
-    },
-    "birthday": 2
+    "dx": -3.62,
+    "dz": -4.22,
+    "yaw": 0.27,
+    "what": "모닥불 곁에서 쉬는 중"
+   },
+   {
+    "h": 18,
+    "site": "ferry_inn",
+    "dx": 4.31,
+    "dz": -3.08,
+    "yaw": 2.19,
+    "what": "집 앞에서 하루를 마무리하는 중"
+   }
+  ],
+  "chatAfter": [
+   {
+    "quest": "sq_in_song3",
+    "lines": [
+     "그날 밤 노래, 기억하오? 나루 사람들이 아직도 흥얼거리오.",
+     "다음 노래는 심장 이야기로 지을까 하오."
+    ]
+   }
+  ],
+  "gifts": {
+   "love": [
+    "food_tea",
+    "log_oak"
+   ],
+   "like": [
+    "sap_birch",
+    "food_berry",
+    "cloth_reed"
+   ],
+   "hate": [
+    "hide_raw"
+   ]
   },
-  {
-    "id": "beomdol",
-    "name": "범돌",
-    "title": "늙은 사냥꾼",
+  "chatBond": {
+   "2": [
+    "그대 발소리에 장단을 맞춰 보았소. 들어 보시오."
+   ],
+   "4": [
+    "내 노래 끝 소절은 이제 그대 이야기라오."
+   ]
+  },
+  "birthday": 2
+ },
+ {
+  "id": "beomdol",
+  "name": "범돌",
+  "title": "늙은 사냥꾼",
+  "dx": -2,
+  "dz": -3,
+  "yaw": 0.3,
+  "look": {
+   "body": "m",
+   "seed": 120,
+   "chest": "light",
+   "legs": "light",
+   "weapon": "wpn_spear_copper",
+   "tint": {
+    "shirt": "#8a7a5a",
+    "vest": "#5a4028",
+    "trousers": "#3a3020",
+    "lthr": "#4a3018"
+   }
+  },
+  "chat": [
+   "짐승은 발자국보다 냄새를 먼저 남기지.",
+   "여울이 아비 여강하곤 같이 사냥을 다녔어."
+  ],
+  "site": "hunter_lodge",
+  "routine": [
+   {
+    "h": 0,
+    "site": "hunter_lodge",
     "dx": -2,
     "dz": -3,
     "yaw": 0.3,
-    "look": {
-      "body": "m",
-      "seed": 120,
-      "chest": "light",
-      "legs": "light",
-      "weapon": "wpn_spear_copper",
-      "tint": {
-        "shirt": "#8a7a5a",
-        "vest": "#5a4028",
-        "trousers": "#3a3020",
-        "lthr": "#4a3018"
-      }
-    },
-    "chat": [
-      "짐승은 발자국보다 냄새를 먼저 남기지.",
-      "여울이 아비 여강하곤 같이 사냥을 다녔어."
-    ],
+    "what": "일하는 중"
+   },
+   {
+    "h": 13,
     "site": "hunter_lodge",
-    "routine": [
-      {
-        "h": 0,
-        "site": "hunter_lodge",
-        "dx": -2,
-        "dz": -3,
-        "yaw": 0.3,
-        "what": "일하는 중"
-      },
-      {
-        "h": 13,
-        "site": "hunter_lodge",
-        "dx": 0.62,
-        "dz": 0.72,
-        "yaw": -2.87,
-        "what": "모닥불 곁에서 쉬는 중"
-      },
-      {
-        "h": 18,
-        "site": "hunter_lodge",
-        "dx": 0.0,
-        "dz": 1.0,
-        "yaw": 0.0,
-        "what": "집 앞에서 하루를 마무리하는 중"
-      }
-    ],
-    "gifts": {
-      "love": [
-        "meat_raw",
-        "leather"
-      ],
-      "like": [
-        "hide_raw",
-        "food_jerky",
-        "food_meat"
-      ],
-      "hate": [
-        "berry"
-      ]
-    },
-    "chatBond": {
-      "2": [
-        "자네 발자국은 사슴도 못 알아채더군. 제법이야."
-      ],
-      "4": [
-        "내 활은 자네가 가져. 난 이제 쉴 때가 됐어."
-      ]
-    },
-    "birthday": 18,
-    "perk": {
-      "kind": "companion",
-      "weapon": "wpn_bow_oak",
-      "text": "같이 사냥을 나간다(참나무 뿔 활)"
-    }
+    "dx": 0.62,
+    "dz": 0.72,
+    "yaw": -2.87,
+    "what": "모닥불 곁에서 쉬는 중"
+   },
+   {
+    "h": 18,
+    "site": "hunter_lodge",
+    "dx": 0.0,
+    "dz": 1.0,
+    "yaw": 0.0,
+    "what": "집 앞에서 하루를 마무리하는 중"
+   }
+  ],
+  "gifts": {
+   "love": [
+    "meat_raw",
+    "leather"
+   ],
+   "like": [
+    "hide_raw",
+    "food_jerky",
+    "food_meat"
+   ],
+   "hate": [
+    "berry"
+   ]
   },
-  {
-    "id": "nallae",
-    "name": "날래",
-    "title": "사냥꾼",
+  "chatBond": {
+   "2": [
+    "자네 발자국은 사슴도 못 알아채더군. 제법이야."
+   ],
+   "4": [
+    "내 활은 자네가 가져. 난 이제 쉴 때가 됐어."
+   ]
+  },
+  "birthday": 18,
+  "perk": {
+   "kind": "companion",
+   "weapon": "wpn_bow_oak",
+   "text": "같이 사냥을 나간다(참나무 뿔 활)"
+  }
+ },
+ {
+  "id": "nallae",
+  "name": "날래",
+  "title": "사냥꾼",
+  "dx": 4,
+  "dz": -2,
+  "yaw": -0.6,
+  "look": {
+   "body": "f",
+   "seed": 121,
+   "chest": "light",
+   "legs": "light",
+   "weapon": "wpn_spear_copper",
+   "tint": {
+    "shirt": "#9a8a6a",
+    "vest": "#4a5a3a",
+    "trousers": "#2e3226",
+    "lthr": "#3a2a18"
+   }
+  },
+  "chat": [
+   "안개 늑대는 무리 우두머리부터 끊어야 해요.",
+   "범돌 어른 잔소리는 반만 들으면 돼요."
+  ],
+  "site": "hunter_lodge",
+  "routine": [
+   {
+    "h": 0,
+    "site": "hunter_lodge",
     "dx": 4,
     "dz": -2,
     "yaw": -0.6,
-    "look": {
-      "body": "f",
-      "seed": 121,
-      "chest": "light",
-      "legs": "light",
-      "weapon": "wpn_spear_copper",
-      "tint": {
-        "shirt": "#9a8a6a",
-        "vest": "#4a5a3a",
-        "trousers": "#2e3226",
-        "lthr": "#3a2a18"
-      }
-    },
-    "chat": [
-      "안개 늑대는 무리 우두머리부터 끊어야 해요.",
-      "범돌 어른 잔소리는 반만 들으면 돼요."
-    ],
+    "what": "일하는 중"
+   },
+   {
+    "h": 13,
     "site": "hunter_lodge",
-    "routine": [
-      {
-        "h": 0,
-        "site": "hunter_lodge",
-        "dx": 4,
-        "dz": -2,
-        "yaw": -0.6,
-        "what": "일하는 중"
-      },
-      {
-        "h": 13,
-        "site": "hunter_lodge",
-        "dx": -0.62,
-        "dz": -3.72,
-        "yaw": 0.27,
-        "what": "모닥불 곁에서 쉬는 중"
-      },
-      {
-        "h": 18,
-        "site": "hunter_lodge",
-        "dx": -2.7,
-        "dz": 0.0,
-        "yaw": -1.57,
-        "what": "집 앞에서 하루를 마무리하는 중"
-      }
-    ],
-    "chatAfter": [
-      {
-        "quest": "sq_hu_mistwolf",
-        "lines": [
-          "다음 사냥도 같이 가요. 범돌 어른 몰래요."
-        ]
-      }
-    ],
-    "gifts": {
-      "love": [
-        "hide_raw",
-        "food_jerky"
-      ],
-      "like": [
-        "meat_raw",
-        "leather",
-        "log_birch"
-      ],
-      "hate": [
-        "food_tea"
-      ]
-    },
-    "chatBond": {
-      "2": [
-        "오늘도 사냥 가요? 저도 데려가요!"
-      ],
-      "4": [
-        "범돌 어른보다 당신이랑 사냥하는 게 더 좋아요. 비밀이에요."
-      ]
-    },
-    "birthday": 10,
-    "perk": {
-      "kind": "companion",
-      "weapon": "wpn_bow_birch",
-      "text": "같이 사냥을 나간다(자작 사냥 활)"
-    }
+    "dx": -0.62,
+    "dz": -3.72,
+    "yaw": 0.27,
+    "what": "모닥불 곁에서 쉬는 중"
+   },
+   {
+    "h": 18,
+    "site": "hunter_lodge",
+    "dx": -2.7,
+    "dz": 0.0,
+    "yaw": -1.57,
+    "what": "집 앞에서 하루를 마무리하는 중"
+   }
+  ],
+  "chatAfter": [
+   {
+    "quest": "sq_hu_mistwolf",
+    "lines": [
+     "다음 사냥도 같이 가요. 범돌 어른 몰래요."
+    ]
+   }
+  ],
+  "gifts": {
+   "love": [
+    "hide_raw",
+    "food_jerky"
+   ],
+   "like": [
+    "meat_raw",
+    "leather",
+    "log_birch"
+   ],
+   "hate": [
+    "food_tea"
+   ]
   },
-  {
-    "id": "seoksu",
-    "name": "석수",
-    "title": "잿고개 광부",
+  "chatBond": {
+   "2": [
+    "오늘도 사냥 가요? 저도 데려가요!"
+   ],
+   "4": [
+    "범돌 어른보다 당신이랑 사냥하는 게 더 좋아요. 비밀이에요."
+   ]
+  },
+  "birthday": 10,
+  "perk": {
+   "kind": "companion",
+   "weapon": "wpn_bow_birch",
+   "text": "같이 사냥을 나간다(자작 사냥 활)"
+  }
+ },
+ {
+  "id": "seoksu",
+  "name": "석수",
+  "title": "잿고개 광부",
+  "dx": 9,
+  "dz": -9,
+  "yaw": -1.0,
+  "look": {
+   "body": "m",
+   "seed": 122,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "shirt": "#8a8478",
+    "vest": "#3a3430",
+    "trousers": "#2a2826",
+    "lthr": "#2a2018"
+   }
+  },
+  "chat": [
+   "잿빛 비탈 밑엔 좋은 구리가 숨어 있어.",
+   "늑대가 굴 앞까지 내려와서 일을 못 해."
+  ],
+  "at": "s_ash",
+  "routine": [
+   {
+    "h": 0,
+    "at": "s_ash",
     "dx": 9,
     "dz": -9,
     "yaw": -1.0,
-    "look": {
-      "body": "m",
-      "seed": 122,
-      "chest": "light",
-      "legs": "light",
-      "tint": {
-        "shirt": "#8a8478",
-        "vest": "#3a3430",
-        "trousers": "#2a2826",
-        "lthr": "#2a2018"
-      }
-    },
-    "chat": [
-      "잿빛 비탈 밑엔 좋은 구리가 숨어 있어.",
-      "늑대가 굴 앞까지 내려와서 일을 못 해."
-    ],
+    "what": "일하는 중"
+   },
+   {
+    "h": 13,
     "at": "s_ash",
-    "routine": [
-      {
-        "h": 0,
-        "at": "s_ash",
-        "dx": 9,
-        "dz": -9,
-        "yaw": -1.0,
-        "what": "일하는 중"
-      },
-      {
-        "h": 13,
-        "at": "s_ash",
-        "dx": 0.62,
-        "dz": 4.22,
-        "yaw": -2.87,
-        "what": "모닥불 곁에서 쉬는 중"
-      },
-      {
-        "h": 18,
-        "at": "s_ash",
-        "dx": -10.89,
-        "dz": -3.89,
-        "yaw": -1.91,
-        "what": "집 앞에서 하루를 마무리하는 중"
-      }
-    ],
-    "gifts": {
-      "love": [
-        "gem_rough",
-        "food_meat"
-      ],
-      "like": [
-        "ore_iron",
-        "ore_copper",
-        "food_soup"
-      ],
-      "hate": [
-        "seaweed"
-      ]
-    },
-    "chatBond": {
-      "2": [
-        "굴 속에서도 자네 목소리는 알아듣겠어."
-      ],
-      "4": [
-        "내가 찾은 제일 큰 원석, 자네 이름 붙여 놨어."
-      ]
-    },
-    "birthday": 25
+    "dx": 0.62,
+    "dz": 4.22,
+    "yaw": -2.87,
+    "what": "모닥불 곁에서 쉬는 중"
+   },
+   {
+    "h": 18,
+    "at": "s_ash",
+    "dx": -10.89,
+    "dz": -3.89,
+    "yaw": -1.91,
+    "what": "집 앞에서 하루를 마무리하는 중"
+   }
+  ],
+  "gifts": {
+   "love": [
+    "gem_rough",
+    "food_meat"
+   ],
+   "like": [
+    "ore_iron",
+    "ore_copper",
+    "food_soup"
+   ],
+   "hate": [
+    "seaweed"
+   ]
   },
-  {
-    "id": "musoe",
-    "name": "무쇠",
-    "title": "숯가마 주인",
+  "chatBond": {
+   "2": [
+    "굴 속에서도 자네 목소리는 알아듣겠어."
+   ],
+   "4": [
+    "내가 찾은 제일 큰 원석, 자네 이름 붙여 놨어."
+   ]
+  },
+  "birthday": 25
+ },
+ {
+  "id": "musoe",
+  "name": "무쇠",
+  "title": "숯가마 주인",
+  "dx": -5,
+  "dz": -5,
+  "yaw": 0.6,
+  "look": {
+   "body": "m",
+   "seed": 123,
+   "chest": "heavy",
+   "legs": "light",
+   "tint": {
+    "shirt": "#7a7068",
+    "vest": "#2a2622",
+    "trousers": "#2a2624",
+    "lthr": "#2a1e14"
+   }
+  },
+  "chat": [
+   "좋은 숯은 참나무에서 나와. 여긴 참나무가 없어 탈이지.",
+   "불은 사흘 밤낮을 지켜야 숯이 돼."
+  ],
+  "at": "s_kiln",
+  "routine": [
+   {
+    "h": 0,
+    "at": "s_kiln",
     "dx": -5,
     "dz": -5,
     "yaw": 0.6,
-    "look": {
-      "body": "m",
-      "seed": 123,
-      "chest": "heavy",
-      "legs": "light",
-      "tint": {
-        "shirt": "#7a7068",
-        "vest": "#2a2622",
-        "trousers": "#2a2624",
-        "lthr": "#2a1e14"
-      }
-    },
-    "chat": [
-      "좋은 숯은 참나무에서 나와. 여긴 참나무가 없어 탈이지.",
-      "불은 사흘 밤낮을 지켜야 숯이 돼."
-    ],
+    "what": "일하는 중"
+   },
+   {
+    "h": 8,
     "at": "s_kiln",
-    "routine": [
-      {
-        "h": 0,
-        "at": "s_kiln",
-        "dx": -5,
-        "dz": -5,
-        "yaw": 0.6,
-        "what": "일하는 중"
-      },
-      {
-        "h": 8,
-        "at": "s_kiln",
-        "dx": 5.11,
-        "dz": -1.85,
-        "yaw": -2.07,
-        "what": "게시판·장터 둘레에서"
-      },
-      {
-        "h": 13,
-        "at": "s_kiln",
-        "dx": 0.62,
-        "dz": 4.22,
-        "yaw": -2.87,
-        "what": "모닥불 곁에서 쉬는 중"
-      },
-      {
-        "h": 18,
-        "at": "s_kiln",
-        "dx": -8.93,
-        "dz": -7.44,
-        "yaw": -2.27,
-        "what": "집 앞에서 하루를 마무리하는 중"
-      }
-    ],
-    "gifts": {
-      "love": [
-        "log_oak",
-        "food_meat"
-      ],
-      "like": [
-        "log_birch",
-        "ingot_iron",
-        "food_soup"
-      ],
-      "hate": [
-        "fiber_reed"
-      ]
-    },
-    "chatBond": {
-      "2": [
-        "숯불 쬐러 왔나? 자네 자리는 늘 따뜻해."
-      ],
-      "4": [
-        "이 가마 불씨, 자네가 꺼뜨리지 않게 지켜 줬잖아. 가마 반은 자네 거야."
-      ]
-    },
-    "birthday": 13
+    "dx": 5.11,
+    "dz": -1.85,
+    "yaw": -2.07,
+    "what": "게시판·장터 둘레에서"
+   },
+   {
+    "h": 13,
+    "at": "s_kiln",
+    "dx": 0.62,
+    "dz": 4.22,
+    "yaw": -2.87,
+    "what": "모닥불 곁에서 쉬는 중"
+   },
+   {
+    "h": 18,
+    "at": "s_kiln",
+    "dx": -8.93,
+    "dz": -7.44,
+    "yaw": -2.27,
+    "what": "집 앞에서 하루를 마무리하는 중"
+   }
+  ],
+  "gifts": {
+   "love": [
+    "log_oak",
+    "food_meat"
+   ],
+   "like": [
+    "log_birch",
+    "ingot_iron",
+    "food_soup"
+   ],
+   "hate": [
+    "fiber_reed"
+   ]
   },
-  {
-    "id": "danbi",
-    "name": "단비",
-    "title": "숯가마 약사",
+  "chatBond": {
+   "2": [
+    "숯불 쬐러 왔나? 자네 자리는 늘 따뜻해."
+   ],
+   "4": [
+    "이 가마 불씨, 자네가 꺼뜨리지 않게 지켜 줬잖아. 가마 반은 자네 거야."
+   ]
+  },
+  "birthday": 13
+ },
+ {
+  "id": "danbi",
+  "name": "단비",
+  "title": "숯가마 약사",
+  "dx": 10,
+  "dz": -2,
+  "yaw": -2.3,
+  "look": {
+   "body": "f",
+   "seed": 124,
+   "chest": "robe",
+   "legs": "light",
+   "tint": {
+    "robe": "#3a5a6a",
+    "sash": "#a8d0d8",
+    "shirt": "#e0e4e4",
+    "trousers": "#2e343a"
+   }
+  },
+  "chat": [
+   "서리 늑대 가죽은 동상에 좋아요.",
+   "숯 연기에 기침하는 사람이 많아서 약이 늘 모자라요."
+  ],
+  "at": "s_kiln",
+  "routine": [
+   {
+    "h": 0,
+    "at": "s_kiln",
     "dx": 10,
     "dz": -2,
     "yaw": -2.3,
-    "look": {
-      "body": "f",
-      "seed": 124,
-      "chest": "robe",
-      "legs": "light",
-      "tint": {
-        "robe": "#3a5a6a",
-        "sash": "#a8d0d8",
-        "shirt": "#e0e4e4",
-        "trousers": "#2e343a"
-      }
-    },
-    "chat": [
-      "서리 늑대 가죽은 동상에 좋아요.",
-      "숯 연기에 기침하는 사람이 많아서 약이 늘 모자라요."
-    ],
+    "what": "일하는 중"
+   },
+   {
+    "h": 8,
     "at": "s_kiln",
-    "routine": [
-      {
-        "h": 0,
-        "at": "s_kiln",
-        "dx": 10,
-        "dz": -2,
-        "yaw": -2.3,
-        "what": "일하는 중"
-      },
-      {
-        "h": 8,
-        "at": "s_kiln",
-        "dx": 0.89,
-        "dz": -4.15,
-        "yaw": 1.07,
-        "what": "게시판·장터 둘레에서"
-      },
-      {
-        "h": 13,
-        "at": "s_kiln",
-        "dx": -0.62,
-        "dz": -0.22,
-        "yaw": 0.27,
-        "what": "모닥불 곁에서 쉬는 중"
-      },
-      {
-        "h": 18,
-        "at": "s_kiln",
-        "dx": 0.0,
-        "dz": 9.0,
-        "yaw": 0.0,
-        "what": "집 앞에서 하루를 마무리하는 중"
-      }
-    ],
-    "chatAfter": [
-      {
-        "quest": "sq_ki_round",
-        "lines": [
-          "기침 소리가 줄었어요. 숯가마 사람들이 다시 웃어요."
-        ]
-      }
-    ],
-    "gifts": {
-      "love": [
-        "mushroom",
-        "food_tea"
-      ],
-      "like": [
-        "berry",
-        "sap_birch",
-        "seed_berry"
-      ],
-      "hate": [
-        "meat_raw"
-      ]
-    },
-    "chatBond": {
-      "2": [
-        "안색이 좋네요. 제 약 덕분인가요?"
-      ],
-      "4": [
-        "당신이 아프면 제가 제일 먼저 달려갈 거예요."
-      ]
-    },
-    "birthday": 6
+    "dx": 0.89,
+    "dz": -4.15,
+    "yaw": 1.07,
+    "what": "게시판·장터 둘레에서"
+   },
+   {
+    "h": 13,
+    "at": "s_kiln",
+    "dx": -0.62,
+    "dz": -0.22,
+    "yaw": 0.27,
+    "what": "모닥불 곁에서 쉬는 중"
+   },
+   {
+    "h": 18,
+    "at": "s_kiln",
+    "dx": 0.0,
+    "dz": 9.0,
+    "yaw": 0.0,
+    "what": "집 앞에서 하루를 마무리하는 중"
+   }
+  ],
+  "chatAfter": [
+   {
+    "quest": "sq_ki_round",
+    "lines": [
+     "기침 소리가 줄었어요. 숯가마 사람들이 다시 웃어요."
+    ]
+   }
+  ],
+  "gifts": {
+   "love": [
+    "mushroom",
+    "food_tea"
+   ],
+   "like": [
+    "berry",
+    "sap_birch",
+    "seed_berry"
+   ],
+   "hate": [
+    "meat_raw"
+   ]
   },
-  {
-    "id": "gangjang",
-    "name": "갱장",
-    "title": "광부 우두머리",
+  "chatBond": {
+   "2": [
+    "안색이 좋네요. 제 약 덕분인가요?"
+   ],
+   "4": [
+    "당신이 아프면 제가 제일 먼저 달려갈 거예요."
+   ]
+  },
+  "birthday": 6
+ },
+ {
+  "id": "gangjang",
+  "name": "갱장",
+  "title": "광부 우두머리",
+  "dx": 0,
+  "dz": -3,
+  "yaw": 0.0,
+  "look": {
+   "body": "m",
+   "seed": 125,
+   "chest": "heavy",
+   "legs": "light",
+   "weapon": "wpn_hammer_copper",
+   "tint": {
+    "shirt": "#9a9080",
+    "vest": "#4a3a2a",
+    "trousers": "#2e2a24",
+    "lthr": "#3a2818"
+   }
+  },
+  "chat": [
+   "굴은 산의 혈관이야. 함부로 파면 산이 앓지.",
+   "함대 수병들이 굴 입구를 막고 쇠를 실어 갔어."
+  ],
+  "site": "miner_camp",
+  "routine": [
+   {
+    "h": 0,
+    "site": "miner_camp",
     "dx": 0,
     "dz": -3,
     "yaw": 0.0,
-    "look": {
-      "body": "m",
-      "seed": 125,
-      "chest": "heavy",
-      "legs": "light",
-      "weapon": "wpn_hammer_copper",
-      "tint": {
-        "shirt": "#9a9080",
-        "vest": "#4a3a2a",
-        "trousers": "#2e2a24",
-        "lthr": "#3a2818"
-      }
-    },
-    "chat": [
-      "굴은 산의 혈관이야. 함부로 파면 산이 앓지.",
-      "함대 수병들이 굴 입구를 막고 쇠를 실어 갔어."
-    ],
+    "what": "일하는 중"
+   },
+   {
+    "h": 13,
     "site": "miner_camp",
-    "routine": [
-      {
-        "h": 0,
-        "site": "miner_camp",
-        "dx": 0,
-        "dz": -3,
-        "yaw": 0.0,
-        "what": "일하는 중"
-      },
-      {
-        "h": 13,
-        "site": "miner_camp",
-        "dx": 0.62,
-        "dz": 1.22,
-        "yaw": -2.87,
-        "what": "모닥불 곁에서 쉬는 중"
-      },
-      {
-        "h": 18,
-        "site": "miner_camp",
-        "dx": -2.42,
-        "dz": 1.94,
-        "yaw": -0.9,
-        "what": "집 앞에서 하루를 마무리하는 중"
-      }
-    ],
-    "chatAfter": [
-      {
-        "quest": "sq_mi_marines",
-        "lines": [
-          "굴에서 쇠 캐는 소리가 다시 나. 듣기 좋지?"
-        ]
-      }
-    ],
-    "gifts": {
-      "love": [
-        "ingot_iron",
-        "food_meat"
-      ],
-      "like": [
-        "ore_iron",
-        "food_jerky",
-        "stone"
-      ],
-      "hate": [
-        "berry"
-      ]
-    },
-    "chatBond": {
-      "2": [
-        "굴 사람들이 자네를 식구라 부르더군."
-      ],
-      "4": [
-        "자네 이름을 굴 입구 바위에 새겼어. 굴막 사람이라는 뜻이야."
-      ]
-    },
-    "birthday": 20,
-    "perk": {
-      "kind": "companion",
-      "weapon": "wpn_hammer_iron",
-      "text": "같이 굴 밖을 지킨다(철 전투 망치)"
-    }
+    "dx": 0.62,
+    "dz": 1.22,
+    "yaw": -2.87,
+    "what": "모닥불 곁에서 쉬는 중"
+   },
+   {
+    "h": 18,
+    "site": "miner_camp",
+    "dx": -2.42,
+    "dz": 1.94,
+    "yaw": -0.9,
+    "what": "집 앞에서 하루를 마무리하는 중"
+   }
+  ],
+  "chatAfter": [
+   {
+    "quest": "sq_mi_marines",
+    "lines": [
+     "굴에서 쇠 캐는 소리가 다시 나. 듣기 좋지?"
+    ]
+   }
+  ],
+  "gifts": {
+   "love": [
+    "ingot_iron",
+    "food_meat"
+   ],
+   "like": [
+    "ore_iron",
+    "food_jerky",
+    "stone"
+   ],
+   "hate": [
+    "berry"
+   ]
   },
-  {
-    "id": "boreum",
-    "name": "보름",
-    "title": "야영지 요리사",
+  "chatBond": {
+   "2": [
+    "굴 사람들이 자네를 식구라 부르더군."
+   ],
+   "4": [
+    "자네 이름을 굴 입구 바위에 새겼어. 굴막 사람이라는 뜻이야."
+   ]
+  },
+  "birthday": 20,
+  "perk": {
+   "kind": "companion",
+   "weapon": "wpn_hammer_iron",
+   "text": "같이 굴 밖을 지킨다(철 전투 망치)"
+  }
+ },
+ {
+  "id": "boreum",
+  "name": "보름",
+  "title": "야영지 요리사",
+  "dx": 6,
+  "dz": 6,
+  "yaw": -2.3,
+  "look": {
+   "body": "f",
+   "seed": 126,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "shirt": "#d8cca8",
+    "vest": "#6a4a3a",
+    "trousers": "#3a302a",
+    "scarf": "#d89a3a"
+   }
+  },
+  "chat": [
+   "심장 앞에서도 배는 고파요.",
+   "여기 물은 이상하게 달아요. 영맥 탓일까요."
+  ],
+  "at": "s_gate",
+  "routine": [
+   {
+    "h": 0,
+    "at": "s_gate",
     "dx": 6,
     "dz": 6,
     "yaw": -2.3,
-    "look": {
-      "body": "f",
-      "seed": 126,
-      "chest": "light",
-      "legs": "light",
-      "tint": {
-        "shirt": "#d8cca8",
-        "vest": "#6a4a3a",
-        "trousers": "#3a302a",
-        "scarf": "#d89a3a"
-      }
-    },
-    "chat": [
-      "심장 앞에서도 배는 고파요.",
-      "여기 물은 이상하게 달아요. 영맥 탓일까요."
-    ],
+    "what": "일하는 중"
+   },
+   {
+    "h": 13,
     "at": "s_gate",
-    "routine": [
-      {
-        "h": 0,
-        "at": "s_gate",
-        "dx": 6,
-        "dz": 6,
-        "yaw": -2.3,
-        "what": "일하는 중"
-      },
-      {
-        "h": 13,
-        "at": "s_gate",
-        "dx": 0.62,
-        "dz": 4.22,
-        "yaw": -2.87,
-        "what": "모닥불 곁에서 쉬는 중"
-      },
-      {
-        "h": 18,
-        "at": "s_gate",
-        "dx": -10.89,
-        "dz": -3.89,
-        "yaw": -1.91,
-        "what": "집 앞에서 하루를 마무리하는 중"
-      }
-    ],
-    "gifts": {
-      "love": [
-        "food_meat",
-        "food_soup"
-      ],
-      "like": [
-        "meat_raw",
-        "mushroom",
-        "seaweed"
-      ],
-      "hate": [
-        "stone"
-      ]
-    },
-    "chatBond": {
-      "2": [
-        "오늘은 뭐 먹고 싶어요? 당신 거 먼저 해 줄게요."
-      ],
-      "4": [
-        "당신 숟가락은 따로 깎아 놨어요. 여기 올 때마다 쓰세요."
-      ]
-    },
-    "birthday": 16
+    "dx": 0.62,
+    "dz": 4.22,
+    "yaw": -2.87,
+    "what": "모닥불 곁에서 쉬는 중"
+   },
+   {
+    "h": 18,
+    "at": "s_gate",
+    "dx": -10.89,
+    "dz": -3.89,
+    "yaw": -1.91,
+    "what": "집 앞에서 하루를 마무리하는 중"
+   }
+  ],
+  "gifts": {
+   "love": [
+    "food_meat",
+    "food_soup"
+   ],
+   "like": [
+    "meat_raw",
+    "mushroom",
+    "seaweed"
+   ],
+   "hate": [
+    "stone"
+   ]
   },
-  {
-    "id": "suryeon",
-    "name": "수련",
-    "title": "순례자",
+  "chatBond": {
+   "2": [
+    "오늘은 뭐 먹고 싶어요? 당신 거 먼저 해 줄게요."
+   ],
+   "4": [
+    "당신 숟가락은 따로 깎아 놨어요. 여기 올 때마다 쓰세요."
+   ]
+  },
+  "birthday": 16
+ },
+ {
+  "id": "suryeon",
+  "name": "수련",
+  "title": "순례자",
+  "dx": 2,
+  "dz": -3,
+  "yaw": 0.2,
+  "look": {
+   "body": "f",
+   "seed": 127,
+   "chest": "robe",
+   "legs": "light",
+   "head": "robe",
+   "tint": {
+    "robe": "#d8d4c8",
+    "sash": "#8aa0c8",
+    "hood": "#c8c4b8",
+    "shirt": "#ece8e0",
+    "trousers": "#5a5a64"
+   }
+  },
+  "chat": [
+   "첫 등지기는 돌무지 하나하나에 이름을 새겼대요.",
+   "심장은 무서운 게 아니에요. 아픈 거예요."
+  ],
+  "site": "pilgrim_cairn",
+  "routine": [
+   {
+    "h": 0,
+    "site": "pilgrim_cairn",
     "dx": 2,
     "dz": -3,
     "yaw": 0.2,
-    "look": {
-      "body": "f",
-      "seed": 127,
-      "chest": "robe",
-      "legs": "light",
-      "head": "robe",
-      "tint": {
-        "robe": "#d8d4c8",
-        "sash": "#8aa0c8",
-        "hood": "#c8c4b8",
-        "shirt": "#ece8e0",
-        "trousers": "#5a5a64"
-      }
-    },
-    "chat": [
-      "첫 등지기는 돌무지 하나하나에 이름을 새겼대요.",
-      "심장은 무서운 게 아니에요. 아픈 거예요."
-    ],
+    "what": "일하는 중"
+   },
+   {
+    "h": 13,
     "site": "pilgrim_cairn",
-    "routine": [
-      {
-        "h": 0,
-        "site": "pilgrim_cairn",
-        "dx": 2,
-        "dz": -3,
-        "yaw": 0.2,
-        "what": "일하는 중"
-      },
-      {
-        "h": 13,
-        "site": "pilgrim_cairn",
-        "dx": 1.62,
-        "dz": 0.72,
-        "yaw": -2.87,
-        "what": "모닥불 곁에서 쉬는 중"
-      },
-      {
-        "h": 18,
-        "site": "pilgrim_cairn",
-        "dx": -2.17,
-        "dz": -1.3,
-        "yaw": -2.11,
-        "what": "집 앞에서 하루를 마무리하는 중"
-      }
-    ],
-    "chatAfter": [
-      {
-        "quest": "sq_pi_storm",
-        "lines": [
-          "돌무지에 당신 몫의 돌을 하나 얹었어요."
-        ]
-      }
-    ],
-    "gifts": {
-      "love": [
-        "food_tea",
-        "gem_rough"
-      ],
-      "like": [
-        "sap_birch",
-        "berry",
-        "stone"
-      ],
-      "hate": [
-        "meat_raw"
-      ]
-    },
-    "chatBond": {
-      "2": [
-        "돌무지에 바람이 불 때마다 당신 이름을 불러요."
-      ],
-      "4": [
-        "순례가 끝나면 당신 마을에 머물고 싶어요."
-      ]
-    },
-    "birthday": 28,
-    "perk": {
-      "kind": "companion",
-      "weapon": "wpn_staff_oak",
-      "text": "같이 순례길을 걷는다(참나무 보석 지팡이)"
-    }
+    "dx": 1.62,
+    "dz": 0.72,
+    "yaw": -2.87,
+    "what": "모닥불 곁에서 쉬는 중"
+   },
+   {
+    "h": 18,
+    "site": "pilgrim_cairn",
+    "dx": -2.17,
+    "dz": -1.3,
+    "yaw": -2.11,
+    "what": "집 앞에서 하루를 마무리하는 중"
+   }
+  ],
+  "chatAfter": [
+   {
+    "quest": "sq_pi_storm",
+    "lines": [
+     "돌무지에 당신 몫의 돌을 하나 얹었어요."
+    ]
+   }
+  ],
+  "gifts": {
+   "love": [
+    "food_tea",
+    "gem_rough"
+   ],
+   "like": [
+    "sap_birch",
+    "berry",
+    "stone"
+   ],
+   "hate": [
+    "meat_raw"
+   ]
   },
-  {
-    "id": "lamp_aide",
-    "name": "단아",
-    "title": "등불단 수련생",
+  "chatBond": {
+   "2": [
+    "돌무지에 바람이 불 때마다 당신 이름을 불러요."
+   ],
+   "4": [
+    "순례가 끝나면 당신 마을에 머물고 싶어요."
+   ]
+  },
+  "birthday": 28,
+  "perk": {
+   "kind": "companion",
+   "weapon": "wpn_staff_oak",
+   "text": "같이 순례길을 걷는다(참나무 보석 지팡이)"
+  }
+ },
+ {
+  "id": "lamp_aide",
+  "name": "단아",
+  "title": "등불단 수련생",
+  "at": "s_port",
+  "dx": 7,
+  "dz": 10,
+  "yaw": 3.0,
+  "faction": "lantern",
+  "look": {
+   "body": "f",
+   "seed": 131,
+   "chest": "robe",
+   "legs": "light",
+   "tint": {
+    "robe": "#3a4a5c",
+    "sash": "#c8a050",
+    "shirt": "#e0d8c4",
+    "trousers": "#3a3632"
+   }
+  },
+  "chat": [
+   "등불단은 먹이고 짓고 지켜요. 해림 어른 말씀이에요.",
+   "밤길에 등불 하나가 사람 여럿을 살려요."
+  ],
+  "routine": [
+   {
+    "h": 0,
     "at": "s_port",
     "dx": 7,
     "dz": 10,
     "yaw": 3.0,
-    "faction": "lantern",
-    "look": {
-      "body": "f",
-      "seed": 131,
-      "chest": "robe",
-      "legs": "light",
-      "tint": {
-        "robe": "#3a4a5c",
-        "sash": "#c8a050",
-        "shirt": "#e0d8c4",
-        "trousers": "#3a3632"
-      }
-    },
-    "chat": [
-      "등불단은 먹이고 짓고 지켜요. 해림 어른 말씀이에요.",
-      "밤길에 등불 하나가 사람 여럿을 살려요."
-    ],
-    "routine": [
-      {
-        "h": 0,
-        "at": "s_port",
-        "dx": 7,
-        "dz": 10,
-        "yaw": 3.0,
-        "what": "일하는 중"
-      },
-      {
-        "h": 8,
-        "at": "s_port",
-        "dx": 0.62,
-        "dz": -1.69,
-        "yaw": 1.7,
-        "what": "게시판·장터 둘레에서"
-      },
-      {
-        "h": 13,
-        "at": "s_port",
-        "dx": -2.19,
-        "dz": 1.26,
-        "yaw": 0.9,
-        "what": "모닥불 곁에서 쉬는 중"
-      },
-      {
-        "h": 18,
-        "at": "s_port",
-        "dx": 15.7,
-        "dz": 12.4,
-        "yaw": 0.9,
-        "what": "집 앞에서 하루를 마무리하는 중"
-      }
-    ],
-    "gifts": {
-      "love": [
-        "sap_birch",
-        "food_lantern"
-      ],
-      "like": [
-        "food_tea",
-        "cloth_reed"
-      ],
-      "hate": [
-        "hide_raw"
-      ]
-    },
-    "chatBond": {
-      "2": [
-        "등불 심지 가는 법, 이제 같이 해요."
-      ],
-      "4": [
-        "해림 어른께 말씀드렸어요. 당신은 제 등불 동무라고요."
-      ]
-    },
-    "birthday": 23
+    "what": "일하는 중"
+   },
+   {
+    "h": 8,
+    "at": "s_port",
+    "dx": 0.62,
+    "dz": -1.69,
+    "yaw": 1.7,
+    "what": "게시판·장터 둘레에서"
+   },
+   {
+    "h": 13,
+    "at": "s_port",
+    "dx": -2.19,
+    "dz": 1.26,
+    "yaw": 0.9,
+    "what": "모닥불 곁에서 쉬는 중"
+   },
+   {
+    "h": 18,
+    "at": "s_port",
+    "dx": 15.7,
+    "dz": 12.4,
+    "yaw": 0.9,
+    "what": "집 앞에서 하루를 마무리하는 중"
+   }
+  ],
+  "gifts": {
+   "love": [
+    "sap_birch",
+    "food_lantern"
+   ],
+   "like": [
+    "food_tea",
+    "cloth_reed"
+   ],
+   "hate": [
+    "hide_raw"
+   ]
   },
-  {
-    "id": "boatswain",
-    "name": "억쇠",
-    "title": "선단 갑판장",
+  "chatBond": {
+   "2": [
+    "등불 심지 가는 법, 이제 같이 해요."
+   ],
+   "4": [
+    "해림 어른께 말씀드렸어요. 당신은 제 등불 동무라고요."
+   ]
+  },
+  "birthday": 23
+ },
+ {
+  "id": "boatswain",
+  "name": "억쇠",
+  "title": "선단 갑판장",
+  "at": "s_port",
+  "dx": -10,
+  "dz": 11,
+  "yaw": 2.6,
+  "faction": "fleet",
+  "look": {
+   "body": "m",
+   "seed": 132,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "shirt": "#c8c0a8",
+    "vest": "#3e6a8a",
+    "trousers": "#2e3238",
+    "scarf": "#3e6a8a",
+    "lthr": "#5a3a22"
+   }
+  },
+  "chat": [
+   "선단은 배를 띄우고 길을 연다. 강두 대장 말씀이지.",
+   "돛이 찢기면 배는 그냥 통나무야."
+  ],
+  "routine": [
+   {
+    "h": 0,
     "at": "s_port",
     "dx": -10,
     "dz": 11,
     "yaw": 2.6,
-    "faction": "fleet",
-    "look": {
-      "body": "m",
-      "seed": 132,
-      "chest": "light",
-      "legs": "light",
-      "tint": {
-        "shirt": "#c8c0a8",
-        "vest": "#3e6a8a",
-        "trousers": "#2e3238",
-        "scarf": "#3e6a8a",
-        "lthr": "#5a3a22"
-      }
-    },
-    "chat": [
-      "선단은 배를 띄우고 길을 연다. 강두 대장 말씀이지.",
-      "돛이 찢기면 배는 그냥 통나무야."
-    ],
-    "routine": [
-      {
-        "h": 0,
-        "at": "s_port",
-        "dx": -10,
-        "dz": 11,
-        "yaw": 2.6,
-        "what": "일하는 중"
-      },
-      {
-        "h": 8,
-        "at": "s_port",
-        "dx": 1.97,
-        "dz": -4.17,
-        "yaw": 0.44,
-        "what": "게시판·장터 둘레에서"
-      },
-      {
-        "h": 13,
-        "at": "s_port",
-        "dx": 0.98,
-        "dz": 0.38,
-        "yaw": -0.36,
-        "what": "모닥불 곁에서 쉬는 중"
-      },
-      {
-        "h": 18,
-        "at": "s_port",
-        "dx": -15.7,
-        "dz": 12.4,
-        "yaw": -0.9,
-        "what": "집 앞에서 하루를 마무리하는 중"
-      }
-    ],
-    "gifts": {
-      "love": [
-        "food_jerky",
-        "cloth_reed"
-      ],
-      "like": [
-        "leather",
-        "nails_copper",
-        "food_meat"
-      ],
-      "hate": [
-        "berry"
-      ]
-    },
-    "chatBond": {
-      "2": [
-        "어이, 오늘 돛대 꼭대기 올라가 볼 텐가?"
-      ],
-      "4": [
-        "선단 배 어디든 자네 자리는 있다. 내가 보증하지."
-      ]
-    },
-    "birthday": 2,
-    "perk": {
-      "kind": "companion",
-      "weapon": "wpn_sword_iron",
-      "text": "같이 싸우러 나선다(철 검과 방패)"
-    }
+    "what": "일하는 중"
+   },
+   {
+    "h": 8,
+    "at": "s_port",
+    "dx": 1.97,
+    "dz": -4.17,
+    "yaw": 0.44,
+    "what": "게시판·장터 둘레에서"
+   },
+   {
+    "h": 13,
+    "at": "s_port",
+    "dx": 0.98,
+    "dz": 0.38,
+    "yaw": -0.36,
+    "what": "모닥불 곁에서 쉬는 중"
+   },
+   {
+    "h": 18,
+    "at": "s_port",
+    "dx": -15.7,
+    "dz": 12.4,
+    "yaw": -0.9,
+    "what": "집 앞에서 하루를 마무리하는 중"
+   }
+  ],
+  "gifts": {
+   "love": [
+    "food_jerky",
+    "cloth_reed"
+   ],
+   "like": [
+    "leather",
+    "nails_copper",
+    "food_meat"
+   ],
+   "hate": [
+    "berry"
+   ]
   },
-  {
-    "id": "scribe",
-    "name": "글보",
-    "title": "학회 조수",
+  "chatBond": {
+   "2": [
+    "어이, 오늘 돛대 꼭대기 올라가 볼 텐가?"
+   ],
+   "4": [
+    "선단 배 어디든 자네 자리는 있다. 내가 보증하지."
+   ]
+  },
+  "birthday": 2,
+  "perk": {
+   "kind": "companion",
+   "weapon": "wpn_sword_iron",
+   "text": "같이 싸우러 나선다(철 검과 방패)"
+  }
+ },
+ {
+  "id": "scribe",
+  "name": "글보",
+  "title": "학회 조수",
+  "at": "s_port",
+  "dx": 17,
+  "dz": 4,
+  "yaw": -1.8,
+  "faction": "scholars",
+  "look": {
+   "body": "m",
+   "seed": 133,
+   "chest": "robe",
+   "legs": "light",
+   "tint": {
+    "robe": "#2e4a6e",
+    "sash": "#d8d0b8",
+    "shirt": "#e6e0d2",
+    "trousers": "#2a2e38"
+   }
+  },
+  "chat": [
+   "재고 적어 두면, 다음 사람은 덜 헤매요.",
+   "윤서 선생님 글씨는 저만 알아봐요."
+  ],
+  "routine": [
+   {
+    "h": 0,
     "at": "s_port",
     "dx": 17,
     "dz": 4,
     "yaw": -1.8,
-    "faction": "scholars",
-    "look": {
-      "body": "m",
-      "seed": 133,
-      "chest": "robe",
-      "legs": "light",
-      "tint": {
-        "robe": "#2e4a6e",
-        "sash": "#d8d0b8",
-        "shirt": "#e6e0d2",
-        "trousers": "#2a2e38"
-      }
-    },
-    "chat": [
-      "재고 적어 두면, 다음 사람은 덜 헤매요.",
-      "윤서 선생님 글씨는 저만 알아봐요."
-    ],
-    "routine": [
-      {
-        "h": 0,
-        "at": "s_port",
-        "dx": 17,
-        "dz": 4,
-        "yaw": -1.8,
-        "what": "일하는 중"
-      },
-      {
-        "h": 8,
-        "at": "s_port",
-        "dx": 4.75,
-        "dz": -3.65,
-        "yaw": -0.81,
-        "what": "게시판·장터 둘레에서"
-      },
-      {
-        "h": 13,
-        "at": "s_port",
-        "dx": 2.8,
-        "dz": 3.12,
-        "yaw": -1.61,
-        "what": "모닥불 곁에서 쉬는 중"
-      },
-      {
-        "h": 18,
-        "at": "s_port",
-        "dx": 17.93,
-        "dz": -0.33,
-        "yaw": 1.66,
-        "what": "집 앞에서 하루를 마무리하는 중"
-      }
-    ],
-    "gifts": {
-      "love": [
-        "gem_rough",
-        "food_tea"
-      ],
-      "like": [
-        "sand_fine",
-        "stone",
-        "sap_birch"
-      ],
-      "hate": [
-        "meat_raw"
-      ]
-    },
-    "chatBond": {
-      "2": [
-        "오늘 기록에 당신 이름이 세 번 나와요."
-      ],
-      "4": [
-        "제 기록장 첫 장에 당신을 적었어요. 학회 명부보다 먼저요."
-      ]
-    },
-    "birthday": 11
+    "what": "일하는 중"
+   },
+   {
+    "h": 8,
+    "at": "s_port",
+    "dx": 4.75,
+    "dz": -3.65,
+    "yaw": -0.81,
+    "what": "게시판·장터 둘레에서"
+   },
+   {
+    "h": 13,
+    "at": "s_port",
+    "dx": 2.8,
+    "dz": 3.12,
+    "yaw": -1.61,
+    "what": "모닥불 곁에서 쉬는 중"
+   },
+   {
+    "h": 18,
+    "at": "s_port",
+    "dx": 17.93,
+    "dz": -0.33,
+    "yaw": 1.66,
+    "what": "집 앞에서 하루를 마무리하는 중"
+   }
+  ],
+  "gifts": {
+   "love": [
+    "gem_rough",
+    "food_tea"
+   ],
+   "like": [
+    "sand_fine",
+    "stone",
+    "sap_birch"
+   ],
+   "hate": [
+    "meat_raw"
+   ]
   },
-  {
-    "id": "maru",
-    "name": "마루",
-    "title": "포구지기",
-    "at": "s_moon",
-    "dx": 5,
-    "dz": -6,
-    "yaw": 0.4,
-    "look": {
-      "body": "m",
-      "seed": 361,
-      "chest": "light",
-      "legs": "light",
-      "tint": {
-        "shirt": "#d8d0b8",
-        "vest": "#3e6a8a",
-        "trousers": "#2e3238"
-      }
-    },
-    "chat": [
-      "밀물 때는 돌무지 길이 잠겨요. 서두르지 마세요.",
-      "이 만은 달이 뜨면 제일 예뻐요."
-    ]
+  "chatBond": {
+   "2": [
+    "오늘 기록에 당신 이름이 세 번 나와요."
+   ],
+   "4": [
+    "제 기록장 첫 장에 당신을 적었어요. 학회 명부보다 먼저요."
+   ]
   },
-  {
-    "id": "saeri",
-    "name": "새리",
-    "title": "소금 가마 주인",
-    "at": "s_salt",
-    "dx": -5,
-    "dz": -3,
-    "yaw": 1.0,
-    "look": {
-      "body": "f",
-      "seed": 362,
-      "chest": "light",
-      "legs": "light",
-      "tint": {
-        "shirt": "#e6e0d2",
-        "vest": "#7a6a4a",
-        "trousers": "#3a3632"
-      }
-    },
-    "chat": [
-      "소금은 마르는 동안이 제일 길어요.",
-      "진주는 덤이에요. 소금이 본업이고요."
-    ]
+  "birthday": 11
+ },
+ {
+  "id": "maru",
+  "name": "마루",
+  "title": "포구지기",
+  "at": "s_moon",
+  "dx": 5,
+  "dz": -6,
+  "yaw": 0.4,
+  "look": {
+   "body": "m",
+   "seed": 361,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "shirt": "#d8d0b8",
+    "vest": "#3e6a8a",
+    "trousers": "#2e3238"
+   }
   },
-  {
-    "id": "dolbe",
-    "name": "돌베",
-    "title": "뱃사공",
-    "site": "moon_dock",
-    "dx": 3.5,
-    "dz": 2,
-    "yaw": 3.0,
-    "look": {
-      "body": "m",
-      "seed": 363,
-      "chest": "heavy",
-      "legs": "heavy",
-      "tint": {
-        "shirt": "#c8c0a8",
-        "trousers": "#3a3632",
-        "sash": "#c8a050"
-      }
-    },
-    "chat": [
-      "심장 만까지는 한나절이면 돼요. 안개가 걷힌 뒤론 편하죠."
-    ]
+  "chat": [
+   "밀물 때는 돌무지 길이 잠겨요. 서두르지 마세요.",
+   "이 만은 달이 뜨면 제일 예뻐요."
+  ]
+ },
+ {
+  "id": "saeri",
+  "name": "새리",
+  "title": "소금 가마 주인",
+  "at": "s_salt",
+  "dx": -5,
+  "dz": -3,
+  "yaw": 1.0,
+  "look": {
+   "body": "f",
+   "seed": 362,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "shirt": "#e6e0d2",
+    "vest": "#7a6a4a",
+    "trousers": "#3a3632"
+   }
   },
-  {
-    "id": "haon",
-    "name": "하온",
-    "title": "달맞이 순례자",
-    "site": "salt_pan",
-    "dx": 2,
-    "dz": 2,
-    "yaw": -1.2,
-    "look": {
-      "body": "f",
-      "seed": 364,
-      "chest": "robe",
-      "legs": "light",
-      "tint": {
-        "robe": "#2e4a6e",
-        "sash": "#d8d0b8",
-        "trousers": "#2a2e38"
-      }
-    },
-    "chat": [
-      "밤마다 선돌 그림자가 길어져요. 그걸 재는 중이에요."
-    ]
-  }
+  "chat": [
+   "소금은 마르는 동안이 제일 길어요.",
+   "진주는 덤이에요. 소금이 본업이고요."
+  ]
+ },
+ {
+  "id": "dolbe",
+  "name": "돌베",
+  "title": "뱃사공",
+  "site": "moon_dock",
+  "dx": 3.5,
+  "dz": 2,
+  "yaw": 3.0,
+  "look": {
+   "body": "m",
+   "seed": 363,
+   "chest": "heavy",
+   "legs": "heavy",
+   "tint": {
+    "shirt": "#c8c0a8",
+    "trousers": "#3a3632",
+    "sash": "#c8a050"
+   }
+  },
+  "chat": [
+   "심장 만까지는 한나절이면 돼요. 안개가 걷힌 뒤론 편하죠."
+  ]
+ },
+ {
+  "id": "haon",
+  "name": "하온",
+  "title": "달맞이 순례자",
+  "site": "salt_pan",
+  "dx": 2,
+  "dz": 2,
+  "yaw": -1.2,
+  "look": {
+   "body": "f",
+   "seed": 364,
+   "chest": "robe",
+   "legs": "light",
+   "tint": {
+    "robe": "#2e4a6e",
+    "sash": "#d8d0b8",
+    "trousers": "#2a2e38"
+   }
+  },
+  "chat": [
+   "밤마다 선돌 그림자가 길어져요. 그걸 재는 중이에요."
+  ]
+ },
+ {
+  "id": "keeper_inn_lighthouse",
+  "name": "달래",
+  "title": "여관 주인",
+  "at": "s_lighthouse",
+  "dx": -23.95,
+  "dz": 2.6,
+  "yaw": 1.57,
+  "keeps": "inn_lighthouse",
+  "look": {
+   "body": "f",
+   "seed": 303,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "lthr": "#5a3a22",
+    "linen": "#5a6a3a",
+    "scarf": "#8a6a2a",
+    "pad": "#4a4236"
+   }
+  },
+  "chat": [
+   "먼 길 오셨소. 방은 위층에 있으니 편히 쉬었다 가시게.",
+   "안개 낀 밤엔 따뜻한 이불이 제일이지.",
+   "하룻밤 은화 마흔이오. 값은 한 번 치르면 아침까지 든든하다오."
+  ]
+ },
+ {
+  "id": "keeper_inn_forest",
+  "name": "보리",
+  "title": "여관 주인",
+  "at": "s_forest",
+  "dx": -7.72,
+  "dz": 18.59,
+  "yaw": 2.62,
+  "keeps": "inn_forest",
+  "look": {
+   "body": "m",
+   "seed": 306,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "lthr": "#4a3a28",
+    "linen": "#7a6a4a",
+    "scarf": "#3e7a5a",
+    "pad": "#4a4236"
+   }
+  },
+  "chat": [
+   "어서 오시오. 아궁이는 밤새 꺼뜨리지 않는다오.",
+   "쉬어야 칼도 곡괭이도 잘 든다우.",
+   "다친 데가 있으면 이불 속에서 푹 쉬시구려."
+  ]
+ },
+ {
+  "id": "keeper_inn_gull",
+  "name": "고은",
+  "title": "여관 주인",
+  "at": "s_gull",
+  "dx": -2.6,
+  "dz": -31.95,
+  "yaw": 0,
+  "keeps": "inn_gull",
+  "look": {
+   "body": "f",
+   "seed": 309,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "lthr": "#6a4a2a",
+    "linen": "#5a5a6a",
+    "scarf": "#8a3a2a",
+    "pad": "#4a4236"
+   }
+  },
+  "chat": [
+   "먼 길 오셨소. 방은 위층에 있으니 편히 쉬었다 가시게.",
+   "안개 낀 밤엔 따뜻한 이불이 제일이지.",
+   "하룻밤 은화 마흔이오. 값은 한 번 치르면 아침까지 든든하다오."
+  ]
+ },
+ {
+  "id": "keeper_inn_port",
+  "name": "마당쇠",
+  "title": "여관 주인",
+  "at": "s_port",
+  "dx": -8.21,
+  "dz": -20.52,
+  "yaw": 0.26,
+  "keeps": "inn_port",
+  "look": {
+   "body": "m",
+   "seed": 312,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "lthr": "#52402c",
+    "linen": "#6a6a5a",
+    "scarf": "#3e6a8a",
+    "pad": "#4a4236"
+   }
+  },
+  "chat": [
+   "어서 오시오. 아궁이는 밤새 꺼뜨리지 않는다오.",
+   "쉬어야 칼도 곡괭이도 잘 든다우.",
+   "다친 데가 있으면 이불 속에서 푹 쉬시구려."
+  ]
+ },
+ {
+  "id": "keeper_inn_valley",
+  "name": "순이",
+  "title": "여관 주인",
+  "at": "s_valley",
+  "dx": -9.43,
+  "dz": 13.12,
+  "yaw": 2.36,
+  "keeps": "inn_valley",
+  "look": {
+   "body": "f",
+   "seed": 315,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "lthr": "#5a3a22",
+    "linen": "#5a6a3a",
+    "scarf": "#8a6a2a",
+    "pad": "#4a4236"
+   }
+  },
+  "chat": [
+   "먼 길 오셨소. 방은 위층에 있으니 편히 쉬었다 가시게.",
+   "안개 낀 밤엔 따뜻한 이불이 제일이지.",
+   "하룻밤 은화 마흔이오. 값은 한 번 치르면 아침까지 든든하다오."
+  ]
+ },
+ {
+  "id": "keeper_inn_willow",
+  "name": "한결",
+  "title": "여관 주인",
+  "at": "s_willow",
+  "dx": 21.95,
+  "dz": -2.6,
+  "yaw": -1.57,
+  "keeps": "inn_willow",
+  "look": {
+   "body": "m",
+   "seed": 318,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "lthr": "#4a3a28",
+    "linen": "#7a6a4a",
+    "scarf": "#3e7a5a",
+    "pad": "#4a4236"
+   }
+  },
+  "chat": [
+   "어서 오시오. 아궁이는 밤새 꺼뜨리지 않는다오.",
+   "쉬어야 칼도 곡괭이도 잘 든다우.",
+   "다친 데가 있으면 이불 속에서 푹 쉬시구려."
+  ]
+ },
+ {
+  "id": "keeper_inn_ash",
+  "name": "솔잎댁",
+  "title": "여관 주인",
+  "at": "s_ash",
+  "dx": 23.95,
+  "dz": -2.6,
+  "yaw": -1.57,
+  "keeps": "inn_ash",
+  "look": {
+   "body": "f",
+   "seed": 321,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "lthr": "#6a4a2a",
+    "linen": "#5a5a6a",
+    "scarf": "#8a3a2a",
+    "pad": "#4a4236"
+   }
+  },
+  "chat": [
+   "먼 길 오셨소. 방은 위층에 있으니 편히 쉬었다 가시게.",
+   "안개 낀 밤엔 따뜻한 이불이 제일이지.",
+   "하룻밤 은화 마흔이오. 값은 한 번 치르면 아침까지 든든하다오."
+  ]
+ },
+ {
+  "id": "keeper_inn_kiln",
+  "name": "두레",
+  "title": "여관 주인",
+  "at": "s_kiln",
+  "dx": 21.85,
+  "dz": 3.19,
+  "yaw": -1.83,
+  "keeps": "inn_kiln",
+  "look": {
+   "body": "m",
+   "seed": 324,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "lthr": "#52402c",
+    "linen": "#6a6a5a",
+    "scarf": "#3e6a8a",
+    "pad": "#4a4236"
+   }
+  },
+  "chat": [
+   "어서 오시오. 아궁이는 밤새 꺼뜨리지 않는다오.",
+   "쉬어야 칼도 곡괭이도 잘 든다우.",
+   "다친 데가 있으면 이불 속에서 푹 쉬시구려."
+  ]
+ },
+ {
+  "id": "keeper_inn_gate",
+  "name": "풍년",
+  "title": "여관 주인",
+  "at": "s_gate",
+  "dx": 3.19,
+  "dz": -21.85,
+  "yaw": -0.26,
+  "keeps": "inn_gate",
+  "look": {
+   "body": "f",
+   "seed": 327,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "lthr": "#5a3a22",
+    "linen": "#5a6a3a",
+    "scarf": "#8a6a2a",
+    "pad": "#4a4236"
+   }
+  },
+  "chat": [
+   "먼 길 오셨소. 방은 위층에 있으니 편히 쉬었다 가시게.",
+   "안개 낀 밤엔 따뜻한 이불이 제일이지.",
+   "하룻밤 은화 마흔이오. 값은 한 번 치르면 아침까지 든든하다오."
+  ]
+ },
+ {
+  "id": "keeper_inn_moon",
+  "name": "나리",
+  "title": "여관 주인",
+  "at": "s_moon",
+  "dx": 21.95,
+  "dz": -2.6,
+  "yaw": -1.57,
+  "keeps": "inn_moon",
+  "look": {
+   "body": "m",
+   "seed": 330,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "lthr": "#4a3a28",
+    "linen": "#7a6a4a",
+    "scarf": "#3e7a5a",
+    "pad": "#4a4236"
+   }
+  },
+  "chat": [
+   "어서 오시오. 아궁이는 밤새 꺼뜨리지 않는다오.",
+   "쉬어야 칼도 곡괭이도 잘 든다우.",
+   "다친 데가 있으면 이불 속에서 푹 쉬시구려."
+  ]
+ },
+ {
+  "id": "keeper_inn_salt",
+  "name": "바닷댁",
+  "title": "여관 주인",
+  "at": "s_salt",
+  "dx": 2.69,
+  "dz": -19.95,
+  "yaw": -0.26,
+  "keeps": "inn_salt",
+  "look": {
+   "body": "f",
+   "seed": 333,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "lthr": "#6a4a2a",
+    "linen": "#5a5a6a",
+    "scarf": "#8a3a2a",
+    "pad": "#4a4236"
+   }
+  },
+  "chat": [
+   "먼 길 오셨소. 방은 위층에 있으니 편히 쉬었다 가시게.",
+   "안개 낀 밤엔 따뜻한 이불이 제일이지.",
+   "하룻밤 은화 마흔이오. 값은 한 번 치르면 아침까지 든든하다오."
+  ]
+ },
+ {
+  "id": "keeper_tavern_lighthouse",
+  "name": "덕배",
+  "title": "술집 주인",
+  "at": "s_lighthouse",
+  "dx": -0.4,
+  "dz": -26.95,
+  "yaw": 0,
+  "keeps": "tavern_lighthouse",
+  "look": {
+   "body": "m",
+   "seed": 336,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "lthr": "#5a3a22",
+    "linen": "#5a6a3a",
+    "scarf": "#8a6a2a",
+    "pad": "#4a4236"
+   }
+  },
+  "chat": [
+   "한잔 걸치고 가시오. 오늘 들은 소문이 몇 있지.",
+   "숲 쪽 길은 해 지면 늑대가 돈다더군.",
+   "빈 잔은 못 본 척 못 하오. 한 잔만 더 하시구려."
+  ]
+ },
+ {
+  "id": "keeper_shop_lighthouse",
+  "name": "방물 영감",
+  "title": "잡화 상인",
+  "at": "s_lighthouse",
+  "dx": 21.76,
+  "dz": -18.53,
+  "yaw": -0.87,
+  "keeps": "shop_lighthouse",
+  "look": {
+   "body": "f",
+   "seed": 339,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "lthr": "#5a3a22",
+    "linen": "#5a6a3a",
+    "scarf": "#8a6a2a",
+    "pad": "#4a4236"
+   }
+  },
+  "chat": [
+   "필요한 건 다 있소. 없는 건 며칠 기다리면 들어오지.",
+   "길 떠나기 전엔 든든한 먹거리가 먼저요.",
+   "깎아 달라는 말은 안 받겠소. 값은 정직하게 매겼으니."
+  ]
+ },
+ {
+  "id": "keeper_tavern_forest",
+  "name": "탁주댁",
+  "title": "술집 주인",
+  "at": "s_forest",
+  "dx": -24.54,
+  "dz": 4.69,
+  "yaw": 1.74,
+  "keeps": "tavern_forest",
+  "look": {
+   "body": "f",
+   "seed": 342,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "lthr": "#4a3a28",
+    "linen": "#7a6a4a",
+    "scarf": "#3e7a5a",
+    "pad": "#4a4236"
+   }
+  },
+  "chat": [
+   "소문은 술이 돌아야 나오는 법이지.",
+   "일이 풀리지 않으면 술이 아니라 사람을 찾으시오.",
+   "여기선 누구나 이웃이오. 앉으시구려."
+  ]
+ },
+ {
+  "id": "keeper_shop_gull",
+  "name": "장돌",
+  "title": "잡화 상인",
+  "at": "s_gull",
+  "dx": 23.42,
+  "dz": -28.12,
+  "yaw": -0.7,
+  "keeps": "shop_gull",
+  "look": {
+   "body": "m",
+   "seed": 345,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "lthr": "#4a3a28",
+    "linen": "#7a6a4a",
+    "scarf": "#3e7a5a",
+    "pad": "#4a4236"
+   }
+  },
+  "chat": [
+   "이 섬에선 뭐든 들고 다니는 게 장땡이지.",
+   "국이든 육포든, 배가 차야 손이 놀지.",
+   "내일은 내일 장사하는 거고, 오늘은 오늘 사시오."
+  ]
+ },
+ {
+  "id": "keeper_tavern_port",
+  "name": "구수",
+  "title": "술집 주인",
+  "at": "s_port",
+  "dx": 26.56,
+  "dz": -15.81,
+  "yaw": -1.05,
+  "keeps": "tavern_port",
+  "look": {
+   "body": "m",
+   "seed": 348,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "lthr": "#6a4a2a",
+    "linen": "#5a5a6a",
+    "scarf": "#8a3a2a",
+    "pad": "#4a4236"
+   }
+  },
+  "chat": [
+   "한잔 걸치고 가시오. 오늘 들은 소문이 몇 있지.",
+   "숲 쪽 길은 해 지면 늑대가 돈다더군.",
+   "빈 잔은 못 본 척 못 하오. 한 잔만 더 하시구려."
+  ]
+ },
+ {
+  "id": "keeper_tavern_valley",
+  "name": "막걸리 영감",
+  "title": "술집 주인",
+  "at": "s_valley",
+  "dx": 20.54,
+  "dz": -4.0,
+  "yaw": -1.4,
+  "keeps": "tavern_valley",
+  "look": {
+   "body": "f",
+   "seed": 351,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "lthr": "#52402c",
+    "linen": "#6a6a5a",
+    "scarf": "#3e6a8a",
+    "pad": "#4a4236"
+   }
+  },
+  "chat": [
+   "소문은 술이 돌아야 나오는 법이지.",
+   "일이 풀리지 않으면 술이 아니라 사람을 찾으시오.",
+   "여기선 누구나 이웃이오. 앉으시구려."
+  ]
+ },
+ {
+  "id": "keeper_shop_valley",
+  "name": "잡화댁",
+  "title": "잡화 상인",
+  "at": "s_valley",
+  "dx": -4.16,
+  "dz": -22.22,
+  "yaw": 0.18,
+  "keeps": "shop_valley",
+  "look": {
+   "body": "f",
+   "seed": 354,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "lthr": "#6a4a2a",
+    "linen": "#5a5a6a",
+    "scarf": "#8a3a2a",
+    "pad": "#4a4236"
+   }
+  },
+  "chat": [
+   "필요한 건 다 있소. 없는 건 며칠 기다리면 들어오지.",
+   "길 떠나기 전엔 든든한 먹거리가 먼저요.",
+   "깎아 달라는 말은 안 받겠소. 값은 정직하게 매겼으니."
+  ]
+ },
+ {
+  "id": "keeper_tavern_willow",
+  "name": "술샘",
+  "title": "술집 주인",
+  "at": "s_willow",
+  "dx": 30.06,
+  "dz": -17.81,
+  "yaw": -1.05,
+  "keeps": "tavern_willow",
+  "look": {
+   "body": "m",
+   "seed": 357,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "lthr": "#5a3a22",
+    "linen": "#5a6a3a",
+    "scarf": "#8a6a2a",
+    "pad": "#4a4236"
+   }
+  },
+  "chat": [
+   "한잔 걸치고 가시오. 오늘 들은 소문이 몇 있지.",
+   "숲 쪽 길은 해 지면 늑대가 돈다더군.",
+   "빈 잔은 못 본 척 못 하오. 한 잔만 더 하시구려."
+  ]
+ },
+ {
+  "id": "keeper_shop_willow",
+  "name": "값쇠",
+  "title": "잡화 상인",
+  "at": "s_willow",
+  "dx": -6.54,
+  "dz": -36.03,
+  "yaw": 0.17,
+  "keeps": "shop_willow",
+  "look": {
+   "body": "m",
+   "seed": 360,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "lthr": "#52402c",
+    "linen": "#6a6a5a",
+    "scarf": "#3e6a8a",
+    "pad": "#4a4236"
+   }
+  },
+  "chat": [
+   "이 섬에선 뭐든 들고 다니는 게 장땡이지.",
+   "국이든 육포든, 배가 차야 손이 놀지.",
+   "내일은 내일 장사하는 거고, 오늘은 오늘 사시오."
+  ]
+ },
+ {
+  "id": "keeper_tavern_ash",
+  "name": "오동",
+  "title": "술집 주인",
+  "at": "s_ash",
+  "dx": 12.82,
+  "dz": 21.46,
+  "yaw": -2.62,
+  "keeps": "tavern_ash",
+  "look": {
+   "body": "f",
+   "seed": 363,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "lthr": "#4a3a28",
+    "linen": "#7a6a4a",
+    "scarf": "#3e7a5a",
+    "pad": "#4a4236"
+   }
+  },
+  "chat": [
+   "소문은 술이 돌아야 나오는 법이지.",
+   "일이 풀리지 않으면 술이 아니라 사람을 찾으시오.",
+   "여기선 누구나 이웃이오. 앉으시구려."
+  ]
+ },
+ {
+  "id": "keeper_shop_ash",
+  "name": "보따리",
+  "title": "잡화 상인",
+  "at": "s_ash",
+  "dx": -26.6,
+  "dz": 0.2,
+  "yaw": 1.57,
+  "keeps": "shop_ash",
+  "look": {
+   "body": "f",
+   "seed": 366,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "lthr": "#5a3a22",
+    "linen": "#5a6a3a",
+    "scarf": "#8a6a2a",
+    "pad": "#4a4236"
+   }
+  },
+  "chat": [
+   "필요한 건 다 있소. 없는 건 며칠 기다리면 들어오지.",
+   "길 떠나기 전엔 든든한 먹거리가 먼저요.",
+   "깎아 달라는 말은 안 받겠소. 값은 정직하게 매겼으니."
+  ]
+ },
+ {
+  "id": "keeper_shop_kiln",
+  "name": "말골",
+  "title": "잡화 상인",
+  "at": "s_kiln",
+  "dx": 29.46,
+  "dz": -24.93,
+  "yaw": -0.87,
+  "keeps": "shop_kiln",
+  "look": {
+   "body": "m",
+   "seed": 369,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "lthr": "#4a3a28",
+    "linen": "#7a6a4a",
+    "scarf": "#3e7a5a",
+    "pad": "#4a4236"
+   }
+  },
+  "chat": [
+   "이 섬에선 뭐든 들고 다니는 게 장땡이지.",
+   "국이든 육포든, 배가 차야 손이 놀지.",
+   "내일은 내일 장사하는 거고, 오늘은 오늘 사시오."
+  ]
+ },
+ {
+  "id": "keeper_tavern_gate",
+  "name": "누룽지",
+  "title": "술집 주인",
+  "at": "s_gate",
+  "dx": 24.95,
+  "dz": -0.4,
+  "yaw": -1.57,
+  "keeps": "tavern_gate",
+  "look": {
+   "body": "m",
+   "seed": 372,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "lthr": "#6a4a2a",
+    "linen": "#5a5a6a",
+    "scarf": "#8a3a2a",
+    "pad": "#4a4236"
+   }
+  },
+  "chat": [
+   "한잔 걸치고 가시오. 오늘 들은 소문이 몇 있지.",
+   "숲 쪽 길은 해 지면 늑대가 돈다더군.",
+   "빈 잔은 못 본 척 못 하오. 한 잔만 더 하시구려."
+  ]
+ },
+ {
+  "id": "keeper_shop_gate",
+  "name": "꾸러미",
+  "title": "잡화 상인",
+  "at": "s_gate",
+  "dx": 24.86,
+  "dz": -21.13,
+  "yaw": -0.87,
+  "keeps": "shop_gate",
+  "look": {
+   "body": "f",
+   "seed": 375,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "lthr": "#6a4a2a",
+    "linen": "#5a5a6a",
+    "scarf": "#8a3a2a",
+    "pad": "#4a4236"
+   }
+  },
+  "chat": [
+   "필요한 건 다 있소. 없는 건 며칠 기다리면 들어오지.",
+   "길 떠나기 전엔 든든한 먹거리가 먼저요.",
+   "깎아 달라는 말은 안 받겠소. 값은 정직하게 매겼으니."
+  ]
+ },
+ {
+  "id": "keeper_tavern_moon",
+  "name": "주모 연",
+  "title": "술집 주인",
+  "at": "s_moon",
+  "dx": -22.53,
+  "dz": 4.42,
+  "yaw": 1.75,
+  "keeps": "tavern_moon",
+  "look": {
+   "body": "f",
+   "seed": 378,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "lthr": "#52402c",
+    "linen": "#6a6a5a",
+    "scarf": "#3e6a8a",
+    "pad": "#4a4236"
+   }
+  },
+  "chat": [
+   "소문은 술이 돌아야 나오는 법이지.",
+   "일이 풀리지 않으면 술이 아니라 사람을 찾으시오.",
+   "여기선 누구나 이웃이오. 앉으시구려."
+  ]
+ },
+ {
+  "id": "keeper_shop_moon",
+  "name": "푼돈",
+  "title": "잡화 상인",
+  "at": "s_moon",
+  "dx": 29.86,
+  "dz": -17.47,
+  "yaw": -1.05,
+  "keeps": "shop_moon",
+  "look": {
+   "body": "m",
+   "seed": 381,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "lthr": "#52402c",
+    "linen": "#6a6a5a",
+    "scarf": "#3e6a8a",
+    "pad": "#4a4236"
+   }
+  },
+  "chat": [
+   "이 섬에선 뭐든 들고 다니는 게 장땡이지.",
+   "국이든 육포든, 배가 차야 손이 놀지.",
+   "내일은 내일 장사하는 거고, 오늘은 오늘 사시오."
+  ]
+ },
+ {
+  "id": "keeper_tavern_salt",
+  "name": "대폿집 만",
+  "title": "술집 주인",
+  "at": "s_salt",
+  "dx": -34.33,
+  "dz": 6.52,
+  "yaw": 1.75,
+  "keeps": "tavern_salt",
+  "look": {
+   "body": "m",
+   "seed": 384,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "lthr": "#5a3a22",
+    "linen": "#5a6a3a",
+    "scarf": "#8a6a2a",
+    "pad": "#4a4236"
+   }
+  },
+  "chat": [
+   "한잔 걸치고 가시오. 오늘 들은 소문이 몇 있지.",
+   "숲 쪽 길은 해 지면 늑대가 돈다더군.",
+   "빈 잔은 못 본 척 못 하오. 한 잔만 더 하시구려."
+  ]
+ },
+ {
+  "id": "keeper_shop_salt",
+  "name": "저울댁",
+  "title": "잡화 상인",
+  "at": "s_salt",
+  "dx": -31.75,
+  "dz": -18.12,
+  "yaw": 1.05,
+  "keeps": "shop_salt",
+  "look": {
+   "body": "f",
+   "seed": 387,
+   "chest": "light",
+   "legs": "light",
+   "tint": {
+    "lthr": "#5a3a22",
+    "linen": "#5a6a3a",
+    "scarf": "#8a6a2a",
+    "pad": "#4a4236"
+   }
+  },
+  "chat": [
+   "필요한 건 다 있소. 없는 건 며칠 기다리면 들어오지.",
+   "길 떠나기 전엔 든든한 먹거리가 먼저요.",
+   "깎아 달라는 말은 안 받겠소. 값은 정직하게 매겼으니."
+  ]
+ }
 ]

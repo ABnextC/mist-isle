@@ -1214,25 +1214,79 @@ const REST = {
   },
 };
 
+// 마을 건물 안에서 하는 일(v3.25 여관, v3.26 술집·상점): 건물을 찾고, 안에 있는지, 카운터 가까이인지 본다
+function bldCheck(ctx, a, c, kind, needCounter) {
+  const b = ctx.obstacles?.interiors?.list.find((x) => x.id === c.bld && x.kind === kind);
+  if (!b) return 'bad_args';
+  if (ctx.obstacles.interiors.at(a.x, a.z) !== b) return 'not_inside';
+  if (needCounter) {
+    const [cx, cz] = b.toW(b.def.counter.x, b.def.counter.z);
+    if ((a.floor || 0) !== 0 || Math.hypot(a.x - cx, a.z - cz) > 5) return 'too_far';
+  }
+  return b;
+}
+
+// '쉼' 효과를 준다. 이미 더 큰 값이나 더 긴 시간이 있으면 깎지 않는다. 준 값을 돌려준다.
+function giveRested(ctx, a, value, minutes) {
+  const keep = a.buffs.find((x) => x.type === 'rested' && x.endsAt > ctx.state.t);
+  const v = Math.max(value, keep ? keep.value : 0);
+  const endsAt = Math.max(ctx.state.t + minutes * 60, keep ? keep.endsAt : 0);
+  a.buffs = a.buffs.filter((x) => x.type !== 'rested');
+  a.buffs.push({ type: 'rested', value: v, endsAt });
+  return v;
+}
+
 // 여관에서 묵기(v3.25): 은화를 내고 여관 안에서 쉰다. 집 쉬기와 같은 '쉼' 효과를 아늑함 없이 고정 값으로 준다
 const INN_REST = {
   validate(ctx, a, c) {
-    const b = ctx.obstacles?.interiors?.list.find((x) => x.id === c.bld && x.kind === 'inn');
-    if (!b) return 'bad_args';
-    if (ctx.obstacles.interiors.at(a.x, a.z) !== b) return 'not_inside';
+    const b = bldCheck(ctx, a, c, 'inn', false);
+    if (typeof b === 'string') return b;
     if (a.silver < ctx.data.housing.inn.fee) return 'no_silver';
     return { b };
   },
   execute(ctx, a, c, p) {
     const I = ctx.data.housing.inn;
     a.silver -= I.fee;
-    // 집에서 쉰 효과가 더 크면 그 값을 지킨다(여관이 깎지 않는다)
-    const keep = a.buffs.find((x) => x.type === 'rested' && x.endsAt > ctx.state.t);
-    const value = Math.max(I.value, keep ? keep.value : 0);
-    a.buffs = a.buffs.filter((x) => x.type !== 'rested');
-    a.buffs.push({ type: 'rested', value, endsAt: ctx.state.t + I.minutes * 60 });
+    const value = giveRested(ctx, a, I.value, I.minutes);
     if (I.heal && a.cb) a.cb.hp = a.cb.maxHp;
     ctx.emit('inn.rest', { actor: a.id, bld: p.b.id, fee: I.fee, value, minutes: I.minutes });
+  },
+};
+
+// 술집에서 한 잔(v3.26): 카운터 앞에서 은화를 내면 잠깐 '쉼' 효과가 붙는다(여관보다 약하고 짧다)
+const TAVERN_DRINK = {
+  validate(ctx, a, c) {
+    const b = bldCheck(ctx, a, c, 'tavern', true);
+    if (typeof b === 'string') return b;
+    if (a.silver < ctx.data.housing.tavern.fee) return 'no_silver';
+    return { b };
+  },
+  execute(ctx, a, c, p) {
+    const T = ctx.data.housing.tavern;
+    a.silver -= T.fee;
+    const value = giveRested(ctx, a, T.value, T.minutes);
+    ctx.emit('tavern.drink', { actor: a.id, bld: p.b.id, fee: T.fee, value, minutes: T.minutes });
+  },
+};
+
+// 상점에서 사기(v3.26): 정해진 물건을 정한 값(은화)에 산다. 팔 수는 없다
+const SHOP_BUY = {
+  validate(ctx, a, c) {
+    const b = bldCheck(ctx, a, c, 'shop', true);
+    if (typeof b === 'string') return b;
+    const row = ctx.data.housing.shop.stock.find((x) => x.item === c.item);
+    const qty = c.qty | 0;
+    if (!row || qty < 1 || qty > 99) return 'bad_args';
+    const cost = row.price * qty;
+    if (a.silver < cost) return 'no_silver';
+    const probe = { item: row.item, lot: null, bonus: null, qty };
+    if (a.bag.length + slotsNeeded(a.bag, [probe]) > ctx.cfg.bag.slots) return 'bag_full';
+    return { b, row, qty, cost };
+  },
+  execute(ctx, a, c, p) {
+    a.silver -= p.cost;
+    addEntry(a.bag, { item: p.row.item, lot: null, bonus: null, qty: p.qty });
+    ctx.emit('shop.buy', { actor: a.id, bld: p.b.id, item: p.row.item, qty: p.qty, cost: p.cost });
   },
 };
 
@@ -1689,7 +1743,7 @@ const MOUNT_UNGEAR = {
 const HANDLERS = {
   FAST_TRAVEL, MOUNT, DISMOUNT, MOUNT_BUY, MOUNT_PICK, MOUNT_GEAR, MOUNT_UNGEAR,
   WAR_DECLARE, WAR_SUPPLY, SEED_PLANT, PVP_FLAG, EXP_START, EXP_LEAVE, LEARN_BP, ATTR_SPEND, ATTR_RESET, INVITE, DISMISS_ALLY, GREET, GIFT, TALK, TALK_OPEN, TALK_CLOSE, QUEST_ACCEPT, QUEST_ABANDON, QUEST_USE, QUEST_TRACK, FACTION_JOIN, FACTION_TASK,
-  HOUSE_BUY, HOUSE_UPGRADE, HOUSE_PLACE, HOUSE_TAKE, REST, INN_REST, GARDEN_PLANT, GARDEN_HARVEST,
+  HOUSE_BUY, HOUSE_UPGRADE, HOUSE_PLACE, HOUSE_TAKE, REST, INN_REST, TAVERN_DRINK, SHOP_BUY, GARDEN_PLANT, GARDEN_HARVEST,
   FERRY, GUILD_CREATE, GUILD_JOIN, GUILD_LEAVE, GUILD_HIRE, GUILD_DISMISS, GUILD_GIVE, GUILD_PUT, GUILD_TAKE,
   MOVE, MOVE_INPUT, GATHER, CRAFT, EAT, STORE, TAKE, SET_AUTOPILOT, RECALL,
   MARKET_SELL, MARKET_BUY, MARKET_CANCEL, MARKET_DUMP, ORDER_DELIVER, REPAIR, DISMANTLE, SURVEY,

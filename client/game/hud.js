@@ -253,7 +253,13 @@ export function createHud(root, game, { touch, onAct }) {
       if (panel?.kind === 'house') renderPanel(true);
     } else if (ev.type === 'inn.rest' && ev.actor === PID) {
       pushFeed(`🍺 여관에서 푹 쉬었다 — 숙련 경험 +${Math.round(ev.value * 100)}% (${ev.minutes}분) · ${ev.fee}은화`);
-      if (panel?.kind === 'inn') renderPanel(true);
+      if (panel?.kind === 'bld') renderPanel(true);
+    } else if (ev.type === 'tavern.drink' && ev.actor === PID) {
+      pushFeed(`🍻 한 잔 걸쳤다 — 숙련 경험 +${Math.round(ev.value * 100)}% (${ev.minutes}분) · ${ev.fee}은화`);
+      if (panel?.kind === 'bld') renderPanel(true);
+    } else if (ev.type === 'shop.buy' && ev.actor === PID) {
+      pushFeed(`🧺 ${data.items[ev.item].name} ${ev.qty}개를 샀다 · ${ev.cost}은화`);
+      if (panel?.kind === 'bld') renderPanel(true);
     } else if (ev.type === 'rest' && ev.actor === PID) {
       pushFeed(`🛏️ 푹 쉬었다 — 숙련 경험 +${Math.round(ev.value * 100)}% (${ev.minutes}분)`);
       if (panel?.kind === 'house') renderPanel(true);
@@ -1308,15 +1314,37 @@ export function createHud(root, game, { touch, onAct }) {
     const bdSay = isBirthday(ctx, panel.npc) && bondTier(ctx, a, panel.npc) >= 1 ? `<p class="muted">🎂 오늘은 ${esc(npc.name)}의 생일이다. 오늘 선물하면 정이 곱절로 든다.</p>` : '';
     return `${head}<p class="say">${esc(lines[panel.chat % lines.length])}</p>${bdSay}<div class="btns">${inviteBtn(a, panel.npc)}${giftBtn}<button data-act="close">잘 있어요</button></div>`;
   }
-  // 여관(v3.25)
-  function innHtml(a, bld) {
-    const I = data.housing.inn;
+  // 마을 건물(v3.25 여관, v3.26 술집·상점): 주인 인사와 거래 단추
+  function bldHtml(a, bld) {
     const b = data.housing.buildings.find((x) => x.id === bld);
-    const short = a.silver < I.fee;
-    return `<div class="qtag">${esc(b.name)}</div>`
-      + `<p>따뜻한 방에서 푹 쉬고 간다. 숙련 경험이 ${Math.round(I.value * 100)}% 더 붙고(${I.minutes}분) 상처도 아문다.</p>`
-      + `<p class="muted">하룻밤 ${I.fee}은화 · 가진 은화 ${Math.floor(a.silver)}</p>`
-      + `<div class="btns"><button data-act="inn-rest" data-v="${esc(bld)}"${short ? ' disabled' : ''}>🍺 ${short ? '은화가 모자라다' : '묵기'}</button></div>`;
+    const kp = data.npcs[`keeper_${bld}`];
+    const lines = kp?.chat || [];
+    panel.chat ??= Math.floor(Math.random() * Math.max(1, lines.length));
+    const head = `<div class="qtag">${esc(b.name)}${kp ? ` · ${esc(kp.title)} ${esc(kp.name)}` : ''}</div>`
+      + (lines.length ? `<p class="say">${esc(lines[panel.chat % lines.length])}</p>` : '');
+    const silver = `<p class="muted">가진 은화 ${Math.floor(a.silver)}</p>`;
+    if (b.kind === 'inn') {
+      const I = data.housing.inn;
+      const short = a.silver < I.fee;
+      return `${head}<p>따뜻한 방에서 푹 쉬고 간다. 숙련 경험이 ${Math.round(I.value * 100)}% 더 붙고(${I.minutes}분) 상처도 아문다.</p>`
+        + `<p class="muted">하룻밤 ${I.fee}은화</p>${silver}`
+        + `<div class="btns"><button data-act="inn-rest" data-v="${esc(bld)}"${short ? ' disabled' : ''}>🍺 ${short ? '은화가 모자라다' : '묵기'}</button></div>`;
+    }
+    if (b.kind === 'tavern') {
+      const T = data.housing.tavern;
+      const short = a.silver < T.fee;
+      return `${head}<p>한 잔 걸치고 나면 몸이 풀린다. 숙련 경험이 ${Math.round(T.value * 100)}% 더 붙는다(${T.minutes}분, 여관보다 약하다).</p>`
+        + `<p class="muted">한 잔 ${T.fee}은화</p>${silver}`
+        + `<div class="btns"><button data-act="tavern-drink" data-v="${esc(bld)}"${short ? ' disabled' : ''}>🍻 ${short ? '은화가 모자라다' : '한 잔'}</button></div>`;
+    }
+    const rows = data.housing.shop.stock.map((r) => {
+      const it = data.items[r.item];
+      const short = (n) => a.silver < r.price * n;
+      return `<div class="row" style="justify-content:space-between;align-items:center"><span>${it.icon || ''} ${esc(it.name)} <b>${r.price}</b>은화</span>`
+        + `<span class="btns"><button data-act="shop-buy" data-v="${esc(bld)}|${r.item}|1"${short(1) ? ' disabled' : ''}>1개</button>`
+        + `<button data-act="shop-buy" data-v="${esc(bld)}|${r.item}|5"${short(5) ? ' disabled' : ''}>5개</button></span></div>`;
+    }).join('');
+    return `${head}<p class="muted">사기만 한다. 팔 물건은 거래소에서 내놓자.</p>${silver}${rows}`;
   }
   // 내 집(v0.8)
   function houseHtml(a, plotId) {
@@ -1774,9 +1802,10 @@ export function createHud(root, game, { touch, onAct }) {
     else if (panel.kind === 'talk') {
       title = `💬 ${data.npcs[panel.npc]?.name ?? ''}`;
       html = talkHtml(a);
-    } else if (panel.kind === 'inn') {
-      title = '🍺 여관';
-      html = innHtml(a, panel.bld);
+    } else if (panel.kind === 'bld') {
+      const bk = data.housing.buildings.find((x) => x.id === panel.bld).kind;
+      title = { inn: '🍺 여관', tavern: '🍻 술집', shop: '🧺 상점' }[bk];
+      html = bldHtml(a, panel.bld);
     } else if (panel.kind === 'house') {
       title = '🏠 집';
       html = houseHtml(a, panel.plot);

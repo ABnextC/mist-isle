@@ -431,7 +431,7 @@ async function boot() {
     else if (t.kind === 'waystone') hud.open('travel', { from: t.id });
     else if (t.kind === 'stable') hud.open('stable', { at: t.id });
     else if (t.kind === 'plot') hud.open('house', { plot: t.id });
-    else if (t.kind === 'inn') hud.open('inn', { bld: t.id });
+    else if (t.kind === 'bld') hud.open('bld', { bld: t.id });
   }
 
   // 거래소 명령: 가방에 같은 묶음이 있으면 창고로 먼저 옮겨 하나로 판다
@@ -508,6 +508,8 @@ async function boot() {
       case 'house-place': game.dispatch({ type: 'HOUSE_PLACE', actor: PID, uid: v }); break;
       case 'house-take': game.dispatch({ type: 'HOUSE_TAKE', actor: PID, uid: v }); break;
       case 'rest': game.dispatch({ type: 'REST', actor: PID }); break;
+      case 'tavern-drink': { const r = game.dispatch({ type: 'TAVERN_DRINK', actor: PID, bld: v }); if (!r.ok) hud.toast(ERR[r.error] || r.error, 'bad'); break; }
+      case 'shop-buy': { const [bid, item, q] = v.split('|'); const r = game.dispatch({ type: 'SHOP_BUY', actor: PID, bld: bid, item, qty: Number(q) }); if (!r.ok) hud.toast(ERR[r.error] || r.error, 'bad'); break; }
       case 'inn-rest': { const r = game.dispatch({ type: 'INN_REST', actor: PID, bld: v }); if (!r.ok) hud.toast(ERR[r.error] || r.error, 'bad'); break; }
       case 'garden-plant': { const [slot, item] = String(v).split(':'); game.dispatch({ type: 'GARDEN_PLANT', actor: PID, slot: +slot, item }); break; }
       case 'garden-harvest': game.dispatch({ type: 'GARDEN_HARVEST', actor: PID, slot: +v }); break;
@@ -930,7 +932,7 @@ async function boot() {
         const dx = np.x - a.x;
         const dz = np.z - a.z;
         const d = Math.hypot(dx, dz);
-        if (d <= 3.6 && npcShown(questCtx(game), me(), o.npc)) consider(d - 0.6, dx, dz, { kind: 'npc', id: o.npc, x: np.x, z: np.z });
+        if (d <= 3.6 && !data.npcs[o.npc].keeps && npcShown(questCtx(game), me(), o.npc)) consider(d - 0.6, dx, dz, { kind: 'npc', id: o.npc, x: np.x, z: np.z });
       } else if (o.obj) {
         const dx = o.x - a.x;
         const dz = o.z - a.z;
@@ -943,14 +945,14 @@ async function boot() {
         const d = Math.hypot(dx, dz);
         if (d <= o.r + 3) consider(d - o.r, dx, dz, { kind: 'plot', id: o.plot, x: o.x, z: o.z });
       } else if (o.bld) {
-        // 여관(v3.25): 안에 들어가 카운터 앞에 서면 묵을 수 있다
+        // 마을 건물(v3.25 여관, v3.26 술집·상점): 안에 들어가 카운터 앞에 서면 주인과 거래한다
         const b = game.interior(o.bld);
-        if (b && b.kind === 'inn' && game.interiorAt(a.x, a.z) === b) {
-          const [cx, cz] = b.toW(-2.6, 0.3);
+        if (b && b.def.counter && game.interiorAt(a.x, a.z) === b) {
+          const [cx, cz] = b.toW(b.def.counter.x, b.def.counter.z);
           const dx = cx - a.x;
           const dz = cz - a.z;
           const d = Math.hypot(dx, dz);
-          if (d <= 3.4) consider(d - 0.6, dx, dz, { kind: 'inn', id: o.bld, x: cx, z: cz });
+          if (d <= 3.4) consider(d - 0.6, dx, dz, { kind: 'bld', id: o.bld, x: cx, z: cz });
         }
       }
     }
@@ -1010,9 +1012,11 @@ async function boot() {
       best.label = data.objects[best.id].name;
       best.verb = data.objects[best.id].verb || { chest: '열기', supply: '되찾기', papers: '뒤지기', brazier: '불 넣기', door: '오르기' }[best.okind] || '살피기';
       best.radius = 0.8;
-    } else if (best.kind === 'inn') {
-      best.label = `🍺 ${data.housing.buildings.find((x) => x.id === best.id).name}`;
-      best.verb = '묵기';
+    } else if (best.kind === 'bld') {
+      const bd = data.housing.buildings.find((x) => x.id === best.id);
+      const kp = data.npcs[`keeper_${best.id}`];
+      best.label = `${{ inn: '🍺', tavern: '🍻', shop: '🧺' }[bd.kind]} ${kp ? `${kp.title} ${kp.name}` : bd.name}`;
+      best.verb = { inn: '묵기', tavern: '한 잔', shop: '살펴보기' }[bd.kind];
       best.radius = 2.4;
     } else if (best.kind === 'plot') {
       const h = state.houses[best.id];

@@ -22,7 +22,7 @@ export const ERR = {
   node_empty: '다 캔 노드',
   node_gone: '산지가 닫힘',
   too_far: '너무 멂 — 조금 더 다가가자',
-  not_inside: '여관 안에서만 묵을 수 있다',
+  not_inside: '그 건물 안에서만 할 수 있다',
   not_here: '지금은 여기 없는 사람이다',
   not_due: '이 사람과 할 이야기가 아니다',
   main_quest: '메인 이야기는 그만둘 수 없다',

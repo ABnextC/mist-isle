@@ -421,7 +421,61 @@
       },
       "slots": [],
       "stations": {},
-      "extraStations": []
+      "extraStations": [],
+      "counter": {
+        "x": -2.6,
+        "z": 0.3
+      },
+      "keeper": {
+        "x": -2.6,
+        "z": -1.95
+      }
+    },
+    "tavern": {
+      "w": 10.4,
+      "d": 7.6,
+      "floorH": 2.9,
+      "doorW": 1.6,
+      "stair": {
+        "x": -4.1,
+        "z0": 2.3,
+        "z1": -2.7,
+        "w": 1.2
+      },
+      "slots": [],
+      "stations": {},
+      "extraStations": [],
+      "counter": {
+        "x": -0.4,
+        "z": -1.0
+      },
+      "keeper": {
+        "x": -0.4,
+        "z": -2.95
+      }
+    },
+    "shop": {
+      "w": 10.4,
+      "d": 7.6,
+      "floorH": 2.9,
+      "doorW": 1.6,
+      "stair": {
+        "x": -4.1,
+        "z0": 2.3,
+        "z1": -2.7,
+        "w": 1.2
+      },
+      "slots": [],
+      "stations": {},
+      "extraStations": [],
+      "counter": {
+        "x": -0.2,
+        "z": -0.8
+      },
+      "keeper": {
+        "x": -0.2,
+        "z": -2.6
+      }
     }
   },
   "buildings": [
@@ -534,6 +588,186 @@
       "dx": 4.7,
       "dz": -17.4,
       "rot": -0.26
+    },
+    {
+      "id": "tavern_lighthouse",
+      "kind": "tavern",
+      "layout": "tavern",
+      "name": "등대 마을 술집",
+      "at": "s_lighthouse",
+      "dx": 0,
+      "dz": -24,
+      "rot": 0
+    },
+    {
+      "id": "shop_lighthouse",
+      "kind": "shop",
+      "layout": "shop",
+      "name": "등대 마을 상점",
+      "at": "s_lighthouse",
+      "dx": 19.9,
+      "dz": -16.7,
+      "rot": -0.87
+    },
+    {
+      "id": "tavern_forest",
+      "kind": "tavern",
+      "layout": "tavern",
+      "name": "숲머리 술집",
+      "at": "s_forest",
+      "dx": -21.7,
+      "dz": 3.8,
+      "rot": 1.74
+    },
+    {
+      "id": "shop_gull",
+      "kind": "shop",
+      "layout": "shop",
+      "name": "갈매기 포구 상점",
+      "at": "s_gull",
+      "dx": 21.9,
+      "dz": -26,
+      "rot": -0.7
+    },
+    {
+      "id": "tavern_port",
+      "kind": "tavern",
+      "layout": "tavern",
+      "name": "갈대 나루 술집",
+      "at": "s_port",
+      "dx": 24.2,
+      "dz": -14,
+      "rot": -1.05
+    },
+    {
+      "id": "tavern_valley",
+      "kind": "tavern",
+      "layout": "tavern",
+      "name": "느티골 술집",
+      "at": "s_valley",
+      "dx": 17.7,
+      "dz": -3.1,
+      "rot": -1.4
+    },
+    {
+      "id": "shop_valley",
+      "kind": "shop",
+      "layout": "shop",
+      "name": "느티골 상점",
+      "at": "s_valley",
+      "dx": -3.5,
+      "dz": -19.7,
+      "rot": 0.18
+    },
+    {
+      "id": "tavern_willow",
+      "kind": "tavern",
+      "layout": "tavern",
+      "name": "버들 여울 술집",
+      "at": "s_willow",
+      "dx": 27.7,
+      "dz": -16,
+      "rot": -1.05
+    },
+    {
+      "id": "shop_willow",
+      "kind": "shop",
+      "layout": "shop",
+      "name": "버들 여울 상점",
+      "at": "s_willow",
+      "dx": -5.9,
+      "dz": -33.5,
+      "rot": 0.17
+    },
+    {
+      "id": "tavern_ash",
+      "kind": "tavern",
+      "layout": "tavern",
+      "name": "잿고개 술집",
+      "at": "s_ash",
+      "dx": 11,
+      "dz": 19.1,
+      "rot": -2.62
+    },
+    {
+      "id": "shop_ash",
+      "kind": "shop",
+      "layout": "shop",
+      "name": "잿고개 상점",
+      "at": "s_ash",
+      "dx": -24,
+      "dz": 0,
+      "rot": 1.57
+    },
+    {
+      "id": "shop_kiln",
+      "kind": "shop",
+      "layout": "shop",
+      "name": "숯가마 마을 상점",
+      "at": "s_kiln",
+      "dx": 27.6,
+      "dz": -23.1,
+      "rot": -0.87
+    },
+    {
+      "id": "tavern_gate",
+      "kind": "tavern",
+      "layout": "tavern",
+      "name": "심장 문 야영지 술집",
+      "at": "s_gate",
+      "dx": 22,
+      "dz": 0,
+      "rot": -1.57
+    },
+    {
+      "id": "shop_gate",
+      "kind": "shop",
+      "layout": "shop",
+      "name": "심장 문 야영지 상점",
+      "at": "s_gate",
+      "dx": 23,
+      "dz": -19.3,
+      "rot": -0.87
+    },
+    {
+      "id": "tavern_moon",
+      "kind": "tavern",
+      "layout": "tavern",
+      "name": "달무리 포구 술집",
+      "at": "s_moon",
+      "dx": -19.7,
+      "dz": 3.5,
+      "rot": 1.75
+    },
+    {
+      "id": "shop_moon",
+      "kind": "shop",
+      "layout": "shop",
+      "name": "달무리 포구 상점",
+      "at": "s_moon",
+      "dx": 27.7,
+      "dz": -16,
+      "rot": -1.05
+    },
+    {
+      "id": "tavern_salt",
+      "kind": "tavern",
+      "layout": "tavern",
+      "name": "소금마을 술집",
+      "at": "s_salt",
+      "dx": -31.5,
+      "dz": 5.6,
+      "rot": 1.75
+    },
+    {
+      "id": "shop_salt",
+      "kind": "shop",
+      "layout": "shop",
+      "name": "소금마을 상점",
+      "at": "s_salt",
+      "dx": -29.4,
+      "dz": -17,
+      "rot": 1.05
     }
   ],
   "inn": {
@@ -541,5 +775,34 @@
     "minutes": 45,
     "value": 0.15,
     "heal": true
+  },
+  "tavern": {
+    "fee": 12,
+    "minutes": 20,
+    "value": 0.06
+  },
+  "shop": {
+    "stock": [
+      {
+        "item": "food_berry",
+        "price": 14
+      },
+      {
+        "item": "food_soup",
+        "price": 30
+      },
+      {
+        "item": "food_meat",
+        "price": 28
+      },
+      {
+        "item": "food_jerky",
+        "price": 44
+      },
+      {
+        "item": "food_tea",
+        "price": 48
+      }
+    ]
   }
 }

@@ -151,6 +151,60 @@ export function resolveInterior(ctx, a, nx, nz) {
 }
 
 // 서 있는 곳의 높이. 집 밖이면 땅, 안이면 마루/계단, 문 앞은 땅에서 마루로 이어준다.
+// 건물 둘레 돌아가기(v3.26): 출발점에서 도착점까지 곧장 가는 선이 건물(부풀린 바닥 사각형)을 가로지르면,
+// 돌아갈 모서리 하나를 돌려준다. 시작이나 도착이 건물 곁(부푼 사각형 안)이면 null(안으로 드나드는 길이다).
+function segHitsBox(x0, z0, x1, z1, hw, hd) {
+  let t0 = 0;
+  let t1 = 1;
+  for (const [p, d, h] of [[x0, x1 - x0, hw], [z0, z1 - z0, hd]]) {
+    if (Math.abs(d) < 1e-9) {
+      if (Math.abs(p) >= h) return false;
+    } else {
+      let ta = (-h - p) / d;
+      let tb = (h - p) / d;
+      if (ta > tb) [ta, tb] = [tb, ta];
+      t0 = Math.max(t0, ta);
+      t1 = Math.min(t1, tb);
+      if (t0 >= t1) return false;
+    }
+  }
+  return true;
+}
+
+export function detourPoint(ctx, ax, az, tx, tz) {
+  const list = ctx.obstacles?.interiors?.list;
+  if (!list) return null;
+  const m = ctx.cfg.move.radius + 0.9;
+  for (const b of list) {
+    // 대략 거리로 먼저 거른다
+    const far = b.r + m + 2;
+    if (Math.hypot(ax - b.x, az - b.z) > far + Math.hypot(tx - ax, tz - az) || Math.hypot(tx - b.x, tz - b.z) > far + Math.hypot(tx - ax, tz - az)) continue;
+    const hw = b.def.w / 2 + m;
+    const hd = b.def.d / 2 + m;
+    const [sx, sz] = b.toL(ax, az);
+    const [ex, ez] = b.toL(tx, tz);
+    if (Math.abs(sx) < hw && Math.abs(sz) < hd) continue;
+    if (Math.abs(ex) < hw && Math.abs(ez) < hd) continue;
+    if (!segHitsBox(sx, sz, ex, ez, hw * 0.98, hd * 0.98)) continue;
+    let best = null;
+    let bestLen = Infinity;
+    for (const [cx, cz] of [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]]) {
+      const l1 = Math.hypot(cx - sx, cz - sz);
+      const l2 = Math.hypot(ex - cx, ez - cz);
+      const clear1 = !segHitsBox(sx, sz, cx, cz, hw * 0.98, hd * 0.98);
+      const clear2 = !segHitsBox(cx, cz, ex, ez, hw * 0.98, hd * 0.98);
+      // 둘 다 트이면 그 모서리 하나로 돌고, 아니면 가까운 트인 모서리로 먼저 간다(다음 틱에 또 계산)
+      const len = clear1 && clear2 ? l1 + l2 : clear1 ? 1e6 + l1 + l2 : Infinity;
+      if (len < bestLen) {
+        bestLen = len;
+        best = [cx, cz];
+      }
+    }
+    if (best) return b.toW(best[0], best[1]);
+  }
+  return null;
+}
+
 export function standY(ctx, x, z, floor = 0, ground = null) {
   const g = ground ?? ctx.terrain.height(x, z);
   const I = ctx.obstacles?.interiors;

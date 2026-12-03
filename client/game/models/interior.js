@@ -6,10 +6,11 @@ import { P, xf, prep } from './build.js';
 const box = (w, h, d, t = {}, c = 0xffffff) => P(new THREE.BoxGeometry(w, h, d), c, t);
 const cyl = (rt, rb, h, seg, t = {}, c = 0xffffff) => P(new THREE.CylinderGeometry(rt, rb, h, seg), c, t);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const PUBLIC = new Set(['inn', 'tavern', 'shop']); // 마을 공용 건물
 const TH = 0.24; // 벽 두께
 const LOW = 1.1; // 가려진 벽 높이
-const WALL = { hut: 0xe3cfa4, house: 0xece2cb, manor: 0xdcd9bd, inn: 0xe2cfa8 };
-const RIDGE = { hut: 1.7, house: 2.4, manor: 2.9, inn: 2.7 };
+const WALL = { hut: 0xe3cfa4, house: 0xece2cb, manor: 0xdcd9bd, inn: 0xe2cfa8, tavern: 0xd8c29a, shop: 0xe6dcc0 };
+const RIDGE = { hut: 1.7, house: 2.4, manor: 2.9, inn: 2.7, tavern: 2.7, shop: 2.7 };
 
 function kit() {
   const parts = {};
@@ -120,13 +121,18 @@ function base(tier, def) {
   const cx = w * 0.18;
   add('stone', box(1.1, topOf(def, tier) + RIDGE[tier] + 0.7, 0.7, { x: cx, y: (topOf(def, tier) + RIDGE[tier] + 0.7) / 2, z: -d / 2 - 0.42 }));
   add('stone', box(1.3, 0.16, 0.9, { x: cx, y: topOf(def, tier) + RIDGE[tier] + 0.75, z: -d / 2 - 0.42 }));
-  if (tier === 'inn') {
-    // 문 곁에 걸린 간판: 기둥·팔·매단 판
+  if (PUBLIC.has(tier)) {
+    // 문 곁에 걸린 간판: 기둥·팔·매단 판. 여관은 붉은 천, 술집은 술통, 상점은 쇠판과 꾸러미
     const sx = def.doorW / 2 + 1.1;
     add('planksDark', box(0.14, 3.2, 0.14, { x: sx, y: 1.6, z: d / 2 + 0.9 }));
     add('planksDark', box(0.14, 0.14, 1.1, { x: sx, y: 3.0, z: d / 2 + 0.4 }));
     add('planks', box(0.08, 0.7, 0.8, { x: sx, y: 2.45, z: d / 2 + 0.4 }));
-    add('clothRed', box(0.1, 0.5, 0.62, { x: sx, y: 2.45, z: d / 2 + 0.4 }));
+    if (tier === 'inn') add('clothRed', box(0.1, 0.5, 0.62, { x: sx, y: 2.45, z: d / 2 + 0.4 }));
+    else if (tier === 'tavern') barrel(add, sx + 0.18, 2.1, d / 2 + 0.4, 0.55);
+    else {
+      add('iron', box(0.1, 0.5, 0.62, { x: sx, y: 2.45, z: d / 2 + 0.4 }));
+      add('planksDark', box(0.34, 0.3, 0.34, { x: sx + 0.2, y: 2.0, z: d / 2 + 0.4 }));
+    }
   }
   fx.smokes.push(V(cx, topOf(def, tier) + RIDGE[tier] + 0.9, -d / 2 - 0.42));
   return { parts, fx };
@@ -215,18 +221,57 @@ function hearth(add, fx, def) {
 
 // 붙박이: 벽난로·기본 침대만. 나머지 가구는 집에 놓은 물건이 자리(slot)에 선다(models/furniture.js).
 // 여관은 집이 아니라 붙박이로 다 갖춘다(카운터·식탁·통, 2층 방).
-const barrel = (add, x, y, z) => {
-  add('planks', cyl(0.38, 0.36, 0.9, 10, { x, y: y + 0.45, z }));
-  for (const h of [0.2, 0.7]) add('iron', cyl(0.4, 0.4, 0.05, 10, { x, y: y + h, z }));
+const barrel = (add, x, y, z, k = 1) => {
+  add('planks', cyl(0.38 * k, 0.36 * k, 0.9 * k, 10, { x, y: y + 0.45 * k, z }));
+  for (const h of [0.2, 0.7]) add('iron', cyl(0.4 * k, 0.4 * k, 0.05, 10, { x, y: y + h * k, z }));
+};
+const crate = (add, x, y, z, k = 1) => {
+  add('planks', box(0.7 * k, 0.55 * k, 0.55 * k, { x, y: y + 0.28 * k, z }));
+  add('planksDark', box(0.74 * k, 0.06, 0.59 * k, { x, y: y + 0.55 * k, z }));
 };
 function decor0(tier, def) {
   const { add, parts, fx } = kit();
   hearth(add, fx, def);
-  if (tier !== 'inn') {
+  if (!PUBLIC.has(tier)) {
     bed(add, -def.w / 2 + 0.8, 0, -def.d / 2 + 1.25, 0);
     return { parts, fx };
   }
-  // 카운터(왼쪽 뒤)와 의자, 뒤쪽 통과 선반
+  if (tier === 'tavern') {
+    // 긴 술청과 높은 의자, 뒤 선반·술통, 둘러앉는 식탁
+    add('planksDark', box(5.2, 1.05, 0.7, { x: -0.4, y: 0.52, z: -2.0 }));
+    add('planks', box(5.4, 0.08, 0.9, { x: -0.4, y: 1.08, z: -2.0 }));
+    for (const sx of [-2.4, -1.4, -0.4, 0.6, 1.6]) add('planksDark', cyl(0.2, 0.2, 0.7, 8, { x: sx, y: 0.35, z: -1.2 }));
+    for (const sx of [-2.9, -1.9, 1.6, 2.6]) barrel(add, sx, 0, -3.15);
+    shelf(add, -0.4, 0, -3.55, 0, 2.2);
+    for (const [tx, tz] of [[-2.3, 1.9], [-0.4, 2.2], [2.6, 2.0], [3.7, 0.2]]) {
+      table(add, tx, 0, tz, 1.5, 0.9, 0);
+      chair(add, tx - 0.5, 0, tz - 0.8, 0);
+      chair(add, tx + 0.5, 0, tz - 0.8, 0);
+      chair(add, tx, 0, tz + 0.8, Math.PI);
+    }
+    barrel(add, 4.3, 0, 2.9);
+    rug(add, 0.6, 0, 0.8, 4.2, 1.8);
+    fx.lights.push({ p: V(-0.4, 1.7, -0.9), kind: 'torch' });
+    return { parts, fx };
+  }
+  if (tier === 'shop') {
+    // 가로 판매대, 뒤 선반 세 줄, 앞쪽 진열 상자·통·진열대
+    add('planksDark', box(4.4, 1.05, 0.7, { x: -0.2, y: 0.52, z: -1.7 }));
+    add('planks', box(4.6, 0.08, 0.9, { x: -0.2, y: 1.08, z: -1.7 }));
+    for (const sx of [-2.0, -0.2, 1.6]) shelf(add, sx, 0, -3.55, 0, 1.6);
+    for (const [cx, cz] of [[3.6, -2.6], [4.2, -2.6], [3.9, -2.0]]) crate(add, cx, 0, cz);
+    crate(add, 3.9, 0.55, -2.6);
+    barrel(add, 4.2, 0, -0.8);
+    barrel(add, -3.4, 0, -3.2);
+    table(add, 3.4, 0, 1.4, 1.4, 0.8, 0);
+    for (const [cx, cz] of [[3.0, 1.4], [3.5, 1.4], [3.9, 1.4]]) crate(add, cx, 0.85, cz, 0.45);
+    table(add, 0.6, 0, 2.2, 1.6, 0.8, 0);
+    for (const [cx, cz] of [[0.2, 2.2], [0.7, 2.2], [1.1, 2.2]]) crate(add, cx, 0.85, cz, 0.45);
+    rug(add, 0.8, 0, 0.5, 3.4, 1.6);
+    fx.lights.push({ p: V(-0.2, 1.7, -0.7), kind: 'torch' });
+    return { parts, fx };
+  }
+  // 여관: 카운터(왼쪽 뒤)와 의자, 뒤쪽 통과 선반
   add('planksDark', box(3.6, 1.05, 0.7, { x: -2.6, y: 0.52, z: -1.1 }));
   add('planks', box(3.8, 0.08, 0.9, { x: -2.6, y: 1.08, z: -1.1 }));
   for (const sx of [-3.6, -2.6, -1.6]) chair(add, sx, 0, -0.35, Math.PI);
@@ -247,10 +292,41 @@ function decor0(tier, def) {
 
 function decor1(tier, def) {
   const { add, parts, fx } = kit();
-  if (tier !== 'inn') return { parts, fx };
+  if (!PUBLIC.has(tier)) return { parts, fx };
   const y = def.floorH;
   const hw = def.w / 2;
   const hd = def.d / 2;
+  if (tier === 'tavern') {
+    // 다락: 모여 앉는 긴 탁자와 쌓인 술통, 구석 잠자리 둘
+    for (const [tx, tz] of [[1.2, 0.2], [1.2, 2.2]]) {
+      table(add, tx, y, tz, 2.6, 0.9, 0);
+      chair(add, tx - 0.8, y, tz - 0.8, 0);
+      chair(add, tx + 0.8, y, tz - 0.8, 0);
+      chair(add, tx - 0.8, y, tz + 0.8, Math.PI);
+      chair(add, tx + 0.8, y, tz + 0.8, Math.PI);
+    }
+    for (const x of [-1.8, 3.2]) bed(add, x, y, -hd + 1.25, 0);
+    for (const x of [-0.6, 0.4, 1.4]) barrel(add, x, y, -hd + 0.7);
+    rug(add, 1.2, y, 1.2, 4.2, 3.6);
+    fx.lights.push({ p: V(1.2, y + 1.4, 1.0), kind: 'torch' });
+    return { parts, fx };
+  }
+  if (tier === 'shop') {
+    // 창고 다락: 상자·통을 쌓은 곳, 장부 책상
+    for (const x of [-1.8, -0.8, 0.2, 1.2, 2.2, 3.2]) {
+      crate(add, x, y, -hd + 0.5);
+      crate(add, x, y, -hd + 1.2);
+    }
+    crate(add, -0.8, y + 0.55, -hd + 0.5);
+    crate(add, 2.2, y + 0.55, -hd + 1.2);
+    for (const x of [3.9, 4.4]) barrel(add, x, y, -hd + 1.0);
+    chest(add, -1.8, y, 0.6, 0);
+    chest(add, -0.6, y, 0.6, 0);
+    table(add, 2.4, y, 1.8, 1.6, 0.8);
+    chair(add, 2.4, y, 2.5, Math.PI);
+    fx.lights.push({ p: V(1.5, y + 1.4, 1.2), kind: 'torch' });
+    return { parts, fx };
+  }
   // 손님방 넷: 뒷벽 따라 침대·상자
   for (const x of [-1.6, 0.5, 2.6, 4.2]) {
     bed(add, x, y, -hd + 1.25, 0);

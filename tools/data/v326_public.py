@@ -38,6 +38,7 @@ CHAT = {
 }
 LTHR = ['#5a3a22', '#4a3a28', '#6a4a2a', '#52402c']
 LINEN = ['#6a6a5a', '#5a6a3a', '#7a6a4a', '#5a5a6a']
+ROBE = ['#6a4a3a', '#3e5a4a', '#5a4a6a', '#7a5a2e']
 SCARF = ['#8a3a2a', '#3e6a8a', '#8a6a2a', '#3e7a5a']
 N = load('npcs.json')
 N = [n for n in N if not n.get('keeps')]
@@ -52,8 +53,8 @@ for b in H['buildings']:
     seed += 3
     N.append({'id': 'keeper_' + b['id'], 'name': NAMES[k][i % len(NAMES[k])], 'title': TITLE[k], 'at': b['at'],
               'dx': dx, 'dz': dz, 'yaw': round(b['rot'], 2), 'keeps': b['id'],
-              'look': {'body': 'f' if (i + (k == 'tavern')) % 2 == 0 else 'm', 'seed': seed, 'chest': 'light', 'legs': 'light',
-                       'tint': {'lthr': LTHR[i % 4], 'linen': LINEN[(i + 1) % 4], 'scarf': SCARF[(i + 2) % 4], 'pad': '#4a4236'}},
+              'look': {'body': 'f' if (i + (k == 'tavern')) % 2 == 0 else 'm', 'seed': seed, 'chest': 'robe',
+                       'tint': {'robe': ROBE[(i + len(k)) % 4], 'sash': '#d8d0b8', 'shirt': '#e6e0d2', 'trousers': '#34343c', 'scarf': SCARF[(i + 2) % 4]}},
               'chat': CHAT[k][i % 2]})
 save('npcs.json', N, indent=1)
 

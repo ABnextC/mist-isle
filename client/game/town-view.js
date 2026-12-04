@@ -254,7 +254,7 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
       }
       for (const s of model.fx.smokes) smokes.push(s.clone().applyMatrix4(root.matrixWorld));
       for (const l of model.fx.lights) {
-        const sp = { p: l.p.clone().applyMatrix4(root.matrixWorld), range: 9, max: 4, always: 0.5, off: false };
+        const sp = { p: l.p.clone().applyMatrix4(root.matrixWorld), range: 10, max: 6, always: 0.65, off: false };
         spots.push(sp);
         H.spots.push(sp);
       }

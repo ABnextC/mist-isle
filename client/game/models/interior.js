@@ -176,7 +176,7 @@ function stairs(tier, def) {
 
 // 가구
 export const bed = (add, x, y, z, ry = 0) => {
-  add('planksDark', box(1.0, 0.32, 2.0, { x, y: y + 0.16, z, ry }));
+  add('planks', box(1.0, 0.32, 2.0, { x, y: y + 0.16, z, ry }));
   add('plaster', box(0.9, 0.16, 1.9, { x, y: y + 0.4, z, ry }, 0xe8dcc0));
   add('clothRed', box(0.92, 0.08, 1.1, { x: x + Math.sin(ry) * -0.4, y: y + 0.5, z: z + Math.cos(ry) * -0.4, ry }));
   add('plaster', box(0.7, 0.14, 0.4, { x: x + Math.sin(ry) * 0.7, y: y + 0.55, z: z + Math.cos(ry) * 0.7, ry }, 0xf3eddd));
@@ -186,23 +186,23 @@ export const table = (add, x, y, z, w = 1.6, d = 0.9, ry = 0) => {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const lx = sx * (w / 2 - 0.1);
     const lz = sz * (d / 2 - 0.1);
-    add('planksDark', box(0.09, 0.76, 0.09, { x: x + lx * Math.cos(ry) + lz * Math.sin(ry), y: y + 0.38, z: z - lx * Math.sin(ry) + lz * Math.cos(ry) }));
+    add('planks', box(0.09, 0.76, 0.09, { x: x + lx * Math.cos(ry) + lz * Math.sin(ry), y: y + 0.38, z: z - lx * Math.sin(ry) + lz * Math.cos(ry) }));
   }
 };
 export const chair = (add, x, y, z, ry = 0) => {
-  add('planksDark', box(0.42, 0.06, 0.42, { x, y: y + 0.45, z, ry }));
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add('planksDark', box(0.05, 0.45, 0.05, { x: x + sx * 0.17, y: y + 0.22, z: z + sz * 0.17 }));
-  add('planksDark', box(0.42, 0.5, 0.05, { x: x + Math.sin(ry) * -0.2, y: y + 0.72, z: z + Math.cos(ry) * -0.2, ry }));
+  add('planks', box(0.42, 0.06, 0.42, { x, y: y + 0.45, z, ry }));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add('planks', box(0.05, 0.45, 0.05, { x: x + sx * 0.17, y: y + 0.22, z: z + sz * 0.17 }));
+  add('planks', box(0.42, 0.5, 0.05, { x: x + Math.sin(ry) * -0.2, y: y + 0.72, z: z + Math.cos(ry) * -0.2, ry }));
 };
 export const shelf = (add, x, y, z, ry = 0, w = 1.4) => {
-  add('planksDark', box(w, 1.9, 0.38, { x, y: y + 0.95, z, ry }));
+  add('planks', box(w, 1.9, 0.38, { x, y: y + 0.95, z, ry }));
   for (let i = 0; i < 4; i++) add('planks', box(w - 0.1, 0.05, 0.36, { x, y: y + 0.35 + i * 0.42, z, ry }));
   for (let i = 0; i < 3; i++) add('clothRed', box(0.28, 0.26, 0.2, { x: x + (i - 1) * 0.4 * Math.cos(ry), y: y + 0.52 + i * 0.42, z: z - (i - 1) * 0.4 * Math.sin(ry) }));
 };
 export const chest = (add, x, y, z, ry = 0) => {
   add('planks', box(0.9, 0.5, 0.55, { x, y: y + 0.25, z, ry }));
   add('iron', box(0.92, 0.07, 0.57, { x, y: y + 0.38, z, ry }));
-  add('planksDark', box(0.92, 0.14, 0.57, { x, y: y + 0.55, z, ry }));
+  add('planks', box(0.92, 0.14, 0.57, { x, y: y + 0.55, z, ry }));
 };
 export const rug = (add, x, y, z, w, d, ry = 0) => add('clothRed', box(w, 0.025, d, { x, y: y + 0.02, z, ry }));
 function hearth(add, fx, def) {
@@ -227,9 +227,9 @@ const barrel = (add, x, y, z, k = 1) => {
 };
 const crate = (add, x, y, z, k = 1) => {
   add('planks', box(0.7 * k, 0.55 * k, 0.55 * k, { x, y: y + 0.28 * k, z }));
-  add('planksDark', box(0.74 * k, 0.06, 0.59 * k, { x, y: y + 0.55 * k, z }));
+  add('planks', box(0.74 * k, 0.06, 0.59 * k, { x, y: y + 0.55 * k, z }));
 };
-function decor0(tier, def) {
+function decor0Base(tier, def) {
   const { add, parts, fx } = kit();
   hearth(add, fx, def);
   if (!PUBLIC.has(tier)) {
@@ -238,9 +238,9 @@ function decor0(tier, def) {
   }
   if (tier === 'tavern') {
     // 긴 술청과 높은 의자, 뒤 선반·술통, 둘러앉는 식탁
-    add('planksDark', box(5.2, 1.05, 0.7, { x: -0.4, y: 0.52, z: -2.0 }));
+    add('planks', box(5.2, 1.05, 0.7, { x: -0.4, y: 0.52, z: -2.0 }));
     add('planks', box(5.4, 0.08, 0.9, { x: -0.4, y: 1.08, z: -2.0 }));
-    for (const sx of [-2.4, -1.4, -0.4, 0.6, 1.6]) add('planksDark', cyl(0.2, 0.2, 0.7, 8, { x: sx, y: 0.35, z: -1.2 }));
+    for (const sx of [-2.4, -1.4, -0.4, 0.6, 1.6]) add('planks', cyl(0.2, 0.2, 0.7, 8, { x: sx, y: 0.35, z: -1.2 }));
     for (const sx of [-2.9, -1.9, 1.6, 2.6]) barrel(add, sx, 0, -3.15);
     shelf(add, -0.4, 0, -3.55, 0, 2.2);
     for (const [tx, tz] of [[-2.3, 1.9], [-0.4, 2.2], [2.6, 2.0], [3.7, 0.2]]) {
@@ -256,7 +256,7 @@ function decor0(tier, def) {
   }
   if (tier === 'shop') {
     // 가로 판매대, 뒤 선반 세 줄, 앞쪽 진열 상자·통·진열대
-    add('planksDark', box(4.4, 1.05, 0.7, { x: -0.2, y: 0.52, z: -1.7 }));
+    add('planks', box(4.4, 1.05, 0.7, { x: -0.2, y: 0.52, z: -1.7 }));
     add('planks', box(4.6, 0.08, 0.9, { x: -0.2, y: 1.08, z: -1.7 }));
     for (const sx of [-2.0, -0.2, 1.6]) shelf(add, sx, 0, -3.55, 0, 1.6);
     for (const [cx, cz] of [[3.6, -2.6], [4.2, -2.6], [3.9, -2.0]]) crate(add, cx, 0, cz);
@@ -272,7 +272,7 @@ function decor0(tier, def) {
     return { parts, fx };
   }
   // 여관: 카운터(왼쪽 뒤)와 의자, 뒤쪽 통과 선반
-  add('planksDark', box(3.6, 1.05, 0.7, { x: -2.6, y: 0.52, z: -1.1 }));
+  add('planks', box(3.6, 1.05, 0.7, { x: -2.6, y: 0.52, z: -1.1 }));
   add('planks', box(3.8, 0.08, 0.9, { x: -2.6, y: 1.08, z: -1.1 }));
   for (const sx of [-3.6, -2.6, -1.6]) chair(add, sx, 0, -0.35, Math.PI);
   for (const sx of [-3.6, -1.9]) barrel(add, sx, 0, -3.15);
@@ -290,6 +290,12 @@ function decor0(tier, def) {
   return { parts, fx };
 }
 
+// 공용 건물은 방 가운데에도 등을 하나 더 단다(어두운 실내가 검게 뭉개지지 않게)
+function decor0(tier, def) {
+  const r = decor0Base(tier, def);
+  if (PUBLIC.has(tier)) r.fx.lights.push({ p: V(0.8, 2.2, 1.6), kind: 'lamp' });
+  return r;
+}
 function decor1(tier, def) {
   const { add, parts, fx } = kit();
   if (!PUBLIC.has(tier)) return { parts, fx };

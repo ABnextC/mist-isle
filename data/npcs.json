@@ -3064,13 +3064,13 @@
   "look": {
    "body": "f",
    "seed": 303,
-   "chest": "light",
-   "legs": "light",
+   "chest": "robe",
    "tint": {
-    "lthr": "#5a3a22",
-    "linen": "#5a6a3a",
-    "scarf": "#8a6a2a",
-    "pad": "#4a4236"
+    "robe": "#7a5a2e",
+    "sash": "#d8d0b8",
+    "shirt": "#e6e0d2",
+    "trousers": "#34343c",
+    "scarf": "#8a6a2a"
    }
   },
   "chat": [
@@ -3091,13 +3091,13 @@
   "look": {
    "body": "m",
    "seed": 306,
-   "chest": "light",
-   "legs": "light",
+   "chest": "robe",
    "tint": {
-    "lthr": "#4a3a28",
-    "linen": "#7a6a4a",
-    "scarf": "#3e7a5a",
-    "pad": "#4a4236"
+    "robe": "#6a4a3a",
+    "sash": "#d8d0b8",
+    "shirt": "#e6e0d2",
+    "trousers": "#34343c",
+    "scarf": "#3e7a5a"
    }
   },
   "chat": [
@@ -3118,13 +3118,13 @@
   "look": {
    "body": "f",
    "seed": 309,
-   "chest": "light",
-   "legs": "light",
+   "chest": "robe",
    "tint": {
-    "lthr": "#6a4a2a",
-    "linen": "#5a5a6a",
-    "scarf": "#8a3a2a",
-    "pad": "#4a4236"
+    "robe": "#3e5a4a",
+    "sash": "#d8d0b8",
+    "shirt": "#e6e0d2",
+    "trousers": "#34343c",
+    "scarf": "#8a3a2a"
    }
   },
   "chat": [
@@ -3145,13 +3145,13 @@
   "look": {
    "body": "m",
    "seed": 312,
-   "chest": "light",
-   "legs": "light",
+   "chest": "robe",
    "tint": {
-    "lthr": "#52402c",
-    "linen": "#6a6a5a",
-    "scarf": "#3e6a8a",
-    "pad": "#4a4236"
+    "robe": "#5a4a6a",
+    "sash": "#d8d0b8",
+    "shirt": "#e6e0d2",
+    "trousers": "#34343c",
+    "scarf": "#3e6a8a"
    }
   },
   "chat": [
@@ -3172,13 +3172,13 @@
   "look": {
    "body": "f",
    "seed": 315,
-   "chest": "light",
-   "legs": "light",
+   "chest": "robe",
    "tint": {
-    "lthr": "#5a3a22",
-    "linen": "#5a6a3a",
-    "scarf": "#8a6a2a",
-    "pad": "#4a4236"
+    "robe": "#7a5a2e",
+    "sash": "#d8d0b8",
+    "shirt": "#e6e0d2",
+    "trousers": "#34343c",
+    "scarf": "#8a6a2a"
    }
   },
   "chat": [
@@ -3199,13 +3199,13 @@
   "look": {
    "body": "m",
    "seed": 318,
-   "chest": "light",
-   "legs": "light",
+   "chest": "robe",
    "tint": {
-    "lthr": "#4a3a28",
-    "linen": "#7a6a4a",
-    "scarf": "#3e7a5a",
-    "pad": "#4a4236"
+    "robe": "#6a4a3a",
+    "sash": "#d8d0b8",
+    "shirt": "#e6e0d2",
+    "trousers": "#34343c",
+    "scarf": "#3e7a5a"
    }
   },
   "chat": [
@@ -3226,13 +3226,13 @@
   "look": {
    "body": "f",
    "seed": 321,
-   "chest": "light",
-   "legs": "light",
+   "chest": "robe",
    "tint": {
-    "lthr": "#6a4a2a",
-    "linen": "#5a5a6a",
-    "scarf": "#8a3a2a",
-    "pad": "#4a4236"
+    "robe": "#3e5a4a",
+    "sash": "#d8d0b8",
+    "shirt": "#e6e0d2",
+    "trousers": "#34343c",
+    "scarf": "#8a3a2a"
    }
   },
   "chat": [
@@ -3253,13 +3253,13 @@
   "look": {
    "body": "m",
    "seed": 324,
-   "chest": "light",
-   "legs": "light",
+   "chest": "robe",
    "tint": {
-    "lthr": "#52402c",
-    "linen": "#6a6a5a",
-    "scarf": "#3e6a8a",
-    "pad": "#4a4236"
+    "robe": "#5a4a6a",
+    "sash": "#d8d0b8",
+    "shirt": "#e6e0d2",
+    "trousers": "#34343c",
+    "scarf": "#3e6a8a"
    }
   },
   "chat": [
@@ -3280,13 +3280,13 @@
   "look": {
    "body": "f",
    "seed": 327,
-   "chest": "light",
-   "legs": "light",
+   "chest": "robe",
    "tint": {
-    "lthr": "#5a3a22",
-    "linen": "#5a6a3a",
-    "scarf": "#8a6a2a",
-    "pad": "#4a4236"
+    "robe": "#7a5a2e",
+    "sash": "#d8d0b8",
+    "shirt": "#e6e0d2",
+    "trousers": "#34343c",
+    "scarf": "#8a6a2a"
    }
   },
   "chat": [
@@ -3307,13 +3307,13 @@
   "look": {
    "body": "m",
    "seed": 330,
-   "chest": "light",
-   "legs": "light",
+   "chest": "robe",
    "tint": {
-    "lthr": "#4a3a28",
-    "linen": "#7a6a4a",
-    "scarf": "#3e7a5a",
-    "pad": "#4a4236"
+    "robe": "#6a4a3a",
+    "sash": "#d8d0b8",
+    "shirt": "#e6e0d2",
+    "trousers": "#34343c",
+    "scarf": "#3e7a5a"
    }
   },
   "chat": [
@@ -3334,13 +3334,13 @@
   "look": {
    "body": "f",
    "seed": 333,
-   "chest": "light",
-   "legs": "light",
+   "chest": "robe",
    "tint": {
-    "lthr": "#6a4a2a",
-    "linen": "#5a5a6a",
-    "scarf": "#8a3a2a",
-    "pad": "#4a4236"
+    "robe": "#3e5a4a",
+    "sash": "#d8d0b8",
+    "shirt": "#e6e0d2",
+    "trousers": "#34343c",
+    "scarf": "#8a3a2a"
    }
   },
   "chat": [
@@ -3361,13 +3361,13 @@
   "look": {
    "body": "m",
    "seed": 336,
-   "chest": "light",
-   "legs": "light",
+   "chest": "robe",
    "tint": {
-    "lthr": "#5a3a22",
-    "linen": "#5a6a3a",
-    "scarf": "#8a6a2a",
-    "pad": "#4a4236"
+    "robe": "#5a4a6a",
+    "sash": "#d8d0b8",
+    "shirt": "#e6e0d2",
+    "trousers": "#34343c",
+    "scarf": "#8a6a2a"
    }
   },
   "chat": [
@@ -3388,13 +3388,13 @@
   "look": {
    "body": "f",
    "seed": 339,
-   "chest": "light",
-   "legs": "light",
+   "chest": "robe",
    "tint": {
-    "lthr": "#5a3a22",
-    "linen": "#5a6a3a",
-    "scarf": "#8a6a2a",
-    "pad": "#4a4236"
+    "robe": "#6a4a3a",
+    "sash": "#d8d0b8",
+    "shirt": "#e6e0d2",
+    "trousers": "#34343c",
+    "scarf": "#8a6a2a"
    }
   },
   "chat": [
@@ -3415,13 +3415,13 @@
   "look": {
    "body": "f",
    "seed": 342,
-   "chest": "light",
-   "legs": "light",
+   "chest": "robe",
    "tint": {
-    "lthr": "#4a3a28",
-    "linen": "#7a6a4a",
-    "scarf": "#3e7a5a",
-    "pad": "#4a4236"
+    "robe": "#7a5a2e",
+    "sash": "#d8d0b8",
+    "shirt": "#e6e0d2",
+    "trousers": "#34343c",
+    "scarf": "#3e7a5a"
    }
   },
   "chat": [
@@ -3442,13 +3442,13 @@
   "look": {
    "body": "m",
    "seed": 345,
-   "chest": "light",
-   "legs": "light",
+   "chest": "robe",
    "tint": {
-    "lthr": "#4a3a28",
-    "linen": "#7a6a4a",
-    "scarf": "#3e7a5a",
-    "pad": "#4a4236"
+    "robe": "#3e5a4a",
+    "sash": "#d8d0b8",
+    "shirt": "#e6e0d2",
+    "trousers": "#34343c",
+    "scarf": "#3e7a5a"
    }
   },
   "chat": [
@@ -3469,13 +3469,13 @@
   "look": {
    "body": "m",
    "seed": 348,
-   "chest": "light",
-   "legs": "light",
+   "chest": "robe",
    "tint": {
-    "lthr": "#6a4a2a",
-    "linen": "#5a5a6a",
-    "scarf": "#8a3a2a",
-    "pad": "#4a4236"
+    "robe": "#6a4a3a",
+    "sash": "#d8d0b8",
+    "shirt": "#e6e0d2",
+    "trousers": "#34343c",
+    "scarf": "#8a3a2a"
    }
   },
   "chat": [
@@ -3496,13 +3496,13 @@
   "look": {
    "body": "f",
    "seed": 351,
-   "chest": "light",
-   "legs": "light",
+   "chest": "robe",
    "tint": {
-    "lthr": "#52402c",
-    "linen": "#6a6a5a",
-    "scarf": "#3e6a8a",
-    "pad": "#4a4236"
+    "robe": "#3e5a4a",
+    "sash": "#d8d0b8",
+    "shirt": "#e6e0d2",
+    "trousers": "#34343c",
+    "scarf": "#3e6a8a"
    }
   },
   "chat": [
@@ -3523,13 +3523,13 @@
   "look": {
    "body": "f",
    "seed": 354,
-   "chest": "light",
-   "legs": "light",
+   "chest": "robe",
    "tint": {
-    "lthr": "#6a4a2a",
-    "linen": "#5a5a6a",
-    "scarf": "#8a3a2a",
-    "pad": "#4a4236"
+    "robe": "#5a4a6a",
+    "sash": "#d8d0b8",
+    "shirt": "#e6e0d2",
+    "trousers": "#34343c",
+    "scarf": "#8a3a2a"
    }
   },
   "chat": [
@@ -3550,13 +3550,13 @@
   "look": {
    "body": "m",
    "seed": 357,
-   "chest": "light",
-   "legs": "light",
+   "chest": "robe",
    "tint": {
-    "lthr": "#5a3a22",
-    "linen": "#5a6a3a",
-    "scarf": "#8a6a2a",
-    "pad": "#4a4236"
+    "robe": "#5a4a6a",
+    "sash": "#d8d0b8",
+    "shirt": "#e6e0d2",
+    "trousers": "#34343c",
+    "scarf": "#8a6a2a"
    }
   },
   "chat": [
@@ -3577,13 +3577,13 @@
   "look": {
    "body": "m",
    "seed": 360,
-   "chest": "light",
-   "legs": "light",
+   "chest": "robe",
    "tint": {
-    "lthr": "#52402c",
-    "linen": "#6a6a5a",
-    "scarf": "#3e6a8a",
-    "pad": "#4a4236"
+    "robe": "#7a5a2e",
+    "sash": "#d8d0b8",
+    "shirt": "#e6e0d2",
+    "trousers": "#34343c",
+    "scarf": "#3e6a8a"
    }
   },
   "chat": [
@@ -3604,13 +3604,13 @@
   "look": {
    "body": "f",
    "seed": 363,
-   "chest": "light",
-   "legs": "light",
+   "chest": "robe",
    "tint": {
-    "lthr": "#4a3a28",
-    "linen": "#7a6a4a",
-    "scarf": "#3e7a5a",
-    "pad": "#4a4236"
+    "robe": "#7a5a2e",
+    "sash": "#d8d0b8",
+    "shirt": "#e6e0d2",
+    "trousers": "#34343c",
+    "scarf": "#3e7a5a"
    }
   },
   "chat": [
@@ -3631,13 +3631,13 @@
   "look": {
    "body": "f",
    "seed": 366,
-   "chest": "light",
-   "legs": "light",
+   "chest": "robe",
    "tint": {
-    "lthr": "#5a3a22",
-    "linen": "#5a6a3a",
-    "scarf": "#8a6a2a",
-    "pad": "#4a4236"
+    "robe": "#6a4a3a",
+    "sash": "#d8d0b8",
+    "shirt": "#e6e0d2",
+    "trousers": "#34343c",
+    "scarf": "#8a6a2a"
    }
   },
   "chat": [
@@ -3658,13 +3658,13 @@
   "look": {
    "body": "m",
    "seed": 369,
-   "chest": "light",
-   "legs": "light",
+   "chest": "robe",
    "tint": {
-    "lthr": "#4a3a28",
-    "linen": "#7a6a4a",
-    "scarf": "#3e7a5a",
-    "pad": "#4a4236"
+    "robe": "#3e5a4a",
+    "sash": "#d8d0b8",
+    "shirt": "#e6e0d2",
+    "trousers": "#34343c",
+    "scarf": "#3e7a5a"
    }
   },
   "chat": [
@@ -3685,13 +3685,13 @@
   "look": {
    "body": "m",
    "seed": 372,
-   "chest": "light",
-   "legs": "light",
+   "chest": "robe",
    "tint": {
-    "lthr": "#6a4a2a",
-    "linen": "#5a5a6a",
-    "scarf": "#8a3a2a",
-    "pad": "#4a4236"
+    "robe": "#6a4a3a",
+    "sash": "#d8d0b8",
+    "shirt": "#e6e0d2",
+    "trousers": "#34343c",
+    "scarf": "#8a3a2a"
    }
   },
   "chat": [
@@ -3712,13 +3712,13 @@
   "look": {
    "body": "f",
    "seed": 375,
-   "chest": "light",
-   "legs": "light",
+   "chest": "robe",
    "tint": {
-    "lthr": "#6a4a2a",
-    "linen": "#5a5a6a",
-    "scarf": "#8a3a2a",
-    "pad": "#4a4236"
+    "robe": "#5a4a6a",
+    "sash": "#d8d0b8",
+    "shirt": "#e6e0d2",
+    "trousers": "#34343c",
+    "scarf": "#8a3a2a"
    }
   },
   "chat": [
@@ -3739,13 +3739,13 @@
   "look": {
    "body": "f",
    "seed": 378,
-   "chest": "light",
-   "legs": "light",
+   "chest": "robe",
    "tint": {
-    "lthr": "#52402c",
-    "linen": "#6a6a5a",
-    "scarf": "#3e6a8a",
-    "pad": "#4a4236"
+    "robe": "#3e5a4a",
+    "sash": "#d8d0b8",
+    "shirt": "#e6e0d2",
+    "trousers": "#34343c",
+    "scarf": "#3e6a8a"
    }
   },
   "chat": [
@@ -3766,13 +3766,13 @@
   "look": {
    "body": "m",
    "seed": 381,
-   "chest": "light",
-   "legs": "light",
+   "chest": "robe",
    "tint": {
-    "lthr": "#52402c",
-    "linen": "#6a6a5a",
-    "scarf": "#3e6a8a",
-    "pad": "#4a4236"
+    "robe": "#7a5a2e",
+    "sash": "#d8d0b8",
+    "shirt": "#e6e0d2",
+    "trousers": "#34343c",
+    "scarf": "#3e6a8a"
    }
   },
   "chat": [
@@ -3793,13 +3793,13 @@
   "look": {
    "body": "m",
    "seed": 384,
-   "chest": "light",
-   "legs": "light",
+   "chest": "robe",
    "tint": {
-    "lthr": "#5a3a22",
-    "linen": "#5a6a3a",
-    "scarf": "#8a6a2a",
-    "pad": "#4a4236"
+    "robe": "#5a4a6a",
+    "sash": "#d8d0b8",
+    "shirt": "#e6e0d2",
+    "trousers": "#34343c",
+    "scarf": "#8a6a2a"
    }
   },
   "chat": [
@@ -3820,13 +3820,13 @@
   "look": {
    "body": "f",
    "seed": 387,
-   "chest": "light",
-   "legs": "light",
+   "chest": "robe",
    "tint": {
-    "lthr": "#5a3a22",
-    "linen": "#5a6a3a",
-    "scarf": "#8a6a2a",
-    "pad": "#4a4236"
+    "robe": "#6a4a3a",
+    "sash": "#d8d0b8",
+    "shirt": "#e6e0d2",
+    "trousers": "#34343c",
+    "scarf": "#8a6a2a"
    }
   },
   "chat": [

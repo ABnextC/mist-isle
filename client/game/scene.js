@@ -101,7 +101,7 @@ export function createScene(canvas, { tier, textures }) {
     }
     indoor += (indoorTo - indoor) * 0.08;
     if (indoor < 0.002) indoor = 0;
-    fill.intensity = Math.max(0.55 * night, 0.7 * indoor);
+    fill.intensity = Math.max(0.55 * night, 1.05 * indoor);
     if (indoor > 0) {
       fill.color.setRGB(0.62, 0.5, 0.38).lerp(raysCol.setRGB(0.35, 0.42, 0.6), night * (1 - indoor));
       fill.groundColor.setRGB(0.12, 0.08, 0.05);
@@ -128,8 +128,8 @@ export function createScene(canvas, { tier, textures }) {
     // 늪(v0.6)에선 안개가 짙다: fogMul을 천천히 따라간다
     fogNow += (fogMul - fogNow) * 0.02;
     scene.fog.density = lerp(lerp(0.0026, 0.0042, st.gold), 0.0085, night) * fogNow * (1 - 0.85 * indoor);
-    scene.environmentIntensity = lerp(lerp(0.7, 1.0, st.gold), 1.2, night) * (1 - 0.82 * indoor);
-    renderer.toneMappingExposure = lerp(lerp(0.66, 1.1, st.gold), 1.3, night) * (1 + 0.3 * indoor);
+    scene.environmentIntensity = lerp(lerp(0.7, 1.0, st.gold), 1.2, night) * (1 - 0.7 * indoor);
+    renderer.toneMappingExposure = lerp(lerp(0.66, 1.1, st.gold), 1.3, night) * (1 + 0.45 * indoor);
     return st;
   }
 

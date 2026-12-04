@@ -84,10 +84,10 @@ def scalp_mask(p, n, F, female):
     az = np.arctan2(d[:, 0], d[:, 2])                     # 앞 0, 옆 ±π/2, 뒤 ±π
     a = np.abs(az)
     # 앞(이마 선)은 높고, 관자놀이에서 내려가고, 귀 위(옆)를 지나 뒤통수 아래(목덜미)까지
-    hairline = np.interp(a, [0, 0.45, 0.8, 1.15, 1.45, 1.75, 2.3, np.pi], [0.69, 0.6, 0.36, 0.22, 0.24, 0.02, -0.38, -0.55])
+    hairline = np.interp(a, [0, 0.45, 0.8, 1.15, 1.45, 1.75, 2.3, np.pi], [0.52, 0.46, 0.22, 0.06, 0.0, -0.12, -0.42, -0.55])  # v3.31: 관자놀이·구레나룻까지 내림
     if female:
         hairline = hairline - 0.02
-    m = smoothstep(hairline - 0.01, hairline + 0.045, el) ** 1.3
+    m = smoothstep(hairline - 0.02, hairline + 0.07, el) ** 1.3
     # 귀 앞 구레나룻 가늘게
     return m
 

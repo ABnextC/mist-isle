@@ -86,6 +86,9 @@ export function createActorsView(scene, game, hf, camera = null) {
       hat: look ? look.hat : undefined,
       acc: look ? look.acc : player ? null : BOT_ACC[idx % BOT_ACC.length],
       build: look ? buildOf(look.seed ?? 5) : player ? null : buildOf(3 + idx),
+      hairStyle: look?.hair,
+      hairColor: look?.hairColor,
+      age: look?.age,
     });
     if (look?.tint) model.setTints(look.tint);
     scene.add(model.root);

@@ -2,6 +2,7 @@
 import numpy as np
 from human import build, base, race_units
 from meshutil import triangulate, vertex_normals
+from facemorph import FACE
 from rig import game_pose, transforms, lbs, game_bones, game_weights, BONES
 
 def make_body(preset, sole=0.0):
@@ -39,6 +40,13 @@ def make_body(preset, sole=0.0):
         Vm = build(preset, extra=race_units(preset, unit, 1.0))
         Pmm = lbs(Vm, M)
         d = (Pmm - P) * S
+        d[np.linalg.norm(d, axis=1) < 1e-6] = 0
+        morphs[key] = d
+    # 얼굴 변주(v3.31): 늘림·줄임 두 모양의 차이 절반. 영향 ±1이 각 표적을 amp씩 켠 만큼이다
+    for key, (inc, dec, amp) in FACE.items():
+        Vp = build(preset, extra=[(n, w * amp) for n, w in inc])
+        Vn = build(preset, extra=[(n, w * amp) for n, w in dec])
+        d = (lbs(Vp, M) - lbs(Vn, M)) * 0.5 * S
         d[np.linalg.norm(d, axis=1) < 1e-6] = 0
         morphs[key] = d
     return dict(P=Pm, VT=VT, F=F, G=G, T=T, TT=TT, src=src, bones=GB, skin_idx=idx, skin_w=w, GW=GW,

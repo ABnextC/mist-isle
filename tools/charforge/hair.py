@@ -231,7 +231,7 @@ def hair_texture(size=1024, cols=8, seed=3):
     for c in range(cols):
         x0 = c * cw
         # 뿌리 쪽 바탕(촘촘한 부분)
-        for s in range(int(rng.integers(70, 100))):
+        for s in range(int(rng.integers(150, 190))):
             sx = x0 + cw * (0.06 + 0.88 * rng.random())
             Ls = Hh * (0.45 + 0.55 * rng.random() ** 0.6)
             wav = rng.uniform(2, 10) * S
@@ -243,9 +243,9 @@ def hair_texture(size=1024, cols=8, seed=3):
                 y = t * Ls
                 x = sx + np.sin(t * fq * 6.28 + ph) * wav * t + (sx - (x0 + cw / 2)) * -0.25 * t
                 pts.append((x, y))
-            br = int(rng.integers(70, 255))
+            br = int(rng.integers(110, 255))
             sid = int(rng.integers(0, 255))
-            wid = rng.uniform(1.6, 3.2) * S * 0.5
+            wid = rng.uniform(2.2, 4.0) * S * 0.5
             for k in range(24):
                 t = k / 24
                 ww = max(1, int(wid * (1 - 0.8 * t)))

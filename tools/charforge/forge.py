@@ -11,7 +11,8 @@ from noise import fbm
 from ao import AOField
 from pack import Packer
 from presets import MALE, FEMALE
-from hair import Head, scalp_roots, grow, cards, hair_texture
+from hair import hair_texture
+from hair2 import Collider, STYLES, roots_for, make_style
 
 OUT = os.environ.get('CHAR_OUT', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'client', 'assets', 'char'))
 SOLE = 0.02
@@ -222,11 +223,15 @@ def forge(name, preset, female, skin_size=1024, seed=1):
     vis = visible_faces(ctx, Fd)
     E = eyes(B)
     LS = lashes(B)
-    Hd = Head(ctx, B)
-    roots, rn = scalp_roots(ctx, B, 1000 if female else 720, female, seed=seed, min_dist=0.0048)
-    HP, HD, layer, Lr = grow(Hd, roots, rn, 'bob' if female else 'crop', female, seed=seed)
-    HC = cards(Hd, HP, HD, layer, Lr, seed=seed, taper=0.25 if female else 0.55)
-    log('hair', len(roots), 'strands', len(HC['tris']), 'tris')
+    Hd = Collider(ctx, B, torso=True)
+    default_hair = 'bob' if female else 'crop'
+    hair_styles = [k for k, v in STYLES.items() if v['sex'] == ('f' if female else 'm')]
+    HCs = {}
+    for st in hair_styles:
+        roots, rn = roots_for(ctx, B, st, seed=seed)
+        HCs[st] = make_style(Hd, roots, rn, st, seed=seed)
+    HC = HCs[default_hair]
+    log('hair', {k: len(v['tris']) for k, v in HCs.items()})
     # AO: 기본 옷 한 벌(머리카락 포함), 종류마다 한 벌(머리 장비가 머리카락 대신)
     sets = {'base': ['chest_base', 'legs_base', 'boots'], 'robe': ['chest_robe', 'legs_robe', 'head_robe', 'boots'],
             'light': ['chest_light', 'legs_light', 'head_light', 'boots'], 'heavy': ['chest_heavy', 'legs_heavy', 'head_heavy', 'boots'],
@@ -245,6 +250,13 @@ def forge(name, preset, female, skin_size=1024, seed=1):
         if set_name == 'base':
             hao = field.ao(HC['pos'], HC['nrm'], strength=0.6)
             HC['col'][:, 3] *= np.clip(0.35 + 0.65 * hao, 0, 1)
+    # 다른 머리 모양도 같은 기본 옷 위에서 가림 계산
+    for st, hc in HCs.items():
+        if st == default_hair:
+            continue
+        shells_ = [(PC[k]['pos'], PC[k]['tris']) for k in sets['base']] + [(hc['pos'], hc['tris'])]
+        fld = AOField([(ctx.P, ctx.T)], shells_)
+        hc['col'][:, 3] *= np.clip(0.35 + 0.65 * fld.ao(hc['pos'], hc['nrm'], strength=0.6), 0, 1)
     log('ao')
     R = bake_skin(ctx, B, vis, skin_size, female, seed)
     yy, xx, t, bary, tp, tn = R['tex']
@@ -274,14 +286,16 @@ def forge(name, preset, female, skin_size=1024, seed=1):
         m = np.nonzero(reg == rid)[0]
         if len(m):
             groups.append([int(m[0]) * 3, int(len(m)) * 3, rname])
-    morphs = {k: v[vpos] for k, v in B['morphs'].items()}
+    BASEM = ('blinkL', 'blinkR', 'smile')
+    morphs = {k: B['morphs'][k][vpos] for k in BASEM}
+    spm = {k: v[vpos] for k, v in B['morphs'].items() if k not in BASEM}
     pk.mesh('skin', 'skin', {'position': (P, 'f32'), 'normal': (Nn, 'i16n'), 'uv': (R['UV'], 'u16n'),
-                             'skinIndex': (si, 'u8'), 'skinWeight': (sw, 'u8n')}, TI, morphs=morphs, extra={'groups': groups})
+                             'skinIndex': (si, 'u8'), 'skinWeight': (sw, 'u8n')}, TI, morphs=morphs, sparse=spm, extra={'groups': groups})
     # 기본 옷 조각
     for k in sets['base']:
         pk.mesh(k, 'cloth', piece_attrs(PC[k], AO[k], seed), PC[k]['tris'])
     # 속눈썹(눈 감기 표적 포함)
-    lp, lu, lt, lm = [], [], [], {k: [] for k in B['morphs']}
+    lp, lu, lt, lm = [], [], [], {k: [] for k in B['morphs']}  # 속눈썹도 같은 모프
     off = 0
     for l in LS:
         lp.append(ctx.P[l['vpos']])
@@ -295,7 +309,8 @@ def forge(name, preset, female, skin_size=1024, seed=1):
     head = names.index('head')
     pk.mesh('lashes', 'lash', {'position': (lp, 'f32'), 'normal': (vertex_normals(lp, lt), 'i16n'), 'uv': (np.concatenate(lu), 'f32'),
                                'skinIndex': (np.tile([head, 0, 0, 0], (len(lp), 1)), 'u8'), 'skinWeight': (np.tile([1.0, 0, 0, 0], (len(lp), 1)), 'u8n')},
-            lt, morphs={k: np.concatenate(v) for k, v in lm.items()})
+            lt, morphs={k: np.concatenate(v) for k, v in lm.items() if k in ('blinkL', 'blinkR', 'smile')},
+            sparse={k: np.concatenate(v) for k, v in lm.items() if k not in ('blinkL', 'blinkR', 'smile')})
     for e in E:
         pk.mesh('eye' + e['side'], 'eye', {'position': (e['pos'] - e['center'], 'f32'), 'normal': (e['nrm'], 'i16n'), 'uv': (e['uv'], 'f32')},
                 e['tris'], bone='head', extra={'pivot': [round(float(x), 5) for x in e['center']]})
@@ -307,10 +322,37 @@ def forge(name, preset, female, skin_size=1024, seed=1):
     knuck = np.mean([Hh[f'finger{f}-1.R'] for f in (2, 3, 4, 5)], 0)
     wrist = np.array(Hh['wrist.R'])
     gripR = knuck - wrist + (np.array([0.0, -0.02, 0.0]))
-    pk.meta['extra'] = {'gripR': [round(float(x), 4) for x in gripR], 'female': female, 'hipsY': float(bones[0][2][1]), 'height': float(ctx.P[ctx.body][:, 1].max()),
-                        'skinDensity': R['D'], 'gid': PCS.SLOT, 'classes': {c: f'{name}-{c}' for c in ('robe', 'light', 'heavy', 'smock')}}
+    # 얼굴 모프가 눈알을 같이 움직이도록: 눈 둘레 피부 꼭짓점의 변위를 닮음변환(이동 t + 크기 s)으로 맞춘다
+    from facemorph import FACE
+    eyefit = {}
+    for key in FACE:
+        dm = B['morphs'][key]
+        rec = {}
+        for e in E:
+            d0 = np.linalg.norm(ctx.P - e['center'], axis=1)
+            sel = np.nonzero(d0 < 0.022)[0]
+            rel = ctx.P[sel] - e['center']
+            Am = np.zeros((len(sel) * 3, 4))
+            for ax in range(3):
+                Am[ax::3, ax] = 1
+                Am[ax::3, 3] = rel[:, ax]
+            sol = np.linalg.lstsq(Am, dm[sel].reshape(-1), rcond=None)[0]
+            rec[e['side']] = [round(float(x), 6) for x in sol]
+        eyefit[key] = rec
+    pk.meta['extra'] = {'faceEye': eyefit, 'gripR': [round(float(x), 4) for x in gripR], 'female': female, 'hipsY': float(bones[0][2][1]), 'height': float(ctx.P[ctx.body][:, 1].max()),
+                        'skinDensity': R['D'], 'gid': PCS.SLOT, 'hairDefault': default_hair, 'hairs': {st: f'{name}-hair-{st}' for st in hair_styles if st != default_hair}, 'classes': {c: f'{name}-{c}' for c in ('robe', 'light', 'heavy', 'smock')}}
     pk.write(f'{OUT}/{name}')
     log('main pack', pk.size // 1024, 'KB')
+    # 머리 모양별 묶음(쓸 때 읽는다)
+    for st in hair_styles:
+        if st == default_hair:
+            continue
+        hp = Packer()
+        hp.mesh('hair', 'hair', {'position': (HCs[st]['pos'] - headPos, 'f32'), 'normal': (HCs[st]['nrm'], 'i16n'), 'uv': (HCs[st]['uv'], 'u16n'),
+                                 'color': (HCs[st]['col'], 'u8n'), 'aTan': (HCs[st]['tan'], 'i16n')}, HCs[st]['tris'], bone='head', extra={'origin': [float(x) for x in headPos]})
+        hp.meta['extra'] = {'hairStyle': st}
+        hp.write(f'{OUT}/{name}-hair-{st}')
+        log('hair', st, hp.size // 1024, 'KB')
     # 종류별 묶음(입을 때 읽는다)
     for cls in ('robe', 'light', 'heavy', 'smock'):
         pc = Packer()

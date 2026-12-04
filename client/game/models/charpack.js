@@ -17,9 +17,28 @@ export async function loadPack(url) {
       g.setAttribute(k, new THREE.BufferAttribute(view(a), a.size, norm));
     }
     g.setIndex(new THREE.BufferAttribute(view(m.index), 1));
-    const names = Object.keys(m.morphs || {});
+    const dense = Object.keys(m.morphs || {});
+    const sparse = Object.keys(m.morphsSp || {});
+    const names = [...dense, ...sparse];
     if (names.length) {
-      g.morphAttributes.position = names.map((k) => new THREE.BufferAttribute(view(m.morphs[k]), 3));
+      const nv = m.attributes.position.count;
+      // 성긴 모프(v3.31)는 움직이는 꼭짓점만 담겨 있어 전체 길이로 펼친다
+      const expand = (sp) => {
+        const out = new Float32Array(nv * 3);
+        const idx = view(sp.idx);
+        const d = view(sp.d);
+        for (let i = 0; i < idx.length; i++) {
+          const o = idx[i] * 3;
+          out[o] = (d[i * 3] / 32767) * sp.scale;
+          out[o + 1] = (d[i * 3 + 1] / 32767) * sp.scale;
+          out[o + 2] = (d[i * 3 + 2] / 32767) * sp.scale;
+        }
+        return out;
+      };
+      g.morphAttributes.position = [
+        ...dense.map((k) => new THREE.BufferAttribute(view(m.morphs[k]), 3)),
+        ...sparse.map((k) => new THREE.BufferAttribute(expand(m.morphsSp[k]), 3)),
+      ];
       g.morphTargetsRelative = true;
     }
     g.computeBoundingSphere();

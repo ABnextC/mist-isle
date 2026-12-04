@@ -32,7 +32,7 @@ class Packer:
         size = a.shape[1] if a.ndim > 1 else 1
         return {'offset': off, 'type': kind, 'size': size, 'count': int(a.shape[0])}
 
-    def mesh(self, name, material, attrs, index, morphs=None, bone=None, extra=None):
+    def mesh(self, name, material, attrs, index, morphs=None, bone=None, extra=None, sparse=None):
         m = {'name': name, 'material': material, 'bone': bone, 'attributes': {}, 'morphs': {}}
         for k, (arr, kind) in attrs.items():
             m['attributes'][k] = self.add(arr, kind)
@@ -40,6 +40,15 @@ class Packer:
         m['index'] = self.add(idx, 'u16' if idx.max() < 65535 else 'u32')
         for k, arr in (morphs or {}).items():
             m['morphs'][k] = self.add(arr, 'f32')
+        # 성긴 모프(v3.31): 움직이는 꼭짓점만 (번호 u16·변위 i16 × 크기). 읽는 쪽이 전체 길이로 펼친다
+        if sparse:
+            m['morphsSp'] = {}
+            for k, arr in sparse.items():
+                arr = np.asarray(arr)
+                nz = np.nonzero(np.abs(arr).max(1) > 1e-7)[0]
+                sc = float(np.abs(arr[nz]).max()) if len(nz) else 1.0
+                m['morphsSp'][k] = {'idx': self.add(nz, 'u16' if len(arr) < 65535 else 'u32'),
+                                    'd': self.add(arr[nz] / sc, 'i16n'), 'scale': sc}
         if extra:
             m.update(extra)
         self.meta['meshes'].append(m)

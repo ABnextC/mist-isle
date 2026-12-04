@@ -7,13 +7,18 @@ import { P, merge } from './build.js';
 import { loadPack } from './charpack.js';
 import { skinMaterial, clothMaterial, eyeMaterial, lashMaterial, hairMaterial } from './charmat.js';
 import { buildAcc, WRAP_COLORS } from './acc.js';
+import { FACE_KEYS, faceOf } from './face.js';
 
 const BASE_URL = new URL('../../assets/char/', import.meta.url).href;
 const BODIES = { m: 'pioneer_m', f: 'pioneer_f' };
 
 // 피부 톤(배수), 머리색(선형), 눈동자, 목수건
 export const SKIN_TONES = [[1, 1, 1], [0.93, 0.86, 0.8], [1.03, 1.0, 0.97], [0.78, 0.66, 0.56]];
-export const HAIR_COLORS = [[0.05, 0.034, 0.024], [0.13, 0.07, 0.035], [0.022, 0.018, 0.016], [0.26, 0.15, 0.07], [0.09, 0.055, 0.03]];
+// 앞 여덟은 젊은 머리색, 뒤 둘(회색·흰색)은 나이 든 사람(v3.31)
+export const HAIR_COLORS = [[0.05, 0.034, 0.024], [0.13, 0.07, 0.035], [0.022, 0.018, 0.016], [0.26, 0.15, 0.07], [0.09, 0.055, 0.03],
+  [0.2, 0.07, 0.03], [0.33, 0.21, 0.09], [0.17, 0.1, 0.055], [0.34, 0.33, 0.32], [0.62, 0.6, 0.57]];
+// 머리 모양: 짧은 쪽이 더 흔하다. 시드로 정하고 look.hair로 덮어쓴다
+export const HAIR_STYLES = { m: ['crop', 'crop', 'buzz', 'swept', 'swept', 'mtail', 'mlong'], f: ['bob', 'bob', 'flong', 'flong', 'ftail', 'fbun', 'pixie'] };
 export const IRIS_COLORS = [[0.3, 0.18, 0.1], [0.2, 0.3, 0.38], [0.22, 0.28, 0.15], [0.35, 0.23, 0.12]];
 const SCARVES = [0xa8432e, 0xc08a2a, 0x3e6a8a, 0x6a3a6a, 0x8a3a3a];
 
@@ -83,12 +88,22 @@ export function loadClassPack(kind, cls) {
   return classPacks[key];
 }
 const loadedPacks = {}; // 다 읽힌 묶음(동기 확인용)
+// 머리 모양 묶음(v3.31): 기본 모양은 몸 묶음 안에 있고, 나머지는 쓸 때 한 번 읽는다
+const hairPacks = {};
+const hairLoaded = {};
+export function loadHairPack(kind, style) {
+  const key = `${kind}:${style}`;
+  if (hairPacks[key]) return hairPacks[key];
+  const id = BASE?.bodies[kind]?.pk.meta.extra?.hairs?.[style];
+  hairPacks[key] = id ? loadPack(BASE_URL + id).then((pk2) => { hairLoaded[key] = pk2; return pk2; }).catch((e) => { console.warn('머리 모양 묶음을 못 읽음', id, e); delete hairPacks[key]; return null; }) : Promise.resolve(null);
+  return hairPacks[key];
+}
 export const ARMOR_CLASSES = ['robe', 'light', 'heavy', 'smock']; // smock: 마을 사람 겉옷(v3.30, 갑옷 아님)
 const ROBES = [0x2e4a7a, 0x6e2a32, 0x2f5a3a, 0x4a3a6a, 0x6a4a2a];
 const SASHES = [0xb0472e, 0xc8a050, 0x8a2a2a, 0x3a6a8a, 0xd0c090];
 const HIDDEN = new THREE.MeshBasicMaterial({ visible: false });
 
-export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1, body = null, hat: hatOpt, acc = null, build = null } = {}) {
+export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1, body = null, hat: hatOpt, acc = null, build = null, face = null, hairStyle = null, age, hairColor } = {}) {
   if (!BASE) throw new Error('prepareActorBase()를 먼저 기다려야 한다');
   const kind = body || (seed % 3 === 1 ? 'f' : 'm');
   const B = BASE.bodies[kind] || BASE.bodies.m;
@@ -114,7 +129,10 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
   const skeleton = new THREE.Skeleton(bones);
 
   const tone = c3(SKIN_TONES[(seed * 7) % SKIN_TONES.length]);
-  const hairC = c3(HAIR_COLORS[(seed * 3 + 1) % HAIR_COLORS.length]);
+  const female = kind === 'f';
+  const hcIdx = hairColor ?? (age > 0.62 ? 8 + (seed % 2) : (seed * 3 + 1) % 8);
+  const hairC = c3(HAIR_COLORS[hcIdx % HAIR_COLORS.length]);
+  const hStyle = hairStyle || HAIR_STYLES[female ? 'f' : 'm'][(seed * 7 + 3) % 7];
   const skinM = skinMaterial(B.A, B.B);
   skinM.userData.u.uTone.value.copy(tone);
   skinM.userData.u.uHair.value.copy(hairC);
@@ -201,6 +219,7 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
     if (!m) continue;
     const piv = new THREE.Object3D();
     const pv = m.info.pivot;
+    piv.userData.side = k === 'eyeR' ? 'R' : 'L';
     piv.position.set(pv[0] - headPos[0], pv[1] - headPos[1], pv[2] - headPos[2]);
     by.head.add(piv);
     const o = new THREE.Mesh(m.geometry, eyeM);
@@ -211,13 +230,18 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
   }
   // 머리카락(머리 뼈에 고정)
   let hair = null;
+  let hairReady = true;
+  let hairWait = Promise.resolve();
   if (pk.meshes.hair && B.hair) {
     // 2단: 속(알파 자르기, 그림자·깊이) + 겉(부드러운 가닥 끝, 반투명)
     const hm = hairMaterial(B.hair);
     hm.userData.u.uHair.value.copy(hairC);
     const hs = hairMaterial(B.hair, true);
     hs.userData.u.uHair.value.copy(hairC);
-    hair = new THREE.Mesh(pk.meshes.hair.geometry, hm);
+    const hk = `${kind}:${hStyle}`;
+    const custom = hStyle !== meta.extra?.hairDefault && meta.extra?.hairs?.[hStyle];
+    if (custom && !hairLoaded[hk]) hairReady = false;
+    hair = new THREE.Mesh(custom && hairLoaded[hk] ? hairLoaded[hk].meshes.hair.geometry : pk.meshes.hair.geometry, hm);
     hair.castShadow = true;
     hair.receiveShadow = true;
     by.head.add(hair);
@@ -226,6 +250,16 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
     soft.renderOrder = 2;
     by.head.add(soft);
     hair.userData.soft = soft;
+    if (custom && !hairLoaded[hk]) {
+      hair.visible = false;
+      soft.visible = false;
+      hairWait = loadHairPack(kind, hStyle).then((pk2) => {
+        hairReady = true;
+        if (pk2) hair.geometry = soft.geometry = pk2.meshes.hair.geometry;
+        hair.visible = hairOn;
+        soft.visible = hairOn && near;
+      });
+    }
   }
 
   // 모자(v3.21, v3.28 손질): 맨머리 평민에게 모자를 씌운다. 챙 밑단을 눈썹 위로 올리고 앞을 들어 눈이 보이게 한다.
@@ -317,7 +351,7 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
     near = n;
     if (lashes) lashes.visible = n;
     for (const e of eyes) e.visible = n;
-    if (hair?.userData.soft) hair.userData.soft.visible = n && hairOn;
+    if (hair?.userData.soft) hair.userData.soft.visible = n && hairOn && hairReady;
   };
   // 옷 입히기(v0.4.5): 머리·몸통·다리 칸마다 갑옷 종류(robe·light·heavy) 또는 null(기본 옷·맨머리)
   let want = { head: null, chest: null, legs: null };
@@ -360,8 +394,8 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
     hairOn = !w.head;
     if (hat) hat.visible = !w.head;
     if (hair) {
-      hair.visible = hairOn;
-      if (hair.userData.soft) hair.userData.soft.visible = hairOn && near;
+      hair.visible = hairOn && hairReady;
+      if (hair.userData.soft) hair.userData.soft.visible = hairOn && near && hairReady;
     }
     return true;
   }
@@ -383,6 +417,26 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
     if (i === undefined) return;
     for (const o of [skin, lashes]) if (o && o.morphTargetInfluences) o.morphTargetInfluences[i] = v;
   };
+
+  // 얼굴(v3.31): 모프 영향을 넣고, 눈알은 눈 둘레 피부가 움직인 만큼(이동·크기) 따라가게 한다
+  const faceEye = meta.extra.faceEye || {};
+  const eyeBase = eyes.map((p) => p.position.clone());
+  const setFace = (f) => {
+    const t = [[0, 0, 0, 0], [0, 0, 0, 0]];
+    for (const k of FACE_KEYS) {
+      const v = f?.[k] || 0;
+      setMorph(k, v);
+      const fe = faceEye[k];
+      if (!fe || !v) continue;
+      ['L', 'R'].forEach((side, j) => { if (fe[side]) for (let c = 0; c < 4; c++) t[j][c] += fe[side][c] * v; });
+    }
+    eyes.forEach((p, i) => {
+      const e = t[p.userData.side === 'R' ? 1 : 0];
+      p.position.set(eyeBase[i].x + e[0], eyeBase[i].y + e[1], eyeBase[i].z + e[2]);
+      p.scale.setScalar(1 + e[3]);
+    });
+  };
+  setFace(face || faceOf(seed, female, { age }));
 
   const armL = { sh: by.shL, el: by.elL, hand: by.handL, clav: by.clavL };
   const armR = { sh: by.shR, el: by.elR, hand: by.handR, clav: by.clavR };
@@ -691,7 +745,7 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
 
   return {
     root, hips: by.hips, spine: by.spine, chest: by.chest, neck: by.neck, head: by.head,
-    armL, armR, legL, legR, tools, weapons, shields, props, aimOff, showProp, materials: M, eyes, setMorph, kind, lod, setOutfit, aimHeld, setTints,
+    armL, armR, legL, legR, tools, weapons, shields, props, aimOff, showProp, materials: M, eyes, setMorph, setFace, hairWait: () => hairWait, kind, lod, setOutfit, aimHeld, setTints,
     get outfit() { return { ...want }; },
     hipsY: by.hips.position.y, hipsRest: by.hips.position.clone(), bones: by, buildMs: BASE.ms,
     tris: Object.fromEntries(Object.entries(pk.meshes).map(([k, m]) => [k, m.geometry.index.count / 3])),

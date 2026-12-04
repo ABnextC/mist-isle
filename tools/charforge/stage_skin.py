@@ -66,7 +66,7 @@ def brow_mask(p, n, F, female):
         yc = (0.0205 + 0.006 * np.sin(np.clip(t / peak, 0, 1) * np.pi / 2) - 0.010 * np.clip((t - peak) / (1 - peak), 0, 1) ** 1.4)
         if female:
             yc = yc + 0.0015 + 0.0015 * np.sin(t * np.pi)
-        half = (0.0042 if not female else 0.0034) * (1 - 0.55 * t) + 0.0011
+        half = (0.0031 if not female else 0.0025) * (1 - 0.6 * t) + 0.0009
         dy = np.abs(y - yc)
         m = (1 - smoothstep(half * 0.55, half, dy)) * smoothstep(-0.021, -0.016, x) * (1 - smoothstep(0.024, 0.03, x))
         m = m * front * inside_x
@@ -84,7 +84,7 @@ def scalp_mask(p, n, F, female):
     az = np.arctan2(d[:, 0], d[:, 2])                     # 앞 0, 옆 ±π/2, 뒤 ±π
     a = np.abs(az)
     # 앞(이마 선)은 높고, 관자놀이에서 내려가고, 귀 위(옆)를 지나 뒤통수 아래(목덜미)까지
-    hairline = np.interp(a, [0, 0.45, 0.8, 1.15, 1.45, 1.75, 2.3, np.pi], [0.52, 0.46, 0.22, 0.06, 0.0, -0.12, -0.42, -0.55])  # v3.31: 관자놀이·구레나룻까지 내림
+    hairline = np.interp(a, [0, 0.45, 0.8, 1.15, 1.45, 1.75, 2.3, np.pi], [0.44, 0.40, 0.25, 0.10, 0.03, -0.07, -0.40, -0.55])  # v3.32: 관자놀이·구레나룻까지 내림
     if female:
         hairline = hairline - 0.02
     m = smoothstep(hairline - 0.02, hairline + 0.07, el) ** 1.3
@@ -142,22 +142,22 @@ def bake_skin(ctx, B, vis, size=1024, female=False, seed=1):
     print(f'  skin atlas {size}: {D / 1000:.2f} px/mm(머리 기준), texels {len(t)}')
 
     # ── 바탕색(sRGB 0~1)
-    base = np.array([0.89, 0.69, 0.57])
+    base = np.array([0.87, 0.66, 0.54])
     col = np.tile(base, (len(t), 1))
     mot = fbm(p, 28, 3, seed) - 0.5
     mot2 = fbm(p, 90, 3, seed + 5) - 0.5
     col *= (1 + 0.07 * mot)[:, None]
     col += np.outer(mot2, [0.025, -0.006, -0.012])
     redc = np.array([0.88, 0.5, 0.46])
-    red = 0.5 * mk['cheek'] ** 1.3 + 0.45 * mk['nose'] ** 1.5 + 0.3 * mk['ear'] ** 2 + 0.25 * mk['chin'] ** 2
+    red = 0.5 * mk['cheek'] ** 1.3 + 0.45 * mk['nose'] ** 1.5 + 0.14 * mk['ear'] ** 2 + 0.25 * mk['chin'] ** 2
     red = red * reg_head
-    col = col * (1 - 0.32 * red[:, None]) + redc * 0.32 * red[:, None]
+    col = col * (1 - 0.4 * red[:, None]) + redc * 0.4 * red[:, None]
     col = col * (1 - 0.22 * mk['bag'][:, None] ** 1.5) + np.array([0.72, 0.56, 0.55]) * 0.22 * mk['bag'][:, None] ** 1.5
     lid = mk['lid'] ** 1.2
     col = col * (1 - 0.28 * lid[:, None]) + np.array([0.76, 0.55, 0.5]) * 0.28 * lid[:, None]
     lip = smoothstep(0.12, 0.5, np.maximum(mk['lipU'], mk['lipL']))
-    lipc = np.array([0.78, 0.5, 0.48]) if female else np.array([0.74, 0.5, 0.46])
-    lipm = lip * (0.7 if female else 0.55)
+    lipc = np.array([0.74, 0.38, 0.37]) if female else np.array([0.68, 0.40, 0.36])
+    lipm = lip * (0.88 if female else 0.78)
     col = col * (1 - lipm[:, None]) + lipc * lipm[:, None]
     # 손: 손가락 마디·손끝 붉게
     knuck = np.zeros(len(t))
@@ -183,12 +183,12 @@ def bake_skin(ctx, B, vis, size=1024, female=False, seed=1):
     strands = 0.5 + 0.5 * np.sin(q * 2 * np.pi / 0.0011 + 6 * value3(p, 700, seed + 3))
     browd = bm * (0.55 + 0.45 * strands) * reg_head
     scalp = scalp_mask(p, nn, F, female) * reg_head
-    hairm = np.clip(np.maximum(scalp, browd), 0, 1)
+    hairm = np.clip(scalp, 0, 1)
     stub = np.zeros(len(t)) if female else stubble_mask(p, nn, F, mk) * reg_head
     if not female:
         dots = smoothstep(0.42, 0.18, cells(p, 1800, seed + 9))
-        stub = stub * (0.35 + 0.65 * dots) * 0.55
-    col = col * (1 - 0.12 * browd[:, None])
+        stub = stub * (0.35 + 0.65 * dots) * 0.3
+    stub = np.maximum(stub, np.clip(browd * 1.0, 0, 1))
     hm = np.where(hairm > 0.02, 0.5 + 0.5 * hairm, 0.5 - 0.5 * stub)
 
     # ── 거칠기

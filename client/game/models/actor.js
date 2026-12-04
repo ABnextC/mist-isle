@@ -19,7 +19,7 @@ export const HAIR_COLORS = [[0.05, 0.034, 0.024], [0.13, 0.07, 0.035], [0.022, 0
   [0.2, 0.07, 0.03], [0.33, 0.21, 0.09], [0.17, 0.1, 0.055], [0.34, 0.33, 0.32], [0.62, 0.6, 0.57]];
 // 머리 모양: 짧은 쪽이 더 흔하다. 시드로 정하고 look.hair로 덮어쓴다
 export const HAIR_STYLES = { m: ['crop', 'crop', 'buzz', 'swept', 'swept', 'mtail', 'mlong'], f: ['bob', 'bob', 'flong', 'flong', 'ftail', 'fbun', 'pixie'] };
-export const IRIS_COLORS = [[0.3, 0.18, 0.1], [0.2, 0.3, 0.38], [0.22, 0.28, 0.15], [0.35, 0.23, 0.12]];
+export const IRIS_COLORS = [[0.3, 0.18, 0.1], [0.24, 0.14, 0.08], [0.35, 0.23, 0.12], [0.2, 0.12, 0.07], [0.28, 0.17, 0.09], [0.3, 0.22, 0.1], [0.16, 0.24, 0.3], [0.2, 0.26, 0.14]];
 const SCARVES = [0xa8432e, 0xc08a2a, 0x3e6a8a, 0x6a3a6a, 0x8a3a3a];
 
 let BASE = null;
@@ -152,7 +152,7 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
   set(9, lin(0x2a221c));
   set(10, lin(0x3e2a1c));
   const eyeM = eyeMaterial(BASE.tex.eye);
-  eyeM.userData.u.uIris.value.copy(c3(IRIS_COLORS[(seed * 5 + 2) % IRIS_COLORS.length]));
+  eyeM.userData.u.uIris.value.copy(c3(IRIS_COLORS[(seed * 5 + 2) % 8 % IRIS_COLORS.length]));
   const lashM = lashMaterial(BASE.tex.lash);
 
   // 갑옷 칸 색(v0.4.5)

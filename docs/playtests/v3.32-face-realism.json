@@ -1,0 +1,11 @@
+{
+ "version": "3.32.0",
+ "note": "화면 전용 패치. 생활 루프 숫자는 v3.31과 같음(시드 7, 2일: 채집 4,304·이동 139.4km). 근거: 모프 0 중립 얼굴 근접 사진과 사용자 지적.",
+ "faceChanges": [
+  "brow darker neutral",
+  "lips redder",
+  "adult proportions",
+  "iris brown-heavy",
+  "hairline lower"
+ ]
+}

@@ -20,7 +20,8 @@ export function skinMaterial(A, B) {
         float scalp = clamp( sB.a * 2.0 - 1.0, 0.0, 1.0 );
         float stub = clamp( 1.0 - sB.a * 2.0, 0.0, 1.0 );
         skinC = mix( skinC, uHair * 1.2, scalp * 0.95 );
-        skinC = mix( skinC, skinC * mix( vec3( 1.0 ), uHair * 3.0 + 0.25, 0.6 ), stub );
+        float skL = dot( skinC, vec3( 0.3, 0.59, 0.11 ) );
+        skinC = mix( skinC, vec3( skL ) * clamp( uHair * 2.0 + 0.06, 0.0, 0.9 ) * vec3( 1.0, 0.92, 0.86 ), stub * 0.92 );
         diffuseColor.rgb *= skinC;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = sB.b;')
       .replace('#include <normal_fragment_maps>', `

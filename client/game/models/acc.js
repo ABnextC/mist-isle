@@ -80,16 +80,12 @@ export function buildAcc(kind, { seed = 1, female = false, height = MALE_H, bone
     const top = female ? 1.22 : 1.27;
     const zf = female ? 0.178 : 0.168;
     g.add(mesh(toBone(drape({ w0: 0.2, w1: 0.34, y0: top, y1: 0.74, z0: zf, z1: zf + 0.012, belly: 0.016 }), s, bonePos), m));
-    // 앞주머니와 목끈
+    // 앞주머니
     const pocketM = cloth(new THREE.Color(col).multiplyScalar(0.72));
     const pocket = new THREE.BoxGeometry(0.15, 0.085, 0.006);
     pocket.translate(0, 0.9, zf + 0.026);
     g.add(mesh(toBone(pocket, s, bonePos), pocketM));
     const band = new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: 0.8, metalness: 0 });
-    for (const sx of [-1, 1]) {
-      const ns = taperTube([V(sx * 0.1, top - 0.01, zf + 0.008), V(sx * 0.085, top + 0.09, zf - 0.03), V(sx * 0.05, top + 0.17, 0.085), V(0, top + 0.19, 0.0)], [0.007, 0.007, 0.007, 0.007], { radial: 5 });
-      g.add(mesh(toBone(ns, s, bonePos), band));
-    }
     const waist = taperTube([V(-0.17, 0.995, 0.11), V(-0.14, 0.995, 0.165), V(0, 0.995, 0.178), V(0.14, 0.995, 0.165), V(0.17, 0.995, 0.11)], [0.011, 0.011, 0.011, 0.011, 0.011], { radial: 6 });
     g.add(mesh(toBone(waist, s, bonePos), band));
     // 끈 매듭 꼬리(뒤허리)

@@ -267,7 +267,8 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
   let hat = null;
   {
     const kinds = ['brim', 'cap', 'straw', null, null, null];
-    const kindH = hatOpt === undefined || hatOpt === null ? kinds[(seed * 5 + 1) % kinds.length] : hatOpt === 'none' ? null : hatOpt;
+    const tied = hStyle === 'fbun' || hStyle === 'ftail' || hStyle === 'mtail'; // 묶음 머리는 모자 밑에 안 들어간다(쪽이 모자를 뚫음)
+    const kindH = hatOpt === undefined || hatOpt === null ? (tied ? null : kinds[(seed * 5 + 1) % kinds.length]) : hatOpt === 'none' ? null : hatOpt;
     const bb = pk.meshes.hair?.geometry && (pk.meshes.hair.geometry.boundingBox || (pk.meshes.hair.geometry.computeBoundingBox(), pk.meshes.hair.geometry.boundingBox));
     if (kindH && bb) {
       const eyeY = eyes[0] ? eyes[0].position.y : 0.085;

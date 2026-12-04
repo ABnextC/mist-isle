@@ -240,7 +240,7 @@ def cards(H, P, D, layer, seed=0, cols=8, w_base=0.036, taper=0.5, centers=None)
         col_i = rng.integers(0, cols)
         u0 = col_i / cols
         twist = rng.normal(0, 0.2)
-        bright = 0.88 + 0.24 * rng.random()
+        bright = 0.95 + 0.1 * rng.random()
         for k in range(m):
             t = k / (m - 1)
             p, d = P[i, k], D[i, k]
@@ -256,7 +256,7 @@ def cards(H, P, D, layer, seed=0, cols=8, w_base=0.036, taper=0.5, centers=None)
             cn = np.cross(wv, d)
             if np.dot(cn, out) < 0:
                 cn = -cn
-            nn = cn * 0.35 + out * 0.65
+            nn = cn * 0.12 + out * 0.88
             nn /= np.linalg.norm(nn)
             for sgn in (-1, 1):
                 pos.append(p + wv * w * sgn)
@@ -276,17 +276,17 @@ def cards(H, P, D, layer, seed=0, cols=8, w_base=0.036, taper=0.5, centers=None)
 # 이름: (성별, 뿌리 수, 만드는 함수 이름·인자)
 STYLES = {
     # 남
-    'crop':  dict(sex='m', n=560, steps=6, fld=('short', 'crop'), w=0.038, taper=0.5),
-    'buzz':  dict(sex='m', n=520, steps=3, fld=('short', 'buzz'), w=0.03, taper=0.3),
-    'swept': dict(sex='m', n=620, steps=8, fld=('short', 'swept'), w=0.038, taper=0.5),
-    'mlong': dict(sex='m', n=700, steps=11, fld=('long', 0.3, True), w=0.04, taper=0.35, torso=True, grav=1.3, inward=0.3),
-    'mtail': dict(sex='m', n=640, gather=dict(tie=(0.0, -0.012, -0.108), tail=(0.0, -0.3, -1.0), tl=0.2, ring=0.016), w=0.04, taper=0.35),
+    'crop':  dict(sex='m', n=1500, steps=6, fld=('short', 'crop'), w=0.02, taper=0.6),
+    'buzz':  dict(sex='m', n=1400, steps=3, fld=('short', 'buzz'), w=0.018, taper=0.4),
+    'swept': dict(sex='m', n=1700, steps=8, fld=('short', 'swept'), w=0.02, taper=0.6),
+    'mlong': dict(sex='m', n=1500, steps=11, fld=('long', 0.3, True), w=0.026, taper=0.35, torso=True, grav=1.3, inward=0.3),
+    'mtail': dict(sex='m', n=1300, gather=dict(tie=(0.0, -0.012, -0.108), tail=(0.0, -0.3, -1.0), tl=0.2, ring=0.016), w=0.026, taper=0.35),
     # 여
-    'bob':   dict(sex='f', n=760, steps=9, fld=('bob',), w=0.04, taper=0.25, inward=0.4, grav=1.8),
-    'flong': dict(sex='f', n=860, steps=12, fld=('long', 0.46, False), w=0.04, taper=0.3, torso=True, grav=1.3, inward=0.3),
-    'ftail': dict(sex='f', n=720, gather=dict(tie=(0.0, 0.03, -0.103), tail=(0.0, -0.25, -1.0), tl=0.27, ring=0.017), w=0.04, taper=0.3),
-    'fbun':  dict(sex='f', n=640, gather=dict(tie=(0.0, 0.03, -0.098), tail=(0.0, 0.0, -1.0), tl=0.0, ring=0.012, bun=True), w=0.036, taper=0.2),
-    'pixie': dict(sex='f', n=620, steps=6, fld=('pixie',), w=0.036, taper=0.45),
+    'bob':   dict(sex='f', n=1500, steps=9, fld=('bob',), w=0.026, taper=0.25, inward=0.4, grav=1.8),
+    'flong': dict(sex='f', n=1700, steps=12, fld=('long', 0.46, False), w=0.026, taper=0.3, torso=True, grav=1.3, inward=0.3),
+    'ftail': dict(sex='f', n=1400, gather=dict(tie=(0.0, 0.03, -0.103), tail=(0.0, -0.25, -1.0), tl=0.27, ring=0.017), w=0.026, taper=0.3),
+    'fbun':  dict(sex='f', n=1200, gather=dict(tie=(0.0, 0.03, -0.098), tail=(0.0, 0.0, -1.0), tl=0.0, ring=0.012, bun=True), w=0.024, taper=0.2),
+    'pixie': dict(sex='f', n=1400, steps=6, fld=('pixie',), w=0.02, taper=0.6),
 }
 
 def roots_for(ctx, B, style, seed=0):

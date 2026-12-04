@@ -1,0 +1,16 @@
+{
+ "version": "3.33.0",
+ "note": "화면 전용 패치. 생활 루프 숫자는 v3.31과 같음(재지 않음).",
+ "hair": "cards 0.038->0.02~0.026, count x2~2.7",
+ "skin": [
+  "eye shadow",
+  "nasolabial",
+  "lip seam",
+  "flush"
+ ],
+ "sizesMB": {
+  "m": 2.69,
+  "f": 2.98,
+  "hairTotal": 9.0
+ }
+}

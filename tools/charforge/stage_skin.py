@@ -153,11 +153,21 @@ def bake_skin(ctx, B, vis, size=1024, female=False, seed=1):
     red = red * reg_head
     col = col * (1 - 0.4 * red[:, None]) + redc * 0.4 * red[:, None]
     col = col * (1 - 0.22 * mk['bag'][:, None] ** 1.5) + np.array([0.72, 0.56, 0.55]) * 0.22 * mk['bag'][:, None] ** 1.5
+    # v3.33 피부 디테일: 눈 둘레 그늘·팔자주름·입꼬리·코밑·낮은 주파수 붉은기
+    col = col * (1 - 0.1 * mk['bag'][:, None] ** 1.2) + np.array([0.6, 0.45, 0.47]) * 0.1 * mk['bag'][:, None] ** 1.2
+    lau = np.clip(smoothstep(0.1, 0.6, mk['laugh']) * reg_head, 0, 1)
+    col = col * (1 - 0.16 * lau[:, None]) + np.array([0.66, 0.46, 0.4]) * 0.16 * lau[:, None]
+    ph = np.clip(smoothstep(0.1, 0.6, mk['philtrum']) * reg_head, 0, 1)
+    col = col * (1 - 0.07 * ph[:, None])
+    seam = smoothstep(0.25, 0.6, np.minimum(mk['lipU'], mk['lipL'])) * reg_head
+    col = col * (1 - 0.35 * seam[:, None])
+    flush = (fbm(p, 14, 2, seed + 21) - 0.5) * reg_head
+    col += np.outer(flush, [0.03, -0.012, -0.012])
     lid = mk['lid'] ** 1.2
-    col = col * (1 - 0.28 * lid[:, None]) + np.array([0.76, 0.55, 0.5]) * 0.28 * lid[:, None]
+    col = col * (1 - 0.4 * lid[:, None]) + np.array([0.7, 0.5, 0.48]) * 0.4 * lid[:, None]
     lip = smoothstep(0.12, 0.5, np.maximum(mk['lipU'], mk['lipL']))
-    lipc = np.array([0.74, 0.38, 0.37]) if female else np.array([0.68, 0.40, 0.36])
-    lipm = lip * (0.88 if female else 0.78)
+    lipc = np.array([0.72, 0.43, 0.41]) if female else np.array([0.66, 0.44, 0.40])
+    lipm = lip * (0.7 if female else 0.6)
     col = col * (1 - lipm[:, None]) + lipc * lipm[:, None]
     # 손: 손가락 마디·손끝 붉게
     knuck = np.zeros(len(t))

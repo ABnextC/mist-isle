@@ -94,7 +94,7 @@ def lash_texture(w=256, h=64, seed=4):
     W, H = w * S, h * S
     im = Image.new('L', (W, H), 0)
     d = ImageDraw.Draw(im)
-    for i in range(95):
+    for i in range(170):
         u = rng.uniform(0.03, 0.97)
         x0 = u * W
         L = H * rng.uniform(0.35, 0.85) * (0.45 + 0.55 * np.sin(np.pi * min(1, u * 1.15)))
@@ -106,7 +106,7 @@ def lash_texture(w=256, h=64, seed=4):
             wdt = max(1, int(round(2.6 * (1 - t) + 0.6)))
             d.line([pts[k], pts[k + 1]], fill=int(235 * (1 - 0.55 * t)), width=wdt)
     # 뿌리 쪽 속눈썹 선(멀리서 눈매가 또렷하게)
-    d.rectangle([0, 0, W, int(H * 0.12)], fill=235)
+    d.rectangle([0, 0, W, int(H * 0.2)], fill=250)
     im = im.filter(ImageFilter.GaussianBlur(0.8)).resize((w, h), Image.LANCZOS)
     a = np.asarray(im)
     rgba = np.zeros((h, w, 4), np.uint8)

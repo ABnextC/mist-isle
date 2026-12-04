@@ -254,7 +254,7 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
       }
       for (const s of model.fx.smokes) smokes.push(s.clone().applyMatrix4(root.matrixWorld));
       for (const l of model.fx.lights) {
-        const sp = { p: l.p.clone().applyMatrix4(root.matrixWorld), range: 10, max: 6, always: 0.65, off: false };
+        const sp = { p: l.p.clone().applyMatrix4(root.matrixWorld), range: 10, max: 6, always: 0.65, pri: l.pri ? 1 : 0, off: false };
         spots.push(sp);
         H.spots.push(sp);
       }
@@ -535,7 +535,7 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
       for (const sp of spots) {
         if (sp.off) continue;
         const d = (sp.p.x - focus.x) ** 2 + (sp.p.z - focus.z) ** 2;
-        if (d < 60 * 60) near.push({ sp, d });
+        if (d < 60 * 60) near.push({ sp, d: sp.pri ? Math.max(0, d - 100) : d }); // 벽난로는 10m 앞선 것으로 친다
       }
       near.sort((x, y) => x.d - y.d);
       for (let i = 0; i < POOL; i++) {

@@ -216,7 +216,7 @@ function hearth(add, fx, def) {
   add('coal', box(1.0, 0.1, 0.5, { x, y: 0.5, z: z + 0.05 }));
   for (const a of [-0.2, 0.2]) add('barkDark', cyl(0.07, 0.07, 0.8, 6, { x: x + a, y: 0.55, z: z + 0.1, rz: Math.PI / 2, ry: a * 2 }));
   fx.fires.push({ p: V(x, 0.62, z + 0.05), s: 0.7, low: true });
-  fx.lights.push({ p: V(x, 1.1, z + 0.5), kind: 'torch' });
+  fx.lights.push({ p: V(x, 1.1, z + 0.5), kind: 'torch', pri: 1 }); // 벽난로 빛은 점광원 풀에서 먼저 뽑힌다
 }
 
 // 붙박이: 벽난로·기본 침대만. 나머지 가구는 집에 놓은 물건이 자리(slot)에 선다(models/furniture.js).

@@ -157,7 +157,7 @@ def no_arms(L):
 
 
 # ── 로브(몸통): 감싸 여민 V 목, 종 모양 긴 소매, 허리띠(장식 띠), 무릎 아래까지 앞이 트인 치마, 가슴 브로치 ──
-def chest_robe(ctx, L, female):
+def chest_robe(ctx, L, female, hem=-0.07, flare_k=1.0):
     P = ctx.P
     y = P[:, 1]
     th = neck_angle(P, L.neck)
@@ -178,7 +178,7 @@ def chest_robe(ctx, L, female):
     # 치마: 허리띠 위에서 무릎 아래까지, 앞이 트인 A자
     kn = ctx.bpos['knL']
     y_top = y_sash + 0.012
-    y_hem = kn[1] - 0.07
+    y_hem = kn[1] + hem
     R, A = 30, 72
     ys = np.linspace(y_top, y_hem, R)
     sel = ((L.w_leg > 0.2) | ((y < y_top + 0.06) & (L.w_arm < 0.2))) & (L.w_arm < 0.2) & (y > y_hem - 0.08) & (y < y_top + 0.08)
@@ -199,8 +199,8 @@ def chest_robe(ctx, L, female):
     def off(i, th):
         t = tt[i]
         base = 0.016 + 0.022 * smoothstep(0.0, 0.3, t)
-        flare = 0.075 * t ** 1.5
-        amp = 0.022 * t ** 1.1 * (0.75 + 0.25 * np.sin(3 * th + ph[2]))
+        flare = 0.075 * flare_k * t ** 1.5
+        amp = 0.022 * flare_k * t ** 1.1 * (0.75 + 0.25 * np.sin(3 * th + ph[2]))
         fold = amp * (0.6 * np.sin(8 * th + ph[0] + 0.6 * t) + 0.4 * np.sin(13 * th + ph[1] - 0.4 * t))
         back = 0.012 * t * np.clip(-np.cos(th), 0, 1)  # 엉덩이 뒤로 조금 더 떨어진다
         return base + flare + fold + back
@@ -473,6 +473,11 @@ def face_opening(pos, HF, half_w, y_lo, y_hi, round_k=0.6):
     e = (u ** p + v ** p) ** (1 / p) - 1.0
     e = np.where(d[:, 2] < 0, 1.0, e)  # 뒤쪽은 늘 남김
     return e * 0.05
+
+
+def chest_smock(ctx, L, female):
+    """마을 사람 겉옷(v3.29): 로브와 같은 몸통·소매에 치마만 무릎 위로 올리고 덜 퍼지게. 아래는 기본 바지."""
+    return chest_robe(ctx, L, female, hem=0.1, flare_k=0.55)
 
 
 # ── 머리: 로브 두건(어깨 덮개까지) ───────────────────────

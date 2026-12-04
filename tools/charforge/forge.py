@@ -216,6 +216,7 @@ def forge(name, preset, female, skin_size=1024, seed=1):
         PC['chest_' + cls] = getattr(PCS, 'chest_' + cls)(ctx, L, female)
         PC['legs_' + cls] = getattr(PCS, 'legs_' + cls)(ctx, L, female)
         PC['head_' + cls] = getattr(PCS, 'head_' + cls)(ctx, L, female, B=B)
+    PC['chest_smock'] = PCS.chest_smock(ctx, L, female)
     log('pieces', {k: len(v['tris']) for k, v in PC.items()})
     Fd = fields(ctx, L, female)
     vis = visible_faces(ctx, Fd)
@@ -228,7 +229,8 @@ def forge(name, preset, female, skin_size=1024, seed=1):
     log('hair', len(roots), 'strands', len(HC['tris']), 'tris')
     # AO: 기본 옷 한 벌(머리카락 포함), 종류마다 한 벌(머리 장비가 머리카락 대신)
     sets = {'base': ['chest_base', 'legs_base', 'boots'], 'robe': ['chest_robe', 'legs_robe', 'head_robe', 'boots'],
-            'light': ['chest_light', 'legs_light', 'head_light', 'boots'], 'heavy': ['chest_heavy', 'legs_heavy', 'head_heavy', 'boots']}
+            'light': ['chest_light', 'legs_light', 'head_light', 'boots'], 'heavy': ['chest_heavy', 'legs_heavy', 'head_heavy', 'boots'],
+            'smock': ['chest_smock', 'legs_base', 'boots']}
     AO = {}
     for set_name, names in sets.items():
         shells_ = [(PC[k]['pos'], PC[k]['tris']) for k in names]
@@ -306,14 +308,14 @@ def forge(name, preset, female, skin_size=1024, seed=1):
     wrist = np.array(Hh['wrist.R'])
     gripR = knuck - wrist + (np.array([0.0, -0.02, 0.0]))
     pk.meta['extra'] = {'gripR': [round(float(x), 4) for x in gripR], 'female': female, 'hipsY': float(bones[0][2][1]), 'height': float(ctx.P[ctx.body][:, 1].max()),
-                        'skinDensity': R['D'], 'gid': PCS.SLOT, 'classes': {c: f'{name}-{c}' for c in ('robe', 'light', 'heavy')}}
+                        'skinDensity': R['D'], 'gid': PCS.SLOT, 'classes': {c: f'{name}-{c}' for c in ('robe', 'light', 'heavy', 'smock')}}
     pk.write(f'{OUT}/{name}')
     log('main pack', pk.size // 1024, 'KB')
     # 종류별 묶음(입을 때 읽는다)
-    for cls in ('robe', 'light', 'heavy'):
+    for cls in ('robe', 'light', 'heavy', 'smock'):
         pc = Packer()
         pc.meta['extra'] = {'class': cls}
-        for part_name in ('chest', 'legs', 'head'):
+        for part_name in (('chest',) if cls == 'smock' else ('chest', 'legs', 'head')):
             k = f'{part_name}_{cls}'
             pc.mesh(k, 'cloth', piece_attrs(PC[k], AO[k], seed), PC[k]['tris'])
         pc.write(f'{OUT}/{name}-{cls}')
@@ -330,7 +332,7 @@ def forge(name, preset, female, skin_size=1024, seed=1):
         tiles().save(f'{OUT}/detail.webp', quality=90, method=6)
     # 옷 무게 마무리(v0.4.10): 사타구니 이음매 고르기 + 겹친 옷 무게 맞추기
     from fixweights import fix_pack
-    for p in [f'{OUT}/{name}.json'] + [f'{OUT}/{name}-{c}.json' for c in ('robe', 'light', 'heavy')]:
+    for p in [f'{OUT}/{name}.json'] + [f'{OUT}/{name}-{c}.json' for c in ('robe', 'light', 'heavy', 'smock')]:
         log('weights', os.path.basename(p), fix_pack(p))
     log('done')
 

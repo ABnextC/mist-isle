@@ -1404,7 +1404,7 @@
   "look": {
    "body": "f",
    "seed": 112,
-   "chest": "robe",
+   "chest": "smock",
    "legs": "light",
    "tint": {
     "robe": "#7a5a3a",
@@ -1953,7 +1953,7 @@
   "look": {
    "body": "f",
    "seed": 118,
-   "chest": "robe",
+   "chest": "smock",
    "legs": "light",
    "tint": {
     "robe": "#7a4a3a",
@@ -2458,7 +2458,7 @@
   "look": {
    "body": "f",
    "seed": 124,
-   "chest": "robe",
+   "chest": "smock",
    "legs": "light",
    "tint": {
     "robe": "#3a5a6a",
@@ -3153,7 +3153,7 @@
   "look": {
    "body": "f",
    "seed": 364,
-   "chest": "robe",
+   "chest": "smock",
    "legs": "light",
    "tint": {
     "robe": "#2e4a6e",
@@ -3207,7 +3207,7 @@
   "look": {
    "body": "m",
    "seed": 306,
-   "chest": "robe",
+   "chest": "smock",
    "tint": {
     "robe": "#6a4a3a",
     "sash": "#d8d0b8",
@@ -3261,7 +3261,7 @@
   "look": {
    "body": "m",
    "seed": 312,
-   "chest": "robe",
+   "chest": "smock",
    "tint": {
     "robe": "#5a4a6a",
     "sash": "#d8d0b8",
@@ -3315,7 +3315,7 @@
   "look": {
    "body": "m",
    "seed": 318,
-   "chest": "robe",
+   "chest": "smock",
    "tint": {
     "robe": "#6a4a3a",
     "sash": "#d8d0b8",
@@ -3369,7 +3369,7 @@
   "look": {
    "body": "m",
    "seed": 324,
-   "chest": "robe",
+   "chest": "smock",
    "tint": {
     "robe": "#5a4a6a",
     "sash": "#d8d0b8",
@@ -3423,7 +3423,7 @@
   "look": {
    "body": "m",
    "seed": 330,
-   "chest": "robe",
+   "chest": "smock",
    "tint": {
     "robe": "#6a4a3a",
     "sash": "#d8d0b8",
@@ -3477,7 +3477,7 @@
   "look": {
    "body": "m",
    "seed": 336,
-   "chest": "robe",
+   "chest": "smock",
    "tint": {
     "robe": "#5a4a6a",
     "sash": "#d8d0b8",
@@ -3531,7 +3531,7 @@
   "look": {
    "body": "f",
    "seed": 342,
-   "chest": "robe",
+   "chest": "smock",
    "tint": {
     "robe": "#7a5a2e",
     "sash": "#d8d0b8",
@@ -3585,7 +3585,7 @@
   "look": {
    "body": "m",
    "seed": 348,
-   "chest": "robe",
+   "chest": "smock",
    "tint": {
     "robe": "#6a4a3a",
     "sash": "#d8d0b8",
@@ -3639,7 +3639,7 @@
   "look": {
    "body": "f",
    "seed": 354,
-   "chest": "robe",
+   "chest": "smock",
    "tint": {
     "robe": "#5a4a6a",
     "sash": "#d8d0b8",
@@ -3693,7 +3693,7 @@
   "look": {
    "body": "m",
    "seed": 360,
-   "chest": "robe",
+   "chest": "smock",
    "tint": {
     "robe": "#7a5a2e",
     "sash": "#d8d0b8",
@@ -3747,7 +3747,7 @@
   "look": {
    "body": "f",
    "seed": 366,
-   "chest": "robe",
+   "chest": "smock",
    "tint": {
     "robe": "#6a4a3a",
     "sash": "#d8d0b8",
@@ -3801,7 +3801,7 @@
   "look": {
    "body": "m",
    "seed": 372,
-   "chest": "robe",
+   "chest": "smock",
    "tint": {
     "robe": "#6a4a3a",
     "sash": "#d8d0b8",
@@ -3855,7 +3855,7 @@
   "look": {
    "body": "f",
    "seed": 378,
-   "chest": "robe",
+   "chest": "smock",
    "tint": {
     "robe": "#3e5a4a",
     "sash": "#d8d0b8",
@@ -3909,7 +3909,7 @@
   "look": {
    "body": "m",
    "seed": 384,
-   "chest": "robe",
+   "chest": "smock",
    "tint": {
     "robe": "#5a4a6a",
     "sash": "#d8d0b8",

@@ -62,6 +62,12 @@ export function createActorsView(scene, game, hf, camera = null) {
     };
     return { head: cls('head'), chest: cls('chest'), legs: cls('legs') };
   }
+  // 시드마다 키 0.94~1.07, 몸집 0.95~1.08(해시로 흩는다). 플레이어는 1.0 그대로.
+  const hash01 = (seed, k) => {
+    const x = Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  const buildOf = (seed) => ({ h: 0.94 + hash01(seed, 1) * 0.13, w: 0.95 + hash01(seed, 2) * 0.13 });
   const BOT_ACC = [null, 'satchel', null, null, 'cape', 'apron']; // 자동 개척민 소품(v3.28)
   const outfitKey = (o) => `${o.head}|${o.chest}|${o.legs}`;
   function make(a, keep) {
@@ -79,6 +85,7 @@ export function createActorsView(scene, game, hf, camera = null) {
       body: look ? look.body || 'm' : player ? playerBody() : BODY_PATTERN[idx % BODY_PATTERN.length],
       hat: look ? look.hat : undefined,
       acc: look ? look.acc : player ? null : BOT_ACC[idx % BOT_ACC.length],
+      build: look ? buildOf(look.seed ?? 5) : player ? null : buildOf(3 + idx),
     });
     if (look?.tint) model.setTints(look.tint);
     scene.add(model.root);

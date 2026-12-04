@@ -83,12 +83,12 @@ export function loadClassPack(kind, cls) {
   return classPacks[key];
 }
 const loadedPacks = {}; // 다 읽힌 묶음(동기 확인용)
-export const ARMOR_CLASSES = ['robe', 'light', 'heavy'];
+export const ARMOR_CLASSES = ['robe', 'light', 'heavy', 'smock']; // smock: 마을 사람 겉옷(v3.30, 갑옷 아님)
 const ROBES = [0x2e4a7a, 0x6e2a32, 0x2f5a3a, 0x4a3a6a, 0x6a4a2a];
 const SASHES = [0xb0472e, 0xc8a050, 0x8a2a2a, 0x3a6a8a, 0xd0c090];
 const HIDDEN = new THREE.MeshBasicMaterial({ visible: false });
 
-export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1, body = null, hat: hatOpt, acc = null } = {}) {
+export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1, body = null, hat: hatOpt, acc = null, build = null } = {}) {
   if (!BASE) throw new Error('prepareActorBase()를 먼저 기다려야 한다');
   const kind = body || (seed % 3 === 1 ? 'f' : 'm');
   const B = BASE.bodies[kind] || BASE.bodies.m;
@@ -96,6 +96,8 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
   const meta = pk.meta;
   const root = new THREE.Group();
   root.rotation.order = 'YXZ';
+  // 체격(v3.30): 키·몸집을 조금씩 달리한다. 발은 땅(y=0)에 붙은 채 늘고 줄어든다.
+  if (build) root.scale.set(build.w, build.h, build.w);
   // 뼈: 세계축 정렬, 위치만 부모 기준
   const bones = meta.bones.map((b) => {
     const o = new THREE.Bone();

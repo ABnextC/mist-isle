@@ -1,0 +1,2737 @@
+[
+ {
+  "id": "persona_sol",
+  "name": "솔",
+  "role": "느긋한 채집러",
+  "grade": "보통",
+  "ms": 36116,
+  "firsts": {
+   "stoneTool": 202.2,
+   "copperTool": 2597.2,
+   "food": 800,
+   "masterwork": 4304.4
+  },
+  "reach": {
+   "logging": {
+    "10": 2045.7,
+    "20": 6158.166666666667,
+    "30": null
+   },
+   "mining": {
+    "10": 1952,
+    "20": 5731.666666666667,
+    "30": null
+   },
+   "harvesting": {
+    "10": 2138.8,
+    "20": 5996.4,
+    "30": null
+   }
+  },
+  "skinBy": {
+   "crab": 16
+  },
+  "fight": {
+   "swings": 324,
+   "hits": 316,
+   "hurt": 94,
+   "evaded": 3,
+   "blocked": 0,
+   "downs": [
+    "raider"
+   ],
+   "skins": 16,
+   "gearCraft": {
+    "wpn_club": 1,
+    "wpn_spear_copper": 1
+   },
+   "repairs": {
+    "weapon": 2
+   },
+   "kills": {
+    "crab": 16,
+    "raider_scout": 3,
+    "raider_thrower": 1,
+    "raider_spear": 3,
+    "raider_axe": 2,
+    "raider": 1
+   },
+   "dmgDealt": 1912,
+   "dmgTaken": 1274,
+   "blockedHits": 22,
+   "equip": {
+    "weapon": "wpn_spear_copper[일반]",
+    "weapon2": null,
+    "head": null,
+    "chest": null,
+    "legs": null,
+    "ring": null,
+    "neck": null,
+    "ear": null
+   }
+  },
+  "levels": {
+   "logging": 20,
+   "mining": 20,
+   "harvesting": 20,
+   "hunting": 3,
+   "sawing": 16,
+   "smelting": 14,
+   "weaving": 7,
+   "smithing": 10,
+   "carpentry": 10,
+   "cooking": 5
+  },
+  "time": {
+   "gather": 39.9,
+   "move": 53.3,
+   "wait": 1.6,
+   "idle": 1.5,
+   "fight": 3.7
+  },
+  "distKm": 19.2,
+  "gathers": 712,
+  "gathersPerHour": 356,
+  "crafts": {
+   "rc_axe_stone": 1,
+   "rc_pick_stone": 1,
+   "rc_sickle_stone": 2,
+   "rc_lumber_drift": 61,
+   "rc_cloth_reed": 29,
+   "rc_stake_wood": 25,
+   "rc_club": 1,
+   "rc_dried_berry": 4,
+   "rc_ingot_copper": 73,
+   "rc_nails_copper": 22,
+   "rc_meat": 8,
+   "rc_lumber_birch": 57,
+   "rc_axe_copper": 1,
+   "rc_pick_copper": 1,
+   "rc_sickle_copper": 1,
+   "rc_crate": 8,
+   "rc_soup": 2,
+   "rc_spear_copper": 1
+  },
+  "eat": 22,
+  "focusUsed": 0,
+  "masterwork": 2,
+  "lotsUsed": 16,
+  "rotatingLots": 8,
+  "rotatingShare": 38,
+  "tools": {
+   "logging": {
+    "item": "tool_axe_copper",
+    "star": 1,
+    "speed": 1.13,
+    "yield": 0.06
+   },
+   "mining": {
+    "item": "tool_pick_copper",
+    "star": 1,
+    "speed": 1.13,
+    "yield": 0.06
+   },
+   "harvesting": {
+    "item": "tool_sickle_copper",
+    "star": 1,
+    "speed": 1.12,
+    "yield": 0.05
+   }
+  },
+  "gear": {
+   "broken": {
+    "tool": 1
+   },
+   "tools": [
+    "d0.1 tool_axe_stone",
+    "d0.1 tool_pick_stone",
+    "d0.1 tool_sickle_stone",
+    "d0.7 tool_axe_copper",
+    "d0.9 tool_pick_copper",
+    "d0.9 tool_sickle_stone",
+    "d0.9 tool_sickle_copper"
+   ],
+   "weapons": [
+    "d0.2 wpn_club",
+    "d1.5 wpn_spear_copper"
+   ],
+   "bare": 38
+  },
+  "toolStars": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "grades": [
+   16,
+   15,
+   14,
+   0,
+   0
+  ],
+  "gearGrades": [
+   16,
+   1,
+   0,
+   0,
+   0
+  ],
+  "gearLog": [
+   {
+    "day": 1,
+    "item": "tool_axe_stone",
+    "diff": 0,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "tool_pick_stone",
+    "diff": 1,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "tool_sickle_stone",
+    "diff": 1,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "wpn_club",
+    "diff": 1,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "tool_axe_copper",
+    "diff": 0,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "tool_pick_copper",
+    "diff": 1,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "tool_sickle_stone",
+    "diff": 5,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "tool_sickle_copper",
+    "diff": 2,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "crate_wood",
+    "diff": 0,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "crate_wood",
+    "diff": 1,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 2,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 2,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "wpn_spear_copper",
+    "diff": 1,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 3,
+    "star": 2
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 3,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 4,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 5,
+    "star": 1
+   }
+  ],
+  "fails": {},
+  "rejects": {
+   "other_island": 34
+  },
+  "blocked": 0,
+  "recalls": 6,
+  "silver": 1137,
+  "money": {
+   "orders": 0,
+   "ordersQty": 0,
+   "ordersN": 0,
+   "sold": 1498,
+   "soldQty": 145,
+   "spent": 0,
+   "boughtQty": 0,
+   "npc": 0,
+   "npcQty": 0,
+   "deliveredStars": [],
+   "repairs": 2,
+   "repairSpent": 12
+  },
+  "openOrders": 4,
+  "settle": {
+   "ship": 31,
+   "shipFee": 221,
+   "contrib": 773,
+   "contribSilver": 177,
+   "projects": [],
+   "visits": {
+    "s_lighthouse": 25,
+    "s_gull": 26,
+    "s_forest": 9
+   },
+   "standing": {
+    "s_lighthouse": 597,
+    "s_forest": 176
+   },
+   "home": "s_lighthouse",
+   "towns": {
+    "s_lighthouse": {
+     "pop": 60,
+     "cap": 80,
+     "prosperity": 35.8,
+     "stations": []
+    },
+    "s_forest": {
+     "pop": 10,
+     "cap": 14,
+     "prosperity": 36.1,
+     "stations": []
+    },
+    "s_gull": {
+     "pop": 6,
+     "cap": 12,
+     "prosperity": 23.6,
+     "stations": []
+    },
+    "s_port": {
+     "pop": 70,
+     "cap": 90,
+     "prosperity": 45.1,
+     "stations": []
+    },
+    "s_valley": {
+     "pop": 11,
+     "cap": 16,
+     "prosperity": 29.8,
+     "stations": []
+    },
+    "s_willow": {
+     "pop": 7,
+     "cap": 13,
+     "prosperity": 21.1,
+     "stations": []
+    },
+    "s_ash": {
+     "pop": 8,
+     "cap": 14,
+     "prosperity": 21.1,
+     "stations": []
+    },
+    "s_kiln": {
+     "pop": 5,
+     "cap": 11,
+     "prosperity": 21.1,
+     "stations": []
+    },
+    "s_gate": {
+     "pop": 6,
+     "cap": 12,
+     "prosperity": 21.1,
+     "stations": []
+    },
+    "s_moon": {
+     "pop": 9,
+     "cap": 14,
+     "prosperity": 50,
+     "stations": []
+    },
+    "s_salt": {
+     "pop": 7,
+     "cap": 11,
+     "prosperity": 50,
+     "stations": []
+    }
+   }
+  },
+  "bestLot": "이끼 바위 구리 산지"
+ },
+ {
+  "id": "persona_moru",
+  "name": "모루",
+  "role": "수치 최적화 장인",
+  "grade": "고수",
+  "ms": 39386,
+  "firsts": {
+   "stoneTool": 166,
+   "copperTool": 4686.2,
+   "food": 474.2,
+   "masterwork": null
+  },
+  "reach": {
+   "logging": {
+    "10": 3018.1,
+    "20": null,
+    "30": null
+   },
+   "mining": {
+    "10": 4089.2,
+    "20": null,
+    "30": null
+   },
+   "harvesting": {
+    "10": 3951.9,
+    "20": null,
+    "30": null
+   }
+  },
+  "skinBy": {
+   "crab": 19
+  },
+  "fight": {
+   "swings": 706,
+   "hits": 646,
+   "hurt": 125,
+   "evaded": 39,
+   "blocked": 0,
+   "downs": [
+    "raider_lt"
+   ],
+   "skins": 19,
+   "gearCraft": {
+    "wpn_club": 2,
+    "wpn_sword_copper": 1
+   },
+   "repairs": {
+    "weapon": 3
+   },
+   "kills": {
+    "crab": 19,
+    "raider": 2,
+    "raider_spear": 1,
+    "raider_thrower": 10,
+    "raider_scout": 27
+   },
+   "dmgDealt": 4066,
+   "dmgTaken": 1187,
+   "blockedHits": 56,
+   "equip": {
+    "weapon": "wpn_sword_copper[고급]",
+    "weapon2": null,
+    "head": null,
+    "chest": null,
+    "legs": null,
+    "ring": null,
+    "neck": null,
+    "ear": null
+   }
+  },
+  "levels": {
+   "logging": 19,
+   "mining": 18,
+   "harvesting": 18,
+   "hunting": 4,
+   "sawing": 14,
+   "smelting": 13,
+   "weaving": 10,
+   "smithing": 8,
+   "carpentry": 9,
+   "cooking": 5
+  },
+  "time": {
+   "gather": 33.7,
+   "move": 56.3,
+   "wait": 0.7,
+   "idle": 0.2,
+   "fight": 9
+  },
+  "distKm": 20.4,
+  "gathers": 550,
+  "gathersPerHour": 275,
+  "crafts": {
+   "rc_axe_stone": 1,
+   "rc_pick_stone": 1,
+   "rc_sickle_stone": 2,
+   "rc_club": 2,
+   "rc_lumber_drift": 43,
+   "rc_stake_wood": 17,
+   "rc_cloth_reed": 49,
+   "rc_dried_berry": 3,
+   "rc_meat": 9,
+   "rc_ingot_copper": 68,
+   "rc_nails_copper": 13,
+   "rc_lumber_birch": 55,
+   "rc_axe_copper": 1,
+   "rc_pick_copper": 1,
+   "rc_sickle_copper": 1,
+   "rc_sword_copper": 1,
+   "rc_crate": 8,
+   "rc_soup": 3
+  },
+  "eat": 21,
+  "focusUsed": 790,
+  "masterwork": 0,
+  "lotsUsed": 12,
+  "rotatingLots": 7,
+  "rotatingShare": 69,
+  "tools": {
+   "logging": {
+    "item": "tool_axe_copper",
+    "star": 2,
+    "speed": 1.17,
+    "yield": 0.07
+   },
+   "mining": {
+    "item": "tool_pick_copper",
+    "star": 2,
+    "speed": 1.17,
+    "yield": 0.07
+   },
+   "harvesting": {
+    "item": "tool_sickle_copper",
+    "star": 2,
+    "speed": 1.18,
+    "yield": 0.081
+   }
+  },
+  "gear": {
+   "broken": {
+    "weapon": 1,
+    "tool": 1
+   },
+   "tools": [
+    "d0 tool_axe_stone",
+    "d0 tool_pick_stone",
+    "d0 tool_sickle_stone",
+    "d1.3 tool_axe_copper",
+    "d1.3 tool_pick_copper",
+    "d1.3 tool_sickle_stone",
+    "d1.3 tool_sickle_copper"
+   ],
+   "weapons": [
+    "d0.1 wpn_club",
+    "d0.5 wpn_club",
+    "d1.3 wpn_sword_copper"
+   ],
+   "bare": 29
+  },
+  "toolStars": [
+   1,
+   1,
+   1,
+   2,
+   2,
+   2,
+   2
+  ],
+  "grades": [
+   9,
+   21,
+   18,
+   0,
+   0
+  ],
+  "gearGrades": [
+   9,
+   9,
+   0,
+   0,
+   0
+  ],
+  "gearLog": [
+   {
+    "day": 1,
+    "item": "tool_axe_stone",
+    "diff": 0,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "tool_pick_stone",
+    "diff": 1,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "tool_sickle_stone",
+    "diff": 1,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "wpn_club",
+    "diff": 1,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "wpn_club",
+    "diff": 2,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "tool_axe_copper",
+    "diff": 2,
+    "star": 2
+   },
+   {
+    "day": 2,
+    "item": "tool_pick_copper",
+    "diff": 3,
+    "star": 2
+   },
+   {
+    "day": 2,
+    "item": "tool_sickle_stone",
+    "diff": 6,
+    "star": 2
+   },
+   {
+    "day": 2,
+    "item": "tool_sickle_copper",
+    "diff": 4,
+    "star": 2
+   },
+   {
+    "day": 2,
+    "item": "wpn_sword_copper",
+    "diff": 2,
+    "star": 2
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 0,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 1,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 2,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 3,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 3,
+    "star": 2
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 4,
+    "star": 2
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 4,
+    "star": 2
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 5,
+    "star": 2
+   }
+  ],
+  "fails": {},
+  "rejects": {
+   "other_island": 14,
+   "busy": 2
+  },
+  "blocked": 4,
+  "recalls": 4,
+  "silver": 888,
+  "money": {
+   "orders": 0,
+   "ordersQty": 0,
+   "ordersN": 0,
+   "sold": 898,
+   "soldQty": 74,
+   "spent": 0,
+   "boughtQty": 0,
+   "npc": 0,
+   "npcQty": 0,
+   "deliveredStars": [],
+   "repairs": 3,
+   "repairSpent": 15
+  },
+  "openOrders": 4,
+  "settle": {
+   "ship": 24,
+   "shipFee": 235,
+   "contrib": 248,
+   "contribSilver": 0,
+   "projects": [],
+   "visits": {
+    "s_lighthouse": 29,
+    "s_gull": 28,
+    "s_forest": 7
+   },
+   "standing": {
+    "s_forest": 248
+   },
+   "home": "s_lighthouse",
+   "towns": {
+    "s_lighthouse": {
+     "pop": 58,
+     "cap": 80,
+     "prosperity": 31.5,
+     "stations": []
+    },
+    "s_forest": {
+     "pop": 9,
+     "cap": 14,
+     "prosperity": 34.5,
+     "stations": []
+    },
+    "s_gull": {
+     "pop": 6,
+     "cap": 12,
+     "prosperity": 21.4,
+     "stations": []
+    },
+    "s_port": {
+     "pop": 70,
+     "cap": 90,
+     "prosperity": 47.1,
+     "stations": []
+    },
+    "s_valley": {
+     "pop": 11,
+     "cap": 16,
+     "prosperity": 29.8,
+     "stations": []
+    },
+    "s_willow": {
+     "pop": 7,
+     "cap": 13,
+     "prosperity": 21.1,
+     "stations": []
+    },
+    "s_ash": {
+     "pop": 8,
+     "cap": 14,
+     "prosperity": 21.1,
+     "stations": []
+    },
+    "s_kiln": {
+     "pop": 5,
+     "cap": 11,
+     "prosperity": 21.1,
+     "stations": []
+    },
+    "s_gate": {
+     "pop": 6,
+     "cap": 12,
+     "prosperity": 21.1,
+     "stations": []
+    },
+    "s_moon": {
+     "pop": 9,
+     "cap": 14,
+     "prosperity": 50,
+     "stations": []
+    },
+    "s_salt": {
+     "pop": 7,
+     "cap": 11,
+     "prosperity": 50,
+     "stations": []
+    }
+   }
+  },
+  "bestLot": "이끼 바위 구리 산지"
+ },
+ {
+  "id": "persona_harang",
+  "name": "하랑",
+  "role": "시세 차익 상인",
+  "grade": "숙련",
+  "ms": 36352,
+  "firsts": {
+   "stoneTool": 208.4,
+   "copperTool": 3232.8,
+   "food": 1356.2,
+   "masterwork": null
+  },
+  "reach": {
+   "logging": {
+    "10": 2046.8666666666666,
+    "20": 5428.733333333334,
+    "30": null
+   },
+   "mining": {
+    "10": 1808.6,
+    "20": 5403.766666666666,
+    "30": null
+   },
+   "harvesting": {
+    "10": 1915.2,
+    "20": 5560.6,
+    "30": null
+   }
+  },
+  "skinBy": {
+   "crab": 13
+  },
+  "fight": {
+   "swings": 500,
+   "hits": 481,
+   "hurt": 113,
+   "evaded": 19,
+   "blocked": 0,
+   "downs": [
+    "raider_thrower",
+    "raider"
+   ],
+   "skins": 13,
+   "gearCraft": {
+    "wpn_club": 1,
+    "wpn_spear_copper": 1
+   },
+   "repairs": {
+    "weapon": 1,
+    "tool": 1
+   },
+   "kills": {
+    "crab": 13,
+    "raider_scout": 31,
+    "raider_thrower": 9
+   },
+   "dmgDealt": 3746,
+   "dmgTaken": 1097,
+   "blockedHits": 31,
+   "equip": {
+    "weapon": "wpn_spear_copper[고급]",
+    "weapon2": null,
+    "head": null,
+    "chest": null,
+    "legs": null,
+    "ring": null,
+    "neck": null,
+    "ear": null
+   }
+  },
+  "levels": {
+   "logging": 23,
+   "mining": 23,
+   "harvesting": 23,
+   "hunting": 3,
+   "sawing": 16,
+   "smelting": 16,
+   "weaving": 7,
+   "smithing": 10,
+   "carpentry": 8,
+   "cooking": 3
+  },
+  "time": {
+   "gather": 47.4,
+   "move": 45.6,
+   "wait": 0.5,
+   "idle": 0.3,
+   "fight": 6.2
+  },
+  "distKm": 18,
+  "gathers": 839,
+  "gathersPerHour": 420,
+  "crafts": {
+   "rc_axe_stone": 2,
+   "rc_pick_stone": 1,
+   "rc_sickle_stone": 2,
+   "rc_lumber_drift": 40,
+   "rc_cloth_reed": 29,
+   "rc_stake_wood": 18,
+   "rc_club": 1,
+   "rc_ingot_copper": 97,
+   "rc_dried_berry": 4,
+   "rc_nails_copper": 20,
+   "rc_lumber_birch": 73,
+   "rc_axe_copper": 1,
+   "rc_pick_copper": 1,
+   "rc_sickle_copper": 1,
+   "rc_meat": 6,
+   "rc_spear_copper": 1,
+   "rc_crate": 7
+  },
+  "eat": 11,
+  "focusUsed": 790,
+  "masterwork": 0,
+  "lotsUsed": 17,
+  "rotatingLots": 9,
+  "rotatingShare": 56,
+  "tools": {
+   "logging": {
+    "item": "tool_axe_copper",
+    "star": 2,
+    "speed": 1.16,
+    "yield": 0.069
+   },
+   "mining": {
+    "item": "tool_pick_copper",
+    "star": 2,
+    "speed": 1.16,
+    "yield": 0.069
+   },
+   "harvesting": {
+    "item": "tool_sickle_copper",
+    "star": 1,
+    "speed": 1.11,
+    "yield": 0.046
+   }
+  },
+  "gear": {
+   "broken": {
+    "tool": 2
+   },
+   "tools": [
+    "d0.1 tool_axe_stone",
+    "d0.1 tool_pick_stone",
+    "d0.1 tool_sickle_stone",
+    "d0.9 tool_axe_stone",
+    "d0.9 tool_axe_copper",
+    "d0.9 tool_pick_copper",
+    "d0.9 tool_sickle_stone",
+    "d0.9 tool_sickle_copper"
+   ],
+   "weapons": [
+    "d0.3 wpn_club",
+    "d1 wpn_spear_copper"
+   ],
+   "bare": 45
+  },
+  "toolStars": [
+   1,
+   1,
+   1,
+   1,
+   2,
+   2,
+   1,
+   1
+  ],
+  "grades": [
+   13,
+   18,
+   6,
+   0,
+   0
+  ],
+  "gearGrades": [
+   13,
+   4,
+   0,
+   0,
+   0
+  ],
+  "gearLog": [
+   {
+    "day": 1,
+    "item": "tool_axe_stone",
+    "diff": 0,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "tool_pick_stone",
+    "diff": 1,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "tool_sickle_stone",
+    "diff": 1,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "wpn_club",
+    "diff": 1,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "tool_axe_stone",
+    "diff": 3,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "tool_axe_copper",
+    "diff": 1,
+    "star": 2
+   },
+   {
+    "day": 1,
+    "item": "tool_pick_copper",
+    "diff": 2,
+    "star": 2
+   },
+   {
+    "day": 1,
+    "item": "tool_sickle_stone",
+    "diff": 5,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "tool_sickle_copper",
+    "diff": 3,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "wpn_spear_copper",
+    "diff": 0,
+    "star": 2
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 0,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 1,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 1,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 2,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 2,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 4,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 4,
+    "star": 2
+   }
+  ],
+  "fails": {},
+  "rejects": {
+   "other_island": 15
+  },
+  "blocked": 2,
+  "recalls": 7,
+  "silver": 1231,
+  "money": {
+   "orders": 0,
+   "ordersQty": 0,
+   "ordersN": 0,
+   "sold": 1224,
+   "soldQty": 132,
+   "spent": 0,
+   "boughtQty": 0,
+   "npc": 0,
+   "npcQty": 0,
+   "deliveredStars": [],
+   "repairs": 2,
+   "repairSpent": 39
+  },
+  "openOrders": 14,
+  "settle": {
+   "ship": 23,
+   "shipFee": 123,
+   "contrib": 1062,
+   "contribSilver": 0,
+   "projects": [],
+   "visits": {
+    "s_lighthouse": 26,
+    "s_gull": 14,
+    "s_forest": 4
+   },
+   "standing": {
+    "s_lighthouse": 852,
+    "s_forest": 210
+   },
+   "home": "s_lighthouse",
+   "towns": {
+    "s_lighthouse": {
+     "pop": 58,
+     "cap": 80,
+     "prosperity": 34.2,
+     "stations": []
+    },
+    "s_forest": {
+     "pop": 10,
+     "cap": 14,
+     "prosperity": 36.1,
+     "stations": []
+    },
+    "s_gull": {
+     "pop": 6,
+     "cap": 12,
+     "prosperity": 22.1,
+     "stations": []
+    },
+    "s_port": {
+     "pop": 70,
+     "cap": 90,
+     "prosperity": 49.1,
+     "stations": []
+    },
+    "s_valley": {
+     "pop": 11,
+     "cap": 16,
+     "prosperity": 29.8,
+     "stations": []
+    },
+    "s_willow": {
+     "pop": 7,
+     "cap": 13,
+     "prosperity": 21.1,
+     "stations": []
+    },
+    "s_ash": {
+     "pop": 8,
+     "cap": 14,
+     "prosperity": 21.1,
+     "stations": []
+    },
+    "s_kiln": {
+     "pop": 5,
+     "cap": 11,
+     "prosperity": 21.1,
+     "stations": []
+    },
+    "s_gate": {
+     "pop": 6,
+     "cap": 12,
+     "prosperity": 21.1,
+     "stations": []
+    },
+    "s_moon": {
+     "pop": 9,
+     "cap": 14,
+     "prosperity": 50,
+     "stations": []
+    },
+    "s_salt": {
+     "pop": 7,
+     "cap": 11,
+     "prosperity": 50,
+     "stations": []
+    }
+   }
+  },
+  "bestLot": "이끼 바위 구리 산지"
+ },
+ {
+  "id": "persona_saebyeok",
+  "name": "새벽",
+  "role": "탐험·수집가",
+  "grade": "보통",
+  "ms": 34835,
+  "firsts": {
+   "stoneTool": 173.2,
+   "copperTool": 4900.4,
+   "food": 2505.8,
+   "masterwork": 5150.4
+  },
+  "reach": {
+   "logging": {
+    "10": 2663.0666666666666,
+    "20": null,
+    "30": null
+   },
+   "mining": {
+    "10": 2575.6666666666665,
+    "20": null,
+    "30": null
+   },
+   "harvesting": {
+    "10": 2730.8,
+    "20": null,
+    "30": null
+   }
+  },
+  "skinBy": {
+   "crab": 23
+  },
+  "fight": {
+   "swings": 364,
+   "hits": 347,
+   "hurt": 122,
+   "evaded": 18,
+   "blocked": 0,
+   "downs": [],
+   "skins": 23,
+   "gearCraft": {
+    "wpn_club": 2
+   },
+   "repairs": {
+    "weapon": 2
+   },
+   "kills": {
+    "crab": 23,
+    "raider_thrower": 3,
+    "raider_scout": 4,
+    "raider": 2
+   },
+   "dmgDealt": 1955,
+   "dmgTaken": 1292,
+   "blockedHits": 22,
+   "equip": {
+    "weapon": "wpn_club[고급]",
+    "weapon2": null,
+    "head": null,
+    "chest": null,
+    "legs": null,
+    "ring": null,
+    "neck": null,
+    "ear": null
+   }
+  },
+  "levels": {
+   "logging": 18,
+   "mining": 18,
+   "harvesting": 18,
+   "hunting": 4,
+   "sawing": 11,
+   "smelting": 9,
+   "weaving": 7,
+   "smithing": 9,
+   "carpentry": 7,
+   "cooking": 5
+  },
+  "time": {
+   "gather": 41.1,
+   "move": 52.3,
+   "wait": 1.2,
+   "idle": 1.1,
+   "fight": 4.4
+  },
+  "distKm": 19.2,
+  "gathers": 560,
+  "gathersPerHour": 280,
+  "crafts": {
+   "rc_axe_stone": 2,
+   "rc_pick_stone": 2,
+   "rc_sickle_stone": 2,
+   "rc_lumber_drift": 36,
+   "rc_stake_wood": 18,
+   "rc_cloth_reed": 32,
+   "rc_club": 2,
+   "rc_ingot_copper": 36,
+   "rc_nails_copper": 21,
+   "rc_dried_berry": 3,
+   "rc_lumber_birch": 31,
+   "rc_crate": 5,
+   "rc_meat": 11,
+   "rc_axe_copper": 1,
+   "rc_soup": 2
+  },
+  "eat": 22,
+  "focusUsed": 790,
+  "masterwork": 1,
+  "lotsUsed": 16,
+  "rotatingLots": 8,
+  "rotatingShare": 33,
+  "tools": {
+   "logging": {
+    "item": "tool_axe_copper",
+    "star": 1,
+    "speed": 1.14,
+    "yield": 0.055
+   },
+   "mining": {
+    "item": "tool_pick_stone",
+    "star": 1,
+    "speed": 0.92,
+    "yield": 0
+   },
+   "harvesting": {
+    "item": "tool_sickle_stone",
+    "star": 1,
+    "speed": 0.91,
+    "yield": 0
+   }
+  },
+  "gear": {
+   "broken": {
+    "tool": 3,
+    "weapon": 1
+   },
+   "tools": [
+    "d0 tool_axe_stone",
+    "d0 tool_pick_stone",
+    "d0.1 tool_sickle_stone",
+    "d1.1 tool_axe_stone",
+    "d1.1 tool_sickle_stone",
+    "d1.4 tool_axe_copper",
+    "d1.4 tool_pick_stone"
+   ],
+   "weapons": [
+    "d0.2 wpn_club",
+    "d1.8 wpn_club"
+   ],
+   "bare": 72
+  },
+  "toolStars": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "grades": [
+   13,
+   25,
+   8,
+   0,
+   0
+  ],
+  "gearGrades": [
+   13,
+   1,
+   0,
+   0,
+   0
+  ],
+  "gearLog": [
+   {
+    "day": 1,
+    "item": "tool_axe_stone",
+    "diff": 0,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "tool_pick_stone",
+    "diff": 1,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "tool_sickle_stone",
+    "diff": 1,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "wpn_club",
+    "diff": 1,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "crate_wood",
+    "diff": 0,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "crate_wood",
+    "diff": 1,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "tool_axe_stone",
+    "diff": 6,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "tool_sickle_stone",
+    "diff": 6,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 2,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 2,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "tool_axe_copper",
+    "diff": 4,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "tool_pick_stone",
+    "diff": 7,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "wpn_club",
+    "diff": 8,
+    "star": 2
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 3,
+    "star": 1
+   }
+  ],
+  "fails": {},
+  "rejects": {
+   "busy": 4,
+   "other_island": 26
+  },
+  "blocked": 4,
+  "recalls": 4,
+  "silver": 854,
+  "money": {
+   "orders": 0,
+   "ordersQty": 0,
+   "ordersN": 0,
+   "sold": 988,
+   "soldQty": 104,
+   "spent": 0,
+   "boughtQty": 0,
+   "npc": 0,
+   "npcQty": 0,
+   "deliveredStars": [],
+   "repairs": 2,
+   "repairSpent": 12
+  },
+  "openOrders": 4,
+  "settle": {
+   "ship": 23,
+   "shipFee": 163,
+   "contrib": 807,
+   "contribSilver": 23,
+   "projects": [],
+   "visits": {
+    "s_lighthouse": 25,
+    "s_gull": 18,
+    "s_forest": 16
+   },
+   "standing": {
+    "s_lighthouse": 443,
+    "s_forest": 364
+   },
+   "home": "s_lighthouse",
+   "towns": {
+    "s_lighthouse": {
+     "pop": 58,
+     "cap": 80,
+     "prosperity": 30.3,
+     "stations": []
+    },
+    "s_forest": {
+     "pop": 10,
+     "cap": 14,
+     "prosperity": 37,
+     "stations": []
+    },
+    "s_gull": {
+     "pop": 6,
+     "cap": 12,
+     "prosperity": 25.1,
+     "stations": []
+    },
+    "s_port": {
+     "pop": 70,
+     "cap": 90,
+     "prosperity": 47.3,
+     "stations": []
+    },
+    "s_valley": {
+     "pop": 11,
+     "cap": 16,
+     "prosperity": 29.8,
+     "stations": []
+    },
+    "s_willow": {
+     "pop": 7,
+     "cap": 13,
+     "prosperity": 21.1,
+     "stations": []
+    },
+    "s_ash": {
+     "pop": 8,
+     "cap": 14,
+     "prosperity": 21.1,
+     "stations": []
+    },
+    "s_kiln": {
+     "pop": 5,
+     "cap": 11,
+     "prosperity": 21.1,
+     "stations": []
+    },
+    "s_gate": {
+     "pop": 6,
+     "cap": 12,
+     "prosperity": 21.1,
+     "stations": []
+    },
+    "s_moon": {
+     "pop": 9,
+     "cap": 14,
+     "prosperity": 50,
+     "stations": []
+    },
+    "s_salt": {
+     "pop": 7,
+     "cap": 11,
+     "prosperity": 50,
+     "stations": []
+    }
+   }
+  },
+  "bestLot": "이끼 바위 구리 산지"
+ },
+ {
+  "id": "persona_mujin",
+  "name": "무진",
+  "role": "PvP·영지전 전투광",
+  "grade": "숙련",
+  "ms": 35526,
+  "firsts": {
+   "stoneTool": 152.6,
+   "copperTool": 2845.8,
+   "food": 5501.2,
+   "masterwork": 6768.8
+  },
+  "reach": {
+   "logging": {
+    "10": 4121.3,
+    "20": null,
+    "30": null
+   },
+   "mining": {
+    "10": 2643.4,
+    "20": null,
+    "30": null
+   },
+   "harvesting": {
+    "10": 2704.8,
+    "20": null,
+    "30": null
+   }
+  },
+  "skinBy": {
+   "crab": 35,
+   "deer": 1
+  },
+  "fight": {
+   "swings": 483,
+   "hits": 472,
+   "hurt": 101,
+   "evaded": 7,
+   "blocked": 0,
+   "downs": [],
+   "skins": 36,
+   "gearCraft": {
+    "wpn_club": 2,
+    "wpn_battleaxe_copper": 1
+   },
+   "repairs": {
+    "weapon": 2
+   },
+   "kills": {
+    "crab": 35,
+    "raider_thrower": 1,
+    "raider_spear": 4,
+    "raider_scout": 1,
+    "deer": 2,
+    "wolf": 2
+   },
+   "dmgDealt": 2901,
+   "dmgTaken": 965,
+   "blockedHits": 20,
+   "equip": {
+    "weapon": "wpn_battleaxe_copper[고급]",
+    "weapon2": null,
+    "head": null,
+    "chest": null,
+    "legs": null,
+    "ring": null,
+    "neck": null,
+    "ear": null
+   }
+  },
+  "levels": {
+   "logging": 16,
+   "mining": 17,
+   "harvesting": 16,
+   "hunting": 6,
+   "sawing": 12,
+   "smelting": 11,
+   "weaving": 6,
+   "smithing": 8,
+   "carpentry": 8,
+   "cooking": 1
+  },
+  "time": {
+   "gather": 28.6,
+   "move": 62.9,
+   "wait": 1.3,
+   "idle": 0.7,
+   "fight": 6.5
+  },
+  "distKm": 22.1,
+  "gathers": 445,
+  "gathersPerHour": 223,
+  "crafts": {
+   "rc_pick_stone": 1,
+   "rc_axe_stone": 1,
+   "rc_sickle_stone": 1,
+   "rc_club": 2,
+   "rc_lumber_drift": 39,
+   "rc_stake_wood": 21,
+   "rc_cloth_reed": 23,
+   "rc_ingot_copper": 50,
+   "rc_nails_copper": 15,
+   "rc_lumber_birch": 39,
+   "rc_pick_copper": 1,
+   "rc_crate": 6,
+   "rc_axe_copper": 1,
+   "rc_sickle_copper": 1,
+   "rc_dried_berry": 2,
+   "rc_battleaxe_copper": 1
+  },
+  "eat": 2,
+  "focusUsed": 790,
+  "masterwork": 1,
+  "lotsUsed": 15,
+  "rotatingLots": 7,
+  "rotatingShare": 33,
+  "tools": {
+   "mining": {
+    "item": "tool_pick_copper",
+    "star": 2,
+    "speed": 1.17,
+    "yield": 0.073
+   },
+   "logging": {
+    "item": "tool_axe_copper",
+    "star": 1,
+    "speed": 1.13,
+    "yield": 0.052
+   },
+   "harvesting": {
+    "item": "tool_sickle_copper",
+    "star": 1,
+    "speed": 1.11,
+    "yield": 0.043
+   }
+  },
+  "gear": {
+   "broken": {
+    "weapon": 1
+   },
+   "tools": [
+    "d0 tool_pick_stone",
+    "d0 tool_axe_stone",
+    "d0 tool_sickle_stone",
+    "d0.8 tool_pick_copper",
+    "d1.3 tool_axe_copper",
+    "d1.3 tool_sickle_copper"
+   ],
+   "weapons": [
+    "d0 wpn_club",
+    "d1.2 wpn_club",
+    "d1.9 wpn_battleaxe_copper"
+   ],
+   "bare": 21
+  },
+  "toolStars": [
+   1,
+   1,
+   1,
+   2,
+   1,
+   1
+  ],
+  "grades": [
+   13,
+   6,
+   0,
+   0,
+   0
+  ],
+  "gearGrades": [
+   13,
+   2,
+   0,
+   0,
+   0
+  ],
+  "gearLog": [
+   {
+    "day": 1,
+    "item": "tool_pick_stone",
+    "diff": 0,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "tool_axe_stone",
+    "diff": 1,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "tool_sickle_stone",
+    "diff": 1,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "wpn_club",
+    "diff": 1,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "tool_pick_copper",
+    "diff": 1,
+    "star": 2
+   },
+   {
+    "day": 2,
+    "item": "wpn_club",
+    "diff": 5,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 0,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "tool_axe_copper",
+    "diff": 3,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "tool_sickle_copper",
+    "diff": 3,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 1,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 2,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 3,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "wpn_battleaxe_copper",
+    "diff": 0,
+    "star": 2
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 4,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 4,
+    "star": 1
+   }
+  ],
+  "fails": {},
+  "rejects": {
+   "other_island": 17,
+   "busy": 3
+  },
+  "blocked": 0,
+  "recalls": 5,
+  "silver": 1006,
+  "money": {
+   "orders": 0,
+   "ordersQty": 0,
+   "ordersN": 0,
+   "sold": 1087,
+   "soldQty": 101,
+   "spent": 0,
+   "boughtQty": 0,
+   "npc": 0,
+   "npcQty": 0,
+   "deliveredStars": [],
+   "repairs": 2,
+   "repairSpent": 11
+  },
+  "openOrders": 4,
+  "settle": {
+   "ship": 20,
+   "shipFee": 116,
+   "contrib": 282,
+   "contribSilver": 0,
+   "projects": [],
+   "visits": {
+    "s_lighthouse": 28,
+    "s_gull": 41,
+    "s_forest": 10
+   },
+   "standing": {
+    "s_forest": 282
+   },
+   "home": "s_lighthouse",
+   "towns": {
+    "s_lighthouse": {
+     "pop": 58,
+     "cap": 80,
+     "prosperity": 29.2,
+     "stations": []
+    },
+    "s_forest": {
+     "pop": 10,
+     "cap": 14,
+     "prosperity": 36.1,
+     "stations": []
+    },
+    "s_gull": {
+     "pop": 6,
+     "cap": 12,
+     "prosperity": 24.7,
+     "stations": []
+    },
+    "s_port": {
+     "pop": 70,
+     "cap": 90,
+     "prosperity": 46.6,
+     "stations": []
+    },
+    "s_valley": {
+     "pop": 11,
+     "cap": 16,
+     "prosperity": 29.8,
+     "stations": []
+    },
+    "s_willow": {
+     "pop": 7,
+     "cap": 13,
+     "prosperity": 21.1,
+     "stations": []
+    },
+    "s_ash": {
+     "pop": 8,
+     "cap": 14,
+     "prosperity": 21.1,
+     "stations": []
+    },
+    "s_kiln": {
+     "pop": 5,
+     "cap": 11,
+     "prosperity": 21.1,
+     "stations": []
+    },
+    "s_gate": {
+     "pop": 6,
+     "cap": 12,
+     "prosperity": 21.1,
+     "stations": []
+    },
+    "s_moon": {
+     "pop": 9,
+     "cap": 14,
+     "prosperity": 50,
+     "stations": []
+    },
+    "s_salt": {
+     "pop": 7,
+     "cap": 11,
+     "prosperity": 50,
+     "stations": []
+    }
+   }
+  },
+  "bestLot": "이끼 바위 구리 산지"
+ },
+ {
+  "id": "persona_ren",
+  "name": "렌",
+  "role": "뉴월드 경력자",
+  "grade": "숙련",
+  "ms": 36024,
+  "firsts": {
+   "stoneTool": 161.2,
+   "copperTool": 2103.6,
+   "food": 460.2,
+   "masterwork": null
+  },
+  "reach": {
+   "logging": {
+    "10": 2398.1666666666665,
+    "20": 7069.733333333334,
+    "30": null
+   },
+   "mining": {
+    "10": 2564.4,
+    "20": 6953.733333333334,
+    "30": null
+   },
+   "harvesting": {
+    "10": 2620.9,
+    "20": 7036.266666666666,
+    "30": null
+   }
+  },
+  "skinBy": {
+   "crab": 20
+  },
+  "fight": {
+   "swings": 552,
+   "hits": 491,
+   "hurt": 180,
+   "evaded": 40,
+   "blocked": 0,
+   "downs": [
+    "raider"
+   ],
+   "skins": 20,
+   "gearCraft": {
+    "wpn_club": 2,
+    "wpn_sword_copper": 1
+   },
+   "repairs": {
+    "weapon": 1
+   },
+   "kills": {
+    "crab": 20,
+    "raider_scout": 17,
+    "raider_thrower": 10,
+    "raider": 1,
+    "raider_spear": 1
+   },
+   "dmgDealt": 3319,
+   "dmgTaken": 1534,
+   "blockedHits": 63,
+   "equip": {
+    "weapon": "wpn_sword_copper[고급]",
+    "weapon2": null,
+    "head": null,
+    "chest": null,
+    "legs": null,
+    "ring": null,
+    "neck": null,
+    "ear": null
+   }
+  },
+  "levels": {
+   "logging": 20,
+   "mining": 20,
+   "harvesting": 20,
+   "hunting": 4,
+   "sawing": 16,
+   "smelting": 15,
+   "weaving": 9,
+   "smithing": 8,
+   "carpentry": 9,
+   "cooking": 5
+  },
+  "time": {
+   "gather": 36.1,
+   "move": 54.5,
+   "wait": 1.2,
+   "idle": 0.5,
+   "fight": 7.7
+  },
+  "distKm": 21.3,
+  "gathers": 629,
+  "gathersPerHour": 315,
+  "crafts": {
+   "rc_axe_stone": 1,
+   "rc_pick_stone": 1,
+   "rc_sickle_stone": 2,
+   "rc_club": 2,
+   "rc_lumber_drift": 55,
+   "rc_stake_wood": 19,
+   "rc_cloth_reed": 45,
+   "rc_dried_berry": 5,
+   "rc_meat": 9,
+   "rc_ingot_copper": 82,
+   "rc_nails_copper": 14,
+   "rc_axe_copper": 1,
+   "rc_lumber_birch": 60,
+   "rc_crate": 9,
+   "rc_pick_copper": 1,
+   "rc_soup": 1,
+   "rc_sickle_copper": 1,
+   "rc_sword_copper": 1
+  },
+  "eat": 22,
+  "focusUsed": 790,
+  "masterwork": 0,
+  "lotsUsed": 16,
+  "rotatingLots": 8,
+  "rotatingShare": 37,
+  "tools": {
+   "logging": {
+    "item": "tool_axe_copper",
+    "star": 2,
+    "speed": 1.15,
+    "yield": 0.062
+   },
+   "mining": {
+    "item": "tool_pick_copper",
+    "star": 2,
+    "speed": 1.17,
+    "yield": 0.077
+   },
+   "harvesting": {
+    "item": "tool_sickle_copper",
+    "star": 2,
+    "speed": 1.18,
+    "yield": 0.081
+   }
+  },
+  "gear": {
+   "broken": {
+    "weapon": 1,
+    "tool": 1
+   },
+   "tools": [
+    "d0 tool_axe_stone",
+    "d0 tool_pick_stone",
+    "d0 tool_sickle_stone",
+    "d0.6 tool_axe_copper",
+    "d1.1 tool_pick_copper",
+    "d1.1 tool_sickle_stone",
+    "d1.2 tool_sickle_copper"
+   ],
+   "weapons": [
+    "d0 wpn_club",
+    "d1 wpn_club",
+    "d1.2 wpn_sword_copper"
+   ],
+   "bare": 31
+  },
+  "toolStars": [
+   1,
+   1,
+   1,
+   2,
+   2,
+   1,
+   2
+  ],
+  "grades": [
+   15,
+   22,
+   12,
+   0,
+   0
+  ],
+  "gearGrades": [
+   15,
+   4,
+   0,
+   0,
+   0
+  ],
+  "gearLog": [
+   {
+    "day": 1,
+    "item": "tool_axe_stone",
+    "diff": 0,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "tool_pick_stone",
+    "diff": 1,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "tool_sickle_stone",
+    "diff": 1,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "wpn_club",
+    "diff": 1,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "tool_axe_copper",
+    "diff": 1,
+    "star": 2
+   },
+   {
+    "day": 1,
+    "item": "crate_wood",
+    "diff": 0,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "wpn_club",
+    "diff": 5,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "crate_wood",
+    "diff": 1,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "tool_pick_copper",
+    "diff": 3,
+    "star": 2
+   },
+   {
+    "day": 2,
+    "item": "tool_sickle_stone",
+    "diff": 6,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 1,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "tool_sickle_copper",
+    "diff": 4,
+    "star": 2
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 2,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "wpn_sword_copper",
+    "diff": 2,
+    "star": 2
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 2,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 3,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 3,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 5,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 5,
+    "star": 1
+   }
+  ],
+  "fails": {},
+  "rejects": {
+   "other_island": 32
+  },
+  "blocked": 0,
+  "recalls": 7,
+  "silver": 62,
+  "money": {
+   "orders": 0,
+   "ordersQty": 0,
+   "ordersN": 0,
+   "sold": 0,
+   "soldQty": 0,
+   "spent": 0,
+   "boughtQty": 0,
+   "npc": 0,
+   "npcQty": 0,
+   "deliveredStars": [],
+   "repairs": 1,
+   "repairSpent": 5
+  },
+  "openOrders": 0,
+  "settle": {
+   "ship": 19,
+   "shipFee": 141,
+   "contrib": 161,
+   "contribSilver": 0,
+   "projects": [],
+   "visits": {
+    "s_lighthouse": 34,
+    "s_gull": 17,
+    "s_forest": 5
+   },
+   "standing": {
+    "s_forest": 161
+   },
+   "home": "s_lighthouse",
+   "towns": {
+    "s_lighthouse": {
+     "pop": 56,
+     "cap": 80,
+     "prosperity": 24.4,
+     "stations": []
+    },
+    "s_forest": {
+     "pop": 9,
+     "cap": 14,
+     "prosperity": 27.6,
+     "stations": []
+    },
+    "s_gull": {
+     "pop": 6,
+     "cap": 12,
+     "prosperity": 21.1,
+     "stations": []
+    },
+    "s_port": {
+     "pop": 70,
+     "cap": 90,
+     "prosperity": 47.3,
+     "stations": []
+    },
+    "s_valley": {
+     "pop": 11,
+     "cap": 16,
+     "prosperity": 29.8,
+     "stations": []
+    },
+    "s_willow": {
+     "pop": 7,
+     "cap": 13,
+     "prosperity": 21.1,
+     "stations": []
+    },
+    "s_ash": {
+     "pop": 8,
+     "cap": 14,
+     "prosperity": 21.1,
+     "stations": []
+    },
+    "s_kiln": {
+     "pop": 5,
+     "cap": 11,
+     "prosperity": 21.1,
+     "stations": []
+    },
+    "s_gate": {
+     "pop": 6,
+     "cap": 12,
+     "prosperity": 21.1,
+     "stations": []
+    },
+    "s_moon": {
+     "pop": 9,
+     "cap": 14,
+     "prosperity": 50,
+     "stations": []
+    },
+    "s_salt": {
+     "pop": 7,
+     "cap": 11,
+     "prosperity": 50,
+     "stations": []
+    }
+   }
+  },
+  "bestLot": "이끼 바위 구리 산지"
+ },
+ {
+  "id": "persona_kongi",
+  "name": "콩이",
+  "role": "입문자(모바일 겸용)",
+  "grade": "뉴비",
+  "ms": 35905,
+  "firsts": {
+   "stoneTool": 194.4,
+   "copperTool": 6078.8,
+   "food": 477.8,
+   "masterwork": 6138.6
+  },
+  "reach": {
+   "logging": {
+    "10": 2930.0666666666666,
+    "20": null,
+    "30": null
+   },
+   "mining": {
+    "10": 2893.866666666667,
+    "20": null,
+    "30": null
+   },
+   "harvesting": {
+    "10": 2134.2,
+    "20": null,
+    "30": null
+   }
+  },
+  "skinBy": {
+   "crab": 23
+  },
+  "fight": {
+   "swings": 315,
+   "hits": 309,
+   "hurt": 107,
+   "evaded": 2,
+   "blocked": 0,
+   "downs": [],
+   "skins": 23,
+   "gearCraft": {
+    "wpn_club": 2
+   },
+   "repairs": {
+    "weapon": 1
+   },
+   "kills": {
+    "crab": 23,
+    "raider": 2,
+    "raider_scout": 6,
+    "raider_thrower": 3,
+    "raider_spear": 2
+   },
+   "dmgDealt": 2222,
+   "dmgTaken": 1007,
+   "blockedHits": 13,
+   "equip": {
+    "weapon": "wpn_club[고급]",
+    "weapon2": null,
+    "head": null,
+    "chest": null,
+    "legs": null,
+    "ring": null,
+    "neck": null,
+    "ear": null
+   }
+  },
+  "levels": {
+   "logging": 17,
+   "mining": 18,
+   "harvesting": 18,
+   "hunting": 4,
+   "sawing": 11,
+   "smelting": 7,
+   "weaving": 3,
+   "smithing": 9,
+   "carpentry": 8,
+   "cooking": 5
+  },
+  "time": {
+   "gather": 39,
+   "move": 51.7,
+   "wait": 2.3,
+   "idle": 3.4,
+   "fight": 3.5
+  },
+  "distKm": 19.2,
+  "gathers": 569,
+  "gathersPerHour": 285,
+  "crafts": {
+   "rc_axe_stone": 2,
+   "rc_pick_stone": 2,
+   "rc_sickle_stone": 2,
+   "rc_lumber_drift": 57,
+   "rc_stake_wood": 15,
+   "rc_club": 2,
+   "rc_cloth_reed": 8,
+   "rc_dried_berry": 4,
+   "rc_ingot_copper": 24,
+   "rc_nails_copper": 18,
+   "rc_meat": 11,
+   "rc_crate": 7,
+   "rc_lumber_birch": 21,
+   "rc_axe_copper": 1,
+   "rc_soup": 1,
+   "rc_pick_copper": 1
+  },
+  "eat": 23,
+  "focusUsed": 0,
+  "masterwork": 1,
+  "lotsUsed": 16,
+  "rotatingLots": 8,
+  "rotatingShare": 29,
+  "tools": {
+   "logging": {
+    "item": "tool_axe_copper",
+    "star": 2,
+    "speed": 1.18,
+    "yield": 0.069
+   },
+   "mining": {
+    "item": "tool_pick_copper",
+    "star": 2,
+    "speed": 1.19,
+    "yield": 0.085
+   },
+   "harvesting": {
+    "item": "tool_sickle_stone",
+    "star": 1,
+    "speed": 0.92,
+    "yield": 0
+   }
+  },
+  "gear": {
+   "broken": {
+    "tool": 3,
+    "weapon": 1
+   },
+   "tools": [
+    "d0.1 tool_axe_stone",
+    "d0.1 tool_pick_stone",
+    "d0.1 tool_sickle_stone",
+    "d1.1 tool_axe_stone",
+    "d1.3 tool_pick_stone",
+    "d1.3 tool_sickle_stone",
+    "d1.7 tool_axe_copper",
+    "d1.7 tool_pick_copper"
+   ],
+   "weapons": [
+    "d0.1 wpn_club",
+    "d1.6 wpn_club"
+   ],
+   "bare": 48
+  },
+  "toolStars": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   2,
+   2
+  ],
+  "grades": [
+   13,
+   24,
+   12,
+   0,
+   0
+  ],
+  "gearGrades": [
+   13,
+   4,
+   0,
+   0,
+   0
+  ],
+  "gearLog": [
+   {
+    "day": 1,
+    "item": "tool_axe_stone",
+    "diff": 0,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "tool_pick_stone",
+    "diff": 1,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "tool_sickle_stone",
+    "diff": 1,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "wpn_club",
+    "diff": 1,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "crate_wood",
+    "diff": 0,
+    "star": 1
+   },
+   {
+    "day": 1,
+    "item": "crate_wood",
+    "diff": 1,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 2,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "tool_axe_stone",
+    "diff": 4,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 2,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "tool_pick_stone",
+    "diff": 4,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "tool_sickle_stone",
+    "diff": 5,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 3,
+    "star": 1
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 3,
+    "star": 2
+   },
+   {
+    "day": 2,
+    "item": "wpn_club",
+    "diff": 6,
+    "star": 2
+   },
+   {
+    "day": 2,
+    "item": "tool_axe_copper",
+    "diff": 3,
+    "star": 2
+   },
+   {
+    "day": 2,
+    "item": "tool_pick_copper",
+    "diff": 4,
+    "star": 2
+   },
+   {
+    "day": 2,
+    "item": "crate_wood",
+    "diff": 4,
+    "star": 1
+   }
+  ],
+  "fails": {},
+  "rejects": {
+   "other_island": 28,
+   "busy": 1
+  },
+  "blocked": 0,
+  "recalls": 5,
+  "silver": 53,
+  "money": {
+   "orders": 0,
+   "ordersQty": 0,
+   "ordersN": 0,
+   "sold": 0,
+   "soldQty": 0,
+   "spent": 0,
+   "boughtQty": 0,
+   "npc": 0,
+   "npcQty": 0,
+   "deliveredStars": [],
+   "repairs": 1,
+   "repairSpent": 6
+  },
+  "openOrders": 0,
+  "settle": {
+   "ship": 8,
+   "shipFee": 50,
+   "contrib": 549,
+   "contribSilver": 0,
+   "projects": [],
+   "visits": {
+    "s_lighthouse": 27,
+    "s_gull": 15,
+    "s_forest": 15
+   },
+   "standing": {
+    "s_lighthouse": 370,
+    "s_forest": 179
+   },
+   "home": "s_lighthouse",
+   "towns": {
+    "s_lighthouse": {
+     "pop": 56,
+     "cap": 80,
+     "prosperity": 24.4,
+     "stations": []
+    },
+    "s_forest": {
+     "pop": 9,
+     "cap": 14,
+     "prosperity": 27.6,
+     "stations": []
+    },
+    "s_gull": {
+     "pop": 6,
+     "cap": 12,
+     "prosperity": 21.1,
+     "stations": []
+    },
+    "s_port": {
+     "pop": 70,
+     "cap": 90,
+     "prosperity": 48,
+     "stations": []
+    },
+    "s_valley": {
+     "pop": 11,
+     "cap": 16,
+     "prosperity": 29.8,
+     "stations": []
+    },
+    "s_willow": {
+     "pop": 7,
+     "cap": 13,
+     "prosperity": 21.1,
+     "stations": []
+    },
+    "s_ash": {
+     "pop": 8,
+     "cap": 14,
+     "prosperity": 21.1,
+     "stations": []
+    },
+    "s_kiln": {
+     "pop": 5,
+     "cap": 11,
+     "prosperity": 21.1,
+     "stations": []
+    },
+    "s_gate": {
+     "pop": 6,
+     "cap": 12,
+     "prosperity": 21.1,
+     "stations": []
+    },
+    "s_moon": {
+     "pop": 9,
+     "cap": 14,
+     "prosperity": 50,
+     "stations": []
+    },
+    "s_salt": {
+     "pop": 7,
+     "cap": 11,
+     "prosperity": 50,
+     "stations": []
+    }
+   }
+  },
+  "bestLot": "이끼 바위 구리 산지"
+ }
+]

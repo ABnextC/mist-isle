@@ -62,6 +62,7 @@ export function createActorsView(scene, game, hf, camera = null) {
     };
     return { head: cls('head'), chest: cls('chest'), legs: cls('legs') };
   }
+  const BOT_ACC = [null, 'satchel', null, null, 'cape', 'apron']; // 자동 개척민 소품(v3.28)
   const outfitKey = (o) => `${o.head}|${o.chest}|${o.legs}`;
   function make(a, keep) {
     const player = a.id === (game.pid || 'p1'); // 멀티(v3.0): 다른 사람은 저마다 다른 옷
@@ -76,6 +77,8 @@ export function createActorsView(scene, game, hf, camera = null) {
       trousers: look ? 0x2b2724 : player ? 0x3b3f4a : TROUSERS[idx % TROUSERS.length],
       seed: look ? look.seed ?? 5 : player ? 2 : 3 + idx,
       body: look ? look.body || 'm' : player ? playerBody() : BODY_PATTERN[idx % BODY_PATTERN.length],
+      hat: look ? look.hat : undefined,
+      acc: look ? look.acc : player ? null : BOT_ACC[idx % BOT_ACC.length],
     });
     if (look?.tint) model.setTints(look.tint);
     scene.add(model.root);

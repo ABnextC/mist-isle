@@ -51,6 +51,18 @@ function wall(tier, def, side, level, low) {
     const c = s * len / 2;
     add('planksDark', alongX ? box(0.2, h, 0.2, { x: c, y: y0 + h / 2, z: at }) : box(0.2, h, 0.2, { x: at, y: y0 + h / 2, z: c }));
   }
+  // 허리판(v3.28): 여관·술집·상점은 1층 안쪽 벽 아랫부분에 판자를 대고 윗단에 가로대를 둔다(밋밋한 회반죽 벽 보완)
+  if (level === 0 && !low && PUBLIC.has(tier)) {
+    const inner = side === 'front' ? -1 : side === 'back' || side === 'left' ? 1 : -1;
+    const o = at + inner * (TH / 2 + 0.022);
+    for (const [a, b] of spans) {
+      const w = b - a - 0.2;
+      const c = (a + b) / 2;
+      if (w <= 0.1) continue;
+      add('planks', alongX ? box(w, 0.45, 0.044, { x: c, y: 0.725, z: o }) : box(0.044, 0.45, w, { x: o, y: 0.725, z: c }));
+      add('planksDark', alongX ? box(w, 0.06, 0.07, { x: c, y: 0.98, z: o + inner * 0.012 }) : box(0.07, 0.06, w, { x: o + inner * 0.012, y: 0.98, z: c }));
+    }
+  }
   // 문틀·문 위 보
   if (side === 'front' && level === 0) {
     const top = low ? LOW : fh;

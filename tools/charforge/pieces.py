@@ -499,7 +499,7 @@ def head_robe(ctx, L, female, B=None):
     W = smooth_attr(tris, W, len(pos), iters=20)
     W = restrict_weights(ctx, W, ['head', 'neck', 'chest', 'clavL', 'clavR'])
     g = G(pos, tris, W, loose=0.35 * smoothstep(kn - 0.04, kn - 0.13, pos[:, 1]))
-    c = face_opening(pos, HF, 0.085 if not female else 0.08, HF['chin'] - 0.012, HF['eye_y'] + 0.06, round_k=0.75)
+    c = face_opening(pos, HF, 0.105 if not female else 0.098, HF['chin'] - 0.02, HF['eye_y'] + 0.075, round_k=0.75)
     g = clip_mesh(g, c)
     hood = finish(g, 'hood', 0.004, band=0.09, keep=0.7, bulge=0.6)
     parts = edge_tubes(hood, 0.0075, 'hood', pick=lambda P: P[:, 2].mean() > HF['zc'] + 0.02, lift=0.2, squash=0.85)

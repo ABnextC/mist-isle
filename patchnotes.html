@@ -48,6 +48,38 @@
   </header>
 
   <article>
+    <div class="ver"><h2>v3.29 후드 얼굴 구멍 넓히기</h2><span>2026-12-04 · 그래픽 패치</span></div>
+    <p class="lead">이번엔 파이썬 대장간(tools/charforge)으로 옷을 다시 구웠다. 후드 로브의 얼굴 구멍이 작아 얼굴이 거의 가려졌던 것을 넓혔다. 후드를 쓴 NPC는 8명이고, 플레이어가 로브 머리 장비를 끼어도 같은 모양이다.</p>
+    <img src="docs/img/v3.29-hood-before.png" alt="고치기 전: 작은 후드 구멍에 얼굴이 좁게 보이는 여관 주인" style="max-width:100%;height:auto;border-radius:6px;margin:6px 0 10px">
+    <img src="docs/img/v3.29-hood-f.png" alt="고친 뒤: 이마와 귀, 뺨이 드러나는 후드" style="max-width:100%;height:auto;border-radius:6px;margin:6px 0 10px">
+    <img src="docs/img/v3.29-hood-m.png" alt="고친 뒤: 숲의 은자 남자 후드" style="max-width:100%;height:auto;border-radius:6px;margin:6px 0 10px">
+    <h3>바뀐 것</h3>
+    <ul>
+      <li><b>후드 얼굴 구멍</b>(tools/charforge/pieces.py head_robe): 반폭을 남 8.5→10.5cm, 여 8.0→9.8cm로, 아래는 턱 −1.2→−2.0cm, 위는 눈 +6→+7.5cm로 넓혔다.</li>
+      <li>다시 구운 파일은 로브 묶음 넷(pioneer_m·f-robe .json·.bin)뿐이다. 나머지 묶음(경량·중량·몸·피부)은 바이트가 그대로 같다.</li>
+      <li>코어 규칙은 그대로다. 이주 63→64(엔진 표시), 데이터 판 64.</li>
+    </ul>
+    <h3>페르소나 후기</h3>
+    <p>화면 전용이라 돌리지 않았다. 관찰은 전부 내가 직접 찍은 화면에서 나왔다.</p>
+    <h3>후기 → 이번에 한 일</h3>
+    <table>
+      <tr><th>관찰(내가 직접 찍은 화면)</th><th>한 일</th></tr>
+      <tr><td>후드 쓴 NPC는 얼굴 구멍이 좁아 눈코입만 보인다</td><td>구멍을 넓혀 이마·귀·뺨이 드러난다(여·남 한 명씩 확인).</td></tr>
+    </table>
+    <h3>숫자</h3>
+    <table>
+      <tr><th>항목</th><th>값</th></tr>
+      <tr><td>얼굴 구멍 반폭(남/여)</td><td>8.5→10.5cm / 8.0→9.8cm</td></tr>
+      <tr><td>테스트</td><td>208개 통과 · 이주 63→64(엔진 표시) · 데이터 판 64</td></tr>
+    </table>
+    <h3>아직 안 된 것</h3>
+    <ul>
+      <li>민간인 옷 껍데기 종류 늘리기, 몸 모양 변주, 땅·벽 질감, UI 2차는 그대로다.</li>
+      <li>후드 구멍이 넓어져 머리카락이 후드 밖으로 비치는지, 밤·위에서 본 모습은 못 봤다. 위에서 보면 후드가 얼굴 구멍을 덮는지도 안 찍었다.</li>
+    </ul>
+  </article>
+
+  <article>
     <div class="ver"><h2>v3.28 모자 손질과 소품, 술집 허리판</h2><span>2026-12-04 · 그래픽 패치</span></div>
     <p class="lead">캐릭터 몸·옷 다시 굽기에 앞서, 코드만으로 되는 것부터 했다. 모자 챙이 눈을 가리던 것을 고치고, 앞치마·가죽 가방·망토·두건을 새로 만들어 직업에 맞게 달았다. 몸 모양과 옷 껍데기 자체는 아직 그대로다.</p>
     <img src="docs/img/v3.28-hat-cape.png" alt="챙 넓은 모자를 쓴 경비대장, 어깨에 망토" style="max-width:100%;height:auto;border-radius:6px;margin:6px 0 10px">

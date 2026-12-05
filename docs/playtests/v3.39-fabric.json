@@ -1,0 +1,5 @@
+{
+ "version": "3.39.0",
+ "note": "화면 전용. 생활 루프 숫자는 같음(재지 않음).",
+ "sources": ["KhronosGroup/glTF-Sample-Assets SheenChair (CC0-1.0)", "GlamVelvetSofa (Eric Chadwick, Wayfair LLC, CC-BY-4.0)"]
+}

@@ -142,7 +142,7 @@ export function clothMaterial(detail, detail2) {
             vec4 t = texture2D( uDetail, p.zy * 26.0 ) * w.x + texture2D( uDetail, p.xz * 26.0 ) * w.y + texture2D( uDetail, p.xy * 26.0 ) * w.z;
             return 0.25 + 0.6 * q + 0.15 * t.r;
           }
-          float f = ( kind == 0 ) ? 26.0 : ( kind == 1 ) ? 20.0 : ( kind == 2 ) ? 9.0 : 4.0;
+          float f = ( kind == 0 ) ? 6.5 : ( kind == 1 ) ? 6.0 : ( kind == 2 ) ? 9.0 : 4.0;
           f *= sc;
           vec4 a = texture2D( uDetail, p.zy * f );
           vec4 b = texture2D( uDetail, p.xz * f );
@@ -166,7 +166,7 @@ export function clothMaterial(detail, detail2) {
         gClothAO = vColor.a;
         vec3 cBase = uTint[ slot ] * vColor.r * 1.4;
         gClothH = detailH( vRest, normalize( vRestN ), kind, sp.z );
-        float dFq = ( kind == 4 ) ? 160.0 : ( kind == 5 ) ? 24.0 : ( kind == 0 ) ? 26.0 : ( kind == 1 ) ? 20.0 : ( kind == 2 ) ? 9.0 : 4.0;
+        float dFq = ( kind == 4 ) ? 160.0 : ( kind == 5 ) ? 24.0 : ( kind == 0 ) ? 6.5 : ( kind == 1 ) ? 6.0 : ( kind == 2 ) ? 9.0 : 4.0;
         float texPerPx = length( fwidth( vRest ) ) * dFq * sp.z * 512.0;
         float dFade = clamp( 1.6 - texPerPx * ( kind == 4 ? 2.2 : 0.6 ), 0.0, 1.0 );
         if ( kind == 4 ) {
@@ -180,7 +180,7 @@ export function clothMaterial(detail, detail2) {
           cBase *= gGap;
         }
         gClothH = mix( kind == 4 ? gGap : 0.5, gClothH, dFade );
-        cBase *= 0.93 + 0.14 * gClothH;
+        cBase *= 0.85 + 0.3 * gClothH;
         // 쓰던 흔적(v0.4.6): 볼록한 모서리는 닳고, 오목한 골엔 때, 땅에 가까울수록 먼지·흙. 큰 얼룩으로 고르지 않게
         {
           float conv = vColor.g;
@@ -237,7 +237,7 @@ export function clothMaterial(detail, detail2) {
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = sp.w;')
       .replace('#include <normal_fragment_maps>', `
         {
-          vec2 dH = vec2( dFdx( gClothH ), dFdy( gClothH ) ) * ( kind == 2 ? 0.9 : kind == 4 ? 1.6 : kind == 5 ? 1.4 : 1.2 );
+          vec2 dH = vec2( dFdx( gClothH ), dFdy( gClothH ) ) * ( kind == 2 ? 1.5 : kind == 4 ? 1.6 : kind == 5 ? 1.4 : 2.8 );
           vec3 sX = normalize( dFdx( -vViewPosition ) );
           vec3 sY = normalize( dFdy( -vViewPosition ) );
           vec3 R1 = cross( sY, normal );

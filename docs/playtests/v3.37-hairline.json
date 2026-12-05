@@ -1,0 +1,6 @@
+{
+ "version": "3.37.0",
+ "note": "화면 전용. 생활 루프 숫자는 같음(재지 않음).",
+ "hairline": {"frontBefore": 0.44, "frontAfter": 0.31},
+ "styles": 10
+}

@@ -1,0 +1,17 @@
+{
+ "version": "3.34.0",
+ "note": "화면 전용 패치. 생활 루프 숫자는 같음(재지 않음).",
+ "cloth": {
+  "sleeve": "0.012~0.026",
+  "shirt": "0.0085+blouse0.016",
+  "trousers": "0.02~0.026",
+  "vest": "shirt+0.014",
+  "lift": 14,
+  "gap": 0.006
+ },
+ "rejected": [
+  "torso hull band",
+  "lift 45"
+ ],
+ "charDirMB": 24.6
+}

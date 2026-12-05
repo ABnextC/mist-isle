@@ -113,7 +113,7 @@ def interp(arr, geo):
         t = t[:, None]
     return arr[a] * (1 - t) + arr[b] * t
 
-def shell(ctx, c, d_body, gid, smooth=0, smooth_lam=0.5, pin_rim=True):
+def shell(ctx, c, d_body, gid, smooth=0, smooth_lam=0.5, pin_rim=True, lift=0, lift_gain=0.9):
     """c: 몸 꼭짓점별 영역 값, d_body: 몸 꼭짓점별 띄울 거리(m). smooth: 드레이프 반복 수(오목한 곳만 메움)."""
     R = clip(ctx, c)
     geo, sv, tris = R['geo'], R['sv'], R['tris']
@@ -124,6 +124,21 @@ def shell(ctx, c, d_body, gid, smooth=0, smooth_lam=0.5, pin_rim=True):
     w /= np.maximum(w.sum(1, keepdims=True), 1e-9)
     gtris = sv[tris, 0].astype(np.int64)
     d = interp(d_body, geo)
+    d0 = d.copy()
+    if lift:
+        # 볼록한 몸 굴곡(가슴·사타구니·근육) 위로 천이 떠서 지나가게: 몸을 흐려 본 위치보다 튀어나온 만큼 더 띄운다
+        e2_ = edges_of(gtris, len(base))
+        e2_ = np.concatenate([e2_, e2_[:, ::-1]])
+        deg_ = np.maximum(np.bincount(e2_[:, 0], minlength=len(base)), 1)[:, None]
+        bs = base.copy()
+        for _ in range(lift):
+            sm = np.zeros_like(bs)
+            np.add.at(sm, e2_[:, 0], bs[e2_[:, 1]])
+            bs += (sm / deg_ - bs) * 0.5
+        o = ((base - bs) * nrm).sum(1)
+        lg = interp(lift_gain, geo) if np.ndim(lift_gain) else lift_gain
+        # 천이 닿는 받침면: 몸의 볼록한 굴곡(젖꼭지·가슴·근육)을 lg 비율만큼 깎은 면. 천은 이 면을 따라 늘어진다
+        base = base - nrm * (np.maximum(o, 0) * lg)[:, None]
     pos = base + nrm * d[:, None]
     # 테두리 꼭짓점
     rim = rim_vertices(gtris, len(pos))

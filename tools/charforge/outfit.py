@@ -141,15 +141,15 @@ def offsets(ctx, L, female=False):
     D = {}
     arm = np.clip((L.w_arm - 0.3) / 0.4, 0, 1)
     s = L.s_arm
-    sleeve = np.interp(s, [0, 0.5, 1.0, 1.5], [0.006, 0.009, 0.013, 0.017])
-    blouse = 0.008 * bump(y, L.y_belt + 0.004, L.y_belt + 0.03, L.y_belt + 0.07, L.y_belt + 0.15) * (0.6 + 0.4 * np.maximum(front, 0))
-    D['shirt'] = 0.0035 + blouse * (1 - arm) + (sleeve - 0.0035) * arm
+    sleeve = np.interp(s, [0, 0.5, 1.0, 1.5], [0.012, 0.017, 0.022, 0.026])
+    blouse = 0.016 * bump(y, L.y_belt + 0.004, L.y_belt + 0.03, L.y_belt + 0.07, L.y_belt + 0.15) * (0.6 + 0.4 * np.maximum(front, 0))
+    D['shirt'] = 0.0085 + blouse * (1 - arm) + (sleeve - 0.0085) * arm
     sl = L.s_leg
-    legd = np.interp(sl, [0, 0.3, 0.8, 1.02, 1.15, 1.6], [0.016, 0.024, 0.022, 0.017, 0.0095, 0.008])
+    legd = np.interp(sl, [0, 0.3, 0.8, 1.02, 1.15, 1.6], [0.02, 0.026, 0.024, 0.02, 0.0105, 0.008])
     lw = np.clip((L.w_leg - 0.2) / 0.5, 0, 1)
-    D['trousers'] = 0.0105 * (1 - lw) + legd * lw
+    D['trousers'] = 0.02 * (1 - lw) + legd * lw
     D['boots'] = np.interp(sl, [1.1, 1.2, 1.7, 1.95, 2.2], [0.019, 0.018, 0.014, 0.011, 0.007])
-    D['vest'] = np.maximum(D['shirt'] + 0.0055, 0.0125 * bump(y, -9, -8, L.y_belt + 0.03, L.y_belt + 0.06))
+    D['vest'] = np.maximum(D['shirt'] + 0.014, 0.0125 * bump(y, -9, -8, L.y_belt + 0.03, L.y_belt + 0.06))
     D['belt'] = np.full(len(P), 0.0175)
     D['scarf'] = 0.011 + 0.007 * np.maximum(front, 0)
     D['scarf_tri'] = np.maximum(D['vest'], D['shirt']) + 0.0045
@@ -181,6 +181,54 @@ def onehot(ctx, name):
     r = np.zeros(len(ctx.names))
     r[ctx.bi[name]] = 1
     return r
+
+def torso_band(g, mask_fn, y_lo, y_hi, extra=0.012, bins=34, angles=96, hang=0.99):
+    """높이 띠마다 xz 단면의 볼록 껍질 반지름까지 밀어낸다. 위 띠의 반지름이 아래로 hang 비율로 드리워져
+    가슴·허리 굴곡을 천이 곧게 덮는다(몸에 달라붙은 윤곽 제거)"""
+    from scipy.spatial import ConvexHull
+    pos = g['pos']
+    y = pos[:, 1]
+    sel = mask_fn(g) & (y > y_lo - 0.03) & (y < y_hi + 0.03)
+    w_ramp = np.clip((y - y_lo) / 0.03, 0, 1) * np.clip((y_hi - y) / 0.03, 0, 1)
+    edges = np.linspace(y_hi + 0.03, y_lo - 0.03, bins + 1)  # 위에서 아래로
+    prev = None
+    for b in range(bins):
+        m = sel & (y <= edges[b]) & (y > edges[b + 1])
+        idx = np.nonzero(m)[0]
+        if len(idx) < 8:
+            continue
+        q = pos[idx][:, [0, 2]]
+        c = q.mean(0)
+        try:
+            hull = ConvexHull(q)
+        except Exception:
+            continue
+        hp = q[hull.vertices]
+        hp2 = np.concatenate([hp, hp[:1]])
+        pts = np.concatenate([hp2[k] + (hp2[k + 1] - hp2[k]) * np.linspace(0, 1, 12)[:, None] for k in range(len(hp))])
+        d = pts - c
+        ang = np.arctan2(d[:, 1], d[:, 0])
+        rad = np.linalg.norm(d, axis=1)
+        ai = ((ang + np.pi) / (2 * np.pi) * angles).astype(int) % angles
+        rmax = np.zeros(angles)
+        np.maximum.at(rmax, ai, rad)
+        for _ in range(3):
+            z = rmax == 0
+            rmax[z] = np.maximum(np.roll(rmax, 1), np.roll(rmax, -1))[z]
+        if prev is not None:
+            rmax = np.maximum(rmax, prev * hang)
+        prev = rmax.copy()
+        dv = q - c
+        a = np.arctan2(dv[:, 1], dv[:, 0])
+        r = np.linalg.norm(dv, axis=1)
+        ai = ((a + np.pi) / (2 * np.pi) * angles).astype(int) % angles
+        rt = rmax[ai] + extra
+        k = w_ramp[idx]
+        nr = r + (np.maximum(rt, r) - r) * k
+        newq = c + dv / np.maximum(r, 1e-9)[:, None] * nr[:, None]
+        pos[idx, 0] = newq[:, 0]
+        pos[idx, 2] = newq[:, 1]
+    g['pos'] = pos
 
 def tube_band(g, s, ctx, lo, hi, extra=0.004, bins=26, angles=96):
     """다리마다 높이 띠로 나눠 xz 단면의 볼록 껍질 반지름까지 밀어낸다(천이 근육 골을 덮게)"""
@@ -251,9 +299,9 @@ def build_outfit(ctx, L, female=False, sole_h=0.02):
     meshes = {}
     parts = []
     S = {}
-    S['shirt'] = shell(ctx, Fd['shirt'], D['shirt'], GID['shirt'], smooth=30)
-    S['vest'] = shell(ctx, Fd['vest'], D['vest'], GID['vest'], smooth=35)
-    S['trousers'] = shell(ctx, Fd['trousers'], D['trousers'], GID['trousers'], smooth=40)
+    S['shirt'] = shell(ctx, Fd['shirt'], D['shirt'], GID['shirt'], smooth=260, lift=14, lift_gain=1.0)
+    S['vest'] = shell(ctx, Fd['vest'], D['vest'], GID['vest'], smooth=260, lift=14, lift_gain=1.0)
+    S['trousers'] = shell(ctx, Fd['trousers'], D['trousers'], GID['trousers'], smooth=200, lift=30, lift_gain=0.8 * (1 - np.clip((L.s_leg - 0.75) / 0.3, 0, 1)) * (L.w_leg > 0.3) + 0.8 * (L.w_leg <= 0.3))
     S['belt'] = shell(ctx, Fd['belt'], D['belt'], GID['belt'], smooth=6)
     # 바지 통: 허벅지~무릎 단면을 볼록하게(다리 근육을 따라 붙지 않고 천이 걸쳐지게) + 약간 여유
     tr = S['trousers']
@@ -266,7 +314,7 @@ def build_outfit(ctx, L, female=False, sole_h=0.02):
     tr['pos'] = tr['pos'] * (1 - low) + (tr['base'] + tr['nrm0'] * tr['d'][:, None]) * low
     S['scarf'] = shell(ctx, Fd['scarf'], D['scarf'], GID['scarf'], smooth=12)
     S['scarf_tri'] = shell(ctx, Fd['scarf_tri'], D['scarf_tri'], GID['scarf'], smooth=10)
-    layer_resolve(ctx, S, ['shirt', 'trousers', 'vest', 'scarf', 'scarf_tri', 'belt'], gap=0.003)
+    layer_resolve(ctx, S, ['shirt', 'trousers', 'vest', 'scarf', 'scarf_tri', 'belt'], gap=0.006)
     for k, v in S.items():
         meshes[k] = shell_mesh(v)
     # 걷은 소매: 소매 끝 고리 둘(팔 쪽)

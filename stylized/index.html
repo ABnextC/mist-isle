@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>안개섬 · 스타일화 캐릭터 시험</title>
+<script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js" } }</script>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(#cfe3ee 0%,#e9efe0 62%,#c9d8b0 62%,#a9bf8c 100%);font:14px/1.35 system-ui,sans-serif;color:#2b2a2e;touch-action:none}
+  canvas{display:block;width:100%;height:100%}
+  #ui{position:fixed;left:0;right:0;bottom:0;max-height:46%;overflow:auto;background:rgba(255,252,244,.94);border-top:2px solid #3a2e2a;padding:8px 10px 12px;box-sizing:border-box}
+  #ui h1{margin:0 0 6px;font-size:14px}
+  .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:5px 0}
+  .row b{width:44px;font-size:12px;color:#5a4a44}
+  button{border:2px solid #3a2e2a;background:#fff;border-radius:8px;padding:5px 9px;font:inherit;min-height:32px}
+  button.on{background:#ffd98a}
+  .sw{width:30px;height:30px;padding:0;border-radius:50%}
+  .sw.on{outline:3px solid #3a2e2a;outline-offset:1px}
+  #note{font-size:11px;color:#6b5f5a;margin-top:4px}
+</style></head>
+<body><canvas id="c"></canvas>
+<div id="ui"><h1>스타일화 캐릭터 시험 (본 게임과 별개)</h1><div id="rows"></div>
+<div id="note">끌어서 돌리기 · 두 손가락 모으기로 확대. 본 게임 파일은 건드리지 않은 시험판이야.</div></div>
+<script type="module" src="./char.js"></script>
+</body></html>

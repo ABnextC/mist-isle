@@ -7,7 +7,7 @@ import { P, merge } from './build.js';
 import { loadPack } from './charpack.js';
 import { skinMaterial, clothMaterial, eyeMaterial, lashMaterial, hairMaterial } from './charmat.js';
 import { buildAcc, WRAP_COLORS } from './acc.js';
-import { FACE_KEYS, faceOf } from './face.js';
+import { FACE_KEYS, faceOf, makeupOf } from './face.js';
 
 const BASE_URL = new URL('../../assets/char/', import.meta.url).href;
 const BODIES = { m: 'pioneer_m', f: 'pioneer_f' };
@@ -67,10 +67,10 @@ export function prepareActorBase() {
         return;
       }
       const T = pk.meta.textures;
-      const [A, B] = await Promise.all([loadTex(BASE_URL + T.skinA, true), loadTex(BASE_URL + T.skinB, false)]);
+      const [A, B, M] = await Promise.all([loadTex(BASE_URL + T.skinA, true), loadTex(BASE_URL + T.skinB, false), T.skinM ? loadTex(BASE_URL + T.skinM, false) : null]);
       let hair = null;
       if (T.hair) hair = await loadTex(BASE_URL + T.hair, false);
-      out.bodies[k] = { pk, A, B, hair };
+      out.bodies[k] = { pk, A, B, M, hair };
     }));
     out.ms = Math.round(performance.now() - t0);
     BASE = out;
@@ -107,6 +107,11 @@ const ROBES = [0x2e4a7a, 0x6e2a32, 0x2f5a3a, 0x4a3a6a, 0x6a4a2a];
 const SASHES = [0xb0472e, 0xc8a050, 0x8a2a2a, 0x3a6a8a, 0xd0c090];
 const HIDDEN = new THREE.MeshBasicMaterial({ visible: false });
 
+function applyMakeup(u, mk) {
+  u.uLip.value.set(mk.lip); u.uBlush.value.set(mk.blush); u.uShadow.value.set(mk.shadow);
+  u.uMkAmt.value.set(mk.amt[0], mk.amt[1], mk.amt[2], mk.amt[3]);
+}
+
 export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1, body = null, hat: hatOpt, acc = null, build = null, face = null, hairStyle = null, age, hairColor } = {}) {
   if (!BASE) throw new Error('prepareActorBase()를 먼저 기다려야 한다');
   const kind = body || (seed % 3 === 1 ? 'f' : 'm');
@@ -137,7 +142,8 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
   const hcIdx = hairColor ?? (age > 0.62 ? 8 + (seed % 2) : (seed * 3 + 1) % 8);
   const hairC = c3(HAIR_COLORS[hcIdx % HAIR_COLORS.length]);
   const hStyle = hairStyle || HAIR_STYLES[female ? 'f' : 'm'][(seed * 7 + 3) % 7];
-  const skinM = skinMaterial(B.A, B.B, BASE.tex.micro);
+  const skinM = skinMaterial(B.A, B.B, BASE.tex.micro, B.M);
+  applyMakeup(skinM.userData.u, makeupOf(seed, female, age, tone));
   skinM.userData.u.uTone.value.copy(tone);
   skinM.userData.u.uHair.value.copy(hairC);
   const clothM = clothMaterial(BASE.tex.detail, BASE.tex.detail2, BASE.tex.fabs);

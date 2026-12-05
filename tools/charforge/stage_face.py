@@ -53,7 +53,7 @@ def eye_texture(iris_uvs=None, size=512):
     mask = np.zeros((size, size), np.float32)
     for c in PUPILS:
         r = np.hypot(u - c[0], v - c[1])
-        mask = np.maximum(mask, np.clip((0.119 - r) / 0.01, 0, 1))
+        mask = np.maximum(mask, np.clip((0.138 - r) / 0.01, 0, 1))
     luma = (a * [0.3, 0.55, 0.15]).sum(2)
     sclera = a * 0.9 + 0.1 * luma[..., None]
     sclera = np.clip(sclera * [1.06, 1.03, 1.02], 0, 1)
@@ -62,7 +62,7 @@ def eye_texture(iris_uvs=None, size=512):
     rng = np.random.default_rng(11)
     for c in PUPILS:
         dx, dy = u - c[0], v - c[1]
-        rr = np.hypot(dx, dy) / 0.119
+        rr = np.hypot(dx, dy) / 0.138
         ang = np.arctan2(dy, dx)
         fib = sum(np.sin(ang * k + rng.uniform(0, 6.28)) * w for k, w in ((19, 0.5), (37, 0.35), (71, 0.25), (113, 0.2)))
         fib = 0.5 + 0.5 * np.clip(fib / 1.1, -1, 1)

@@ -317,7 +317,7 @@ def forge(name, preset, female, skin_size=1024, seed=1):
     headPos = np.array([b for b in bones if b[0] == 'head'][0][2])
     pk.mesh('hair', 'hair', {'position': (HC['pos'] - headPos, 'f32'), 'normal': (HC['nrm'], 'i16n'), 'uv': (HC['uv'], 'u16n'),
                              'color': (HC['col'], 'u8n'), 'aTan': (HC['tan'], 'i16n')}, HC['tris'], bone='head', extra={'origin': [float(x) for x in headPos]})
-    pk.meta['textures'] = {'skinA': f'{name}-skinA.webp', 'skinB': f'{name}-skinB.webp', 'eye': 'eye.webp', 'lash': 'lash.png', 'hair': 'hair.webp'}
+    pk.meta['textures'] = {'skinA': f'{name}-skinA.webp', 'skinB': f'{name}-skinB.webp', 'skinM': f'{name}-skinM.webp', 'eye': 'eye.webp', 'lash': 'lash.png', 'hair': 'hair.webp'}
     Hh = B['H']
     knuck = np.mean([Hh[f'finger{f}-1.R'] for f in (2, 3, 4, 5)], 0)
     wrist = np.array(Hh['wrist.R'])
@@ -366,6 +366,8 @@ def forge(name, preset, female, skin_size=1024, seed=1):
     Image.fromarray(A8, 'RGBA').save(f'{OUT}/{name}-skinA.webp', quality=90, method=6)
     B8 = (np.clip(R['B'], 0, 1) * 255).astype(np.uint8)
     Image.fromarray(B8, 'RGBA').save(f'{OUT}/{name}-skinB.webp', lossless=True, method=6)
+    M8 = (np.clip(R['M'], 0, 1) * 255).astype(np.uint8)
+    Image.fromarray(M8, 'RGBA').save(f'{OUT}/{name}-skinM.webp', lossless=True, method=6)
     eye_texture([e['iris_uv'] for e in E]).save(f'{OUT}/eye.webp', quality=92, method=6)
     lash_texture().save(f'{OUT}/lash.png', optimize=True)
     hair_texture().save(f'{OUT}/hair.webp', quality=88, alpha_quality=100, method=6)

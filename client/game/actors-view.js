@@ -155,6 +155,7 @@ export function createActorsView(scene, game, hf, camera = null) {
     }
     m.setMorph('blinkL', b);
     m.setMorph('blinkR', b);
+    m.setMorph('smile', 0.22); // v3.41 기본은 살짝 웃는 얼굴(굳은 표정이면 정이 안 간다)
     v.gazeIn -= dt;
     if (v.gazeIn <= 0) {
       v.gazeIn = 0.8 + Math.random() * 2.4;

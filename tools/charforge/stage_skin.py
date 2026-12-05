@@ -105,6 +105,9 @@ def stubble_mask(p, n, F, M):
     m = np.maximum(under_nose * (np.abs(p[:, 0]) < 0.03), below_cheek) * jaw * front * (1 - smoothstep(0.1, 0.4, lip))
     return np.clip(m, 0, 1)
 
+LINER_DY = 0.0072  # 주름 선에서 속눈썹 선까지 거리(m)
+
+
 def bake_skin(ctx, B, vis, size=1024, female=False, seed=1):
     T, TT, VT, P = ctx.T, ctx.TT, ctx.VT, ctx.P
     lab = orig_islands(ctx)
@@ -153,7 +156,7 @@ def bake_skin(ctx, B, vis, size=1024, female=False, seed=1):
     redc = np.array([0.88, 0.5, 0.46])
     red = 0.5 * mk['cheek'] ** 1.3 + 0.45 * mk['nose'] ** 1.5 + 0.14 * mk['ear'] ** 2 + 0.25 * mk['chin'] ** 2
     red = red * reg_head
-    col = col * (1 - 0.4 * red[:, None]) + redc * 0.4 * red[:, None]
+    col = col * (1 - 0.55 * red[:, None]) + redc * 0.55 * red[:, None]
     col = col * (1 - 0.22 * mk['bag'][:, None] ** 1.5) + np.array([0.72, 0.56, 0.55]) * 0.22 * mk['bag'][:, None] ** 1.5
     # v3.33 피부 디테일: 눈 둘레 그늘·팔자주름·입꼬리·코밑·낮은 주파수 붉은기
     col = col * (1 - 0.1 * mk['bag'][:, None] ** 1.2) + np.array([0.6, 0.45, 0.47]) * 0.1 * mk['bag'][:, None] ** 1.2
@@ -169,6 +172,7 @@ def bake_skin(ctx, B, vis, size=1024, female=False, seed=1):
     col = col * (1 - 0.4 * lid[:, None]) + np.array([0.7, 0.5, 0.48]) * 0.4 * lid[:, None]
     # v3.35 눈꺼풀 주름·안쪽 눈초리·윗눈꺼풀 그늘 (눈 관절 기준, 얼굴 앞면만)
     frontf = smoothstep(0.05, 0.35, nn[:, 2]) * reg_head
+    MK_shadow = np.zeros(len(t)); MK_liner = np.zeros(len(t))
     for sx, e in ((1, F['eL']), (-1, F['eR'])):
         x = (p[:, 0] - e[0]) * sx
         y = p[:, 1] - e[1]
@@ -176,6 +180,12 @@ def bake_skin(ctx, B, vis, size=1024, female=False, seed=1):
         yc = CREASE_Y + 0.0022 * np.sin(tt_ * np.pi) - 0.002 * tt_
         ext = smoothstep(-0.0165, -0.011, x) * (1 - smoothstep(0.014, 0.02, x))
         crease = (1 - smoothstep(0.0003, 0.0010, np.abs(y - yc))) * ext * frontf
+        # v3.41 화장 가면: 눈꺼풀 음영(주름 아래~위 조금, 바깥쪽이 더 진함)과 윗눈썹 선(속눈썹 라인)
+        sh = smoothstep(yc - 0.0085, yc - 0.004, y) * (1 - smoothstep(yc + 0.002, yc + 0.0075, y)) * ext * frontf
+        sh *= 0.65 + 0.35 * smoothstep(-0.004, 0.012, x)
+        MK_shadow = np.maximum(MK_shadow, sh)
+        ln = (1 - smoothstep(0.0004, 0.0016, np.abs(y - (yc - LINER_DY)))) * smoothstep(-0.0135, -0.008, x) * (1 - smoothstep(0.012, 0.0185, x)) * frontf
+        MK_liner = np.maximum(MK_liner, ln)
         col = col * (1 - 0.24 * crease[:, None]) + np.array([0.52, 0.34, 0.32]) * 0.24 * crease[:, None]
         zone = smoothstep(yc - 0.0075, yc - 0.002, y) * (1 - smoothstep(yc - 0.0005, yc + 0.0008, y)) * ext * frontf
         col = col * (1 - 0.10 * zone[:, None]) + np.array([0.66, 0.44, 0.42]) * 0.10 * zone[:, None]
@@ -187,8 +197,8 @@ def bake_skin(ctx, B, vis, size=1024, female=False, seed=1):
     vb = smoothstep(0.06, 0.2, lipmax) * (1 - smoothstep(0.2, 0.42, lipmax))
     col = col * (1 - 0.16 * vb[:, None]) + np.array([0.5, 0.3, 0.28]) * 0.16 * vb[:, None]
     lip = smoothstep(0.12, 0.5, np.maximum(mk['lipU'], mk['lipL']))
-    lipc = np.array([0.72, 0.43, 0.41]) if female else np.array([0.66, 0.44, 0.40])
-    lipm = lip * (0.7 if female else 0.6)
+    lipc = np.array([0.76, 0.38, 0.38]) if female else np.array([0.68, 0.42, 0.39])
+    lipm = lip * (0.9 if female else 0.75)
     up_dark = np.clip(mk['lipU'] - mk['lipL'] * 0.8, 0, 1) * lip
     col = col * (1 - lipm[:, None]) + lipc * lipm[:, None]
     col = col * (1 - 0.12 * up_dark[:, None])
@@ -238,6 +248,11 @@ def bake_skin(ctx, B, vis, size=1024, female=False, seed=1):
     img = lambda ch: np.zeros((size, size, ch), np.float32)
     A = img(4)
     Bt = img(4)
+    Mk = img(4)
+    Mk[yy, xx, 0] = np.clip(smoothstep(0.12, 0.5, np.maximum(mk['lipU'], mk['lipL'])), 0, 1)
+    Mk[yy, xx, 1] = np.clip(smoothstep(0.08, 0.6, mk['cheek']) * frontf, 0, 1)
+    Mk[yy, xx, 2] = np.clip(MK_shadow, 0, 1)
+    Mk[yy, xx, 3] = np.clip(MK_liner, 0, 1)
     hm_img = np.zeros((size, size), np.float32)
     mask = np.zeros((size, size), bool)
     mask[yy, xx] = True
@@ -254,5 +269,6 @@ def bake_skin(ctx, B, vis, size=1024, female=False, seed=1):
     Bt[yy, xx, 2] = np.clip(rough, 0.2, 0.95)
     Bt[yy, xx, 3] = hm
     A = dilate(A, mask, 10)
+    Mk = dilate(Mk, mask, 10)
     Bt[..., 2:] = dilate(Bt[..., 2:], mask, 10)
-    return dict(UV=UV, vpos=vpos, vuv=vuv, TI=TI, A=A, B=Bt, D=D, mask=mask, tex=(yy, xx, t, bary, p, nn))
+    return dict(UV=UV, vpos=vpos, vuv=vuv, TI=TI, A=A, B=Bt, M=Mk, D=D, mask=mask, tex=(yy, xx, t, bary, p, nn))

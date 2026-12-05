@@ -34,3 +34,20 @@ export function faceOf(seed, female, opt = {}) {
   if (opt.set) Object.assign(out, opt.set);
   return out;
 }
+
+// 화장(v3.41): 캐릭터마다 시드·나이·피부 밝기에 따라 입술·볼·눈 색과 진하기를 고른다. 남자는 거의 맨얼굴에 가깝게 옅다.
+const LIP_F = [0xc65a5f, 0xd0707a, 0xb3424f, 0xc9806f, 0x9c3c4c, 0xd88a84];     // 장미·핑크·베리·코랄 누드·와인·살구
+const LIP_M = [0xb0766c, 0xa96a64];
+const BLUSH = [0xe58a80, 0xe9958f, 0xd9787a, 0xefa08a];
+const SHADOW = [0x8b6a64, 0x80626f, 0x9a7658, 0x6f5a62, 0x8e6f6a]; // 토프·모브·브론즈·스모키·로즈브라운
+export function makeupOf(seed, female, age = 0.4, tone = null) {
+  const r = (k) => hash01(seed, 300 + k);
+  const pick = (arr, k) => arr[Math.floor(r(k) * arr.length) % arr.length];
+  const young = 1 - Math.max(0, Math.min(1, (age - 0.35) / 0.5)); // 나이 들수록 진한 색은 줄인다
+  const bold = 0.55 + 0.45 * r(9);
+  if (female) {
+    return { lip: pick(LIP_F, 1), blush: pick(BLUSH, 2), shadow: pick(SHADOW, 3),
+      amt: [0.5 + 0.35 * bold * (0.6 + 0.4 * young), 0.28 + 0.22 * r(4), 0.22 + 0.4 * r(5) * bold, 0.5 + 0.4 * r(6)] };
+  }
+  return { lip: pick(LIP_M, 1), blush: pick(BLUSH, 2), shadow: pick(SHADOW, 3), amt: [0.25 + 0.15 * r(4), 0.12 + 0.1 * r(5), 0.0, 0.12 * r(6)] };
+}

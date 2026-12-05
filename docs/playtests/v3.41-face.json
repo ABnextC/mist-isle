@@ -1,0 +1,23 @@
+{
+  "version": "3.41.0",
+  "kind": "graphics",
+  "ui_audit": {
+    "n": 168,
+    "problems": 0
+  },
+  "proportions": {
+    "M": {
+      "heads": [
+        7.31,
+        7.54
+      ]
+    },
+    "F": {
+      "heads": [
+        7.54,
+        7.87
+      ]
+    }
+  },
+  "note": "화면 전용 패치, 사진 비교(docs/img/v3.41-face.png)"
+}

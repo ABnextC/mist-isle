@@ -3,10 +3,11 @@
 import * as THREE from 'three';
 
 // 피부: skinA(RGB 바탕색 sRGB, A 주변 가림), skinB(RG 법선, B 거칠기, A 털 가면: 0.5↑ 정수리·눈썹, 0.5↓ 수염)
-export function skinMaterial(A, B, micro) {
+export function skinMaterial(A, B, micro, Mk) {
   const m = new THREE.MeshStandardMaterial({ map: A, normalMap: B, roughness: 1, metalness: 0 });
   m.normalScale.set(1, 1);
-  const U = { uTone: { value: new THREE.Color(1, 1, 1) }, uHair: { value: new THREE.Color(0.08, 0.05, 0.035) }, uSkinB: { value: B }, uMicro: { value: micro || B } };
+  const U = { uTone: { value: new THREE.Color(1, 1, 1) }, uHair: { value: new THREE.Color(0.08, 0.05, 0.035) }, uSkinB: { value: B }, uMicro: { value: micro || B }, uMkTex: { value: Mk || null }, uMkOn: { value: Mk ? 1 : 0 },
+    uLip: { value: new THREE.Color(0.7, 0.3, 0.3) }, uBlush: { value: new THREE.Color(0.9, 0.5, 0.45) }, uShadow: { value: new THREE.Color(0.5, 0.35, 0.35) }, uMkAmt: { value: new THREE.Vector4(0, 0, 0, 0) } };
   m.userData.u = U;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
@@ -14,7 +15,7 @@ export function skinMaterial(A, B, micro) {
       .replace('#include <common>', '#include <common>\nvarying vec3 vSP;\nvarying vec3 vSN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSP = position;\nvSN = normal;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vSP;\nvarying vec3 vSN;\nuniform sampler2D uMicro;\nfloat gMic = 0.0;\nfloat gMicF = 0.0;\nuniform vec3 uTone;\nuniform vec3 uHair;\nuniform sampler2D uSkinB;\nfloat gSkinAO = 1.0;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vSP;\nvarying vec3 vSN;\nuniform sampler2D uMicro;\nfloat gMic = 0.0;\nfloat gMicF = 0.0;\nuniform vec3 uTone;\nuniform vec3 uHair;\nuniform sampler2D uSkinB;\nuniform sampler2D uMkTex;\nuniform float uMkOn;\nuniform vec3 uLip;\nuniform vec3 uBlush;\nuniform vec3 uShadow;\nuniform vec4 uMkAmt;\nfloat gSkinAO = 1.0;')
       .replace('#include <map_fragment>', `
         vec4 sA = texture2D( map, vMapUv );
         vec4 sB = texture2D( uSkinB, vMapUv );
@@ -23,6 +24,15 @@ export function skinMaterial(A, B, micro) {
         float scalp = clamp( sB.a * 2.0 - 1.0, 0.0, 1.0 );
         float stub = clamp( 1.0 - sB.a * 2.0, 0.0, 1.0 );
         skinC = mix( skinC, uHair * 1.2, scalp * 0.95 );
+        if ( uMkOn > 0.5 ) {
+          // v3.41 화장: R 입술, G 볼, B 눈꺼풀 음영, A 아이라인. 색·세기는 캐릭터마다 다르다
+          vec4 mk = texture2D( uMkTex, vMapUv );
+          float sk = dot( skinC, vec3( 0.3, 0.59, 0.11 ) );
+          skinC = mix( skinC, uBlush * ( 0.75 + sk * 0.6 ), mk.g * uMkAmt.y );
+          skinC = mix( skinC, uShadow * ( 0.7 + sk * 0.7 ), mk.b * uMkAmt.z );
+          skinC = mix( skinC, uLip * ( 0.8 + sk * 0.4 ), mk.r * uMkAmt.x );
+          skinC *= 1.0 - 0.75 * mk.a * uMkAmt.w;
+        }
         float skL = dot( skinC, vec3( 0.3, 0.59, 0.11 ) );
         skinC = mix( skinC, vec3( skL ) * clamp( uHair * 2.0 + 0.06, 0.0, 0.9 ) * vec3( 1.0, 0.92, 0.86 ), stub * 0.92 );
         {
@@ -63,7 +73,7 @@ export function skinMaterial(A, B, micro) {
         vec3 wrapW = vec3( saturate( ( nlW + 0.32 ) / 1.32 ), saturate( ( nlW + 0.13 ) / 1.13 ), saturate( ( nlW + 0.09 ) / 1.09 ) );
         reflectedLight.directDiffuse += directLight.color * wrapW * diffuseBRDF * ( 1.0 - F );`);
   };
-  m.customProgramCacheKey = () => 'char-skin3';
+  m.customProgramCacheKey = () => 'char-skin4';
   return m;
 }
 
@@ -313,7 +323,7 @@ export function clothMaterial(detail, detail2, fabs) {
 
 // 눈: 바탕(흰자·홍채 회색) + A(홍채 가면) → 홍채 색. 가장자리(눈꺼풀 그늘) 어둡게
 export function eyeMaterial(tex) {
-  const m = new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.32, clearcoat: 1.0, clearcoatRoughness: 0.03, metalness: 0 });
+  const m = new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.32, clearcoat: 0.45, clearcoatRoughness: 0.03, metalness: 0, envMapIntensity: 0.35 });
   const U = { uIris: { value: new THREE.Color(0.32, 0.2, 0.11) } };
   m.userData.u = U;
   m.onBeforeCompile = (sh) => {
@@ -324,14 +334,21 @@ export function eyeMaterial(tex) {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uIris;\nvarying vec3 vEyeL;')
       .replace('#include <map_fragment>', `
+        float eCatch = 0.0;
         vec4 eT = texture2D( map, vMapUv );
         vec3 eC = mix( eT.rgb, uIris * eT.r * 2.4, eT.a );
         float rim = smoothstep( 0.55, 0.15, vEyeL.z );
         eC *= ( 1.0 - 0.55 * rim ) * mix( 0.86, 1.0, eT.a );
+        eC = mix( eC * vec3( 1.26, 1.2, 1.12 ), eC, eT.a );
         eC *= 1.0 - 0.35 * smoothstep( 0.18, 0.5, vEyeL.y );
-        diffuseColor.rgb *= eC;`);
+        diffuseColor.rgb *= eC;
+        // v3.41 눈빛: 눈동자 위쪽 바깥에 작은 하이라이트와 속눈썹 쪽 그늘을 넣어 생기를 준다
+        eCatch = smoothstep( 0.085, 0.03, distance( vEyeL.xy, vec2( -0.2, 0.2 ) ) ) * step( 0.5, vEyeL.z )
+               + 0.35 * smoothstep( 0.05, 0.015, distance( vEyeL.xy, vec2( 0.17, -0.17 ) ) ) * step( 0.5, vEyeL.z );`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        totalEmissiveRadiance += vec3( 1.0, 0.98, 0.95 ) * eCatch * 1.1;`);
   };
-  m.customProgramCacheKey = () => 'char-eye';
+  m.customProgramCacheKey = () => 'char-eye2';
   return m;
 }
 

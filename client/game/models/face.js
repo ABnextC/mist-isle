@@ -11,8 +11,8 @@ const hash01 = (seed, k) => {
 
 // 성별마다 조금 다른 쏠림(남: 턱·눈썹 뚜렷, 여: 입술·눈 크게). 값은 한 축의 평균 치우침.
 const BIAS = {
-  m: { fJaw: 0.4, fBrow: -0.1, fChin: 0.3, fLips: -0.3, fCheekFull: -0.15, fEyeSize: -0.15, fForehead: -0.3, fMouthW: 0.25, fFaceLen: 0.1, fEar: -0.4 },
-  f: { fJaw: -0.05, fLips: -0.35, fEyeSize: 0.0, fChin: 0.0, fNoseW: -0.1, fBrow: 0.1, fForehead: -0.3, fMouthW: 0.2, fCheekFull: -0.05, fEar: -0.4 },
+  m: { fJaw: 0.4, fBrow: -0.1, fChin: 0.3, fLips: -0.3, fCheekFull: -0.15, fEyeSize: 0.15, fEyeOpen: 0.25, fForehead: -0.3, fMouthW: 0.25, fFaceLen: 0.1, fEar: -0.4 },
+  f: { fJaw: -0.05, fLips: -0.35, fEyeSize: 0.25, fEyeOpen: 0.15, fChin: 0.0, fNoseW: -0.1, fBrow: 0.1, fForehead: -0.3, fMouthW: 0.2, fCheekFull: -0.05, fEar: -0.4 },
 };
 
 /** seed → { fFaceLen: 0.3, ... }. opt.age(0~1)는 fAge를, opt.set은 축 값을 덮어쓴다 */

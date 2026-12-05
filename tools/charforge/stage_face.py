@@ -58,6 +58,20 @@ def eye_texture(iris_uvs=None, size=512):
     sclera = a * 0.9 + 0.1 * luma[..., None]
     sclera = np.clip(sclera * [1.06, 1.03, 1.02], 0, 1)
     iris = np.clip(luma / 0.12 * 0.5, 0, 1)
+    # v3.35 홍채: 방사 섬유 + 안쪽 밝은 띠 + 바깥 테두리(윤부 고리) + 동공
+    rng = np.random.default_rng(11)
+    for c in PUPILS:
+        dx, dy = u - c[0], v - c[1]
+        rr = np.hypot(dx, dy) / 0.119
+        ang = np.arctan2(dy, dx)
+        fib = sum(np.sin(ang * k + rng.uniform(0, 6.28)) * w for k, w in ((19, 0.5), (37, 0.35), (71, 0.25), (113, 0.2)))
+        fib = 0.5 + 0.5 * np.clip(fib / 1.1, -1, 1)
+        zone = np.clip((1.0 - rr) / 0.01, 0, 1)
+        pat = 0.62 + 0.55 * fib
+        pat *= 1 + 0.45 * np.exp(-((rr - 0.5) / 0.12) ** 2)        # 동공 둘레 밝은 띠
+        pat *= 1 - 0.65 * np.clip((rr - 0.74) / 0.24, 0, 1) ** 1.2  # 바깥 테두리
+        pat *= np.clip((rr - 0.30) / 0.09, 0.03, 1)                  # 동공
+        iris = np.where(zone > 0, iris * (1 - zone) + np.clip(iris * pat * 1.15, 0, 1) * zone, iris)
     rgb = sclera * (1 - mask[..., None]) + iris[..., None] * mask[..., None]
     disc = np.zeros((size, size), np.float32)
     for c in PUPILS:
@@ -84,6 +98,8 @@ def lashes(B):
             u = (ax - ax.min()) / max(ax.max() - ax.min(), 1e-9)
             d, _ = body.query(p)
             v = 1 - (d - d.min()) / max(d.max() - d.min(), 1e-9)
+            if kind == 'dn':
+                v = 0.04 * v  # v3.35: 아랫속눈썹은 투명한 끝부분만 샘플링(세로 점처럼 보이던 것 제거)
             out.append(dict(kind=kind, side=side, vpos=vpos, uv=np.stack([u, v], 1), tris=TI))
     return out
 

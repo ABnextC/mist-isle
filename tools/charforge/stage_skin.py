@@ -48,6 +48,8 @@ def head_frame(B):
     eL, eR = np.array(H['eye.L']), np.array(H['eye.R'])
     return dict(eL=eL, eR=eR, eye_y=eL[1], mouth=np.array(H['oris04.L']), head=np.array(H['head']))
 
+CREASE_Y = 0.0125
+
 def smoothstep(a, b, x):
     t = np.clip((x - a) / (b - a), 0, 1)
     return t * t * (3 - 2 * t)
@@ -66,7 +68,7 @@ def brow_mask(p, n, F, female):
         yc = (0.0205 + 0.006 * np.sin(np.clip(t / peak, 0, 1) * np.pi / 2) - 0.010 * np.clip((t - peak) / (1 - peak), 0, 1) ** 1.4)
         if female:
             yc = yc + 0.0015 + 0.0015 * np.sin(t * np.pi)
-        half = (0.0031 if not female else 0.0025) * (1 - 0.6 * t) + 0.0009
+        half = (0.0040 if not female else 0.0031) * (1 - 0.6 * t) + 0.0011
         dy = np.abs(y - yc)
         m = (1 - smoothstep(half * 0.55, half, dy)) * smoothstep(-0.021, -0.016, x) * (1 - smoothstep(0.024, 0.03, x))
         m = m * front * inside_x
@@ -165,10 +167,31 @@ def bake_skin(ctx, B, vis, size=1024, female=False, seed=1):
     col += np.outer(flush, [0.03, -0.012, -0.012])
     lid = mk['lid'] ** 1.2
     col = col * (1 - 0.4 * lid[:, None]) + np.array([0.7, 0.5, 0.48]) * 0.4 * lid[:, None]
+    # v3.35 눈꺼풀 주름·안쪽 눈초리·윗눈꺼풀 그늘 (눈 관절 기준, 얼굴 앞면만)
+    frontf = smoothstep(0.05, 0.35, nn[:, 2]) * reg_head
+    for sx, e in ((1, F['eL']), (-1, F['eR'])):
+        x = (p[:, 0] - e[0]) * sx
+        y = p[:, 1] - e[1]
+        tt_ = np.clip((x + 0.016) / 0.034, 0, 1)
+        yc = CREASE_Y + 0.0022 * np.sin(tt_ * np.pi) - 0.002 * tt_
+        ext = smoothstep(-0.0165, -0.011, x) * (1 - smoothstep(0.014, 0.02, x))
+        crease = (1 - smoothstep(0.0003, 0.0010, np.abs(y - yc))) * ext * frontf
+        col = col * (1 - 0.24 * crease[:, None]) + np.array([0.52, 0.34, 0.32]) * 0.24 * crease[:, None]
+        zone = smoothstep(yc - 0.0075, yc - 0.002, y) * (1 - smoothstep(yc - 0.0005, yc + 0.0008, y)) * ext * frontf
+        col = col * (1 - 0.10 * zone[:, None]) + np.array([0.66, 0.44, 0.42]) * 0.10 * zone[:, None]
+        under = (1 - smoothstep(0.0, 0.0035, np.abs(y + 0.0125))) * smoothstep(-0.012, -0.004, x) * (1 - smoothstep(0.011, 0.017, x)) * frontf
+        col = col * (1 - 0.10 * under[:, None]) + np.array([0.6, 0.42, 0.42]) * 0.10 * under[:, None]
+        car = np.exp(-((x + 0.0135) ** 2 + (y + 0.0012) ** 2) / (2 * 0.0030 ** 2)) * frontf
+        col = col * (1 - 0.14 * car[:, None]) + np.array([0.84, 0.5, 0.46]) * 0.14 * car[:, None]
+    lipmax = np.maximum(mk['lipU'], mk['lipL'])
+    vb = smoothstep(0.06, 0.2, lipmax) * (1 - smoothstep(0.2, 0.42, lipmax))
+    col = col * (1 - 0.16 * vb[:, None]) + np.array([0.5, 0.3, 0.28]) * 0.16 * vb[:, None]
     lip = smoothstep(0.12, 0.5, np.maximum(mk['lipU'], mk['lipL']))
     lipc = np.array([0.72, 0.43, 0.41]) if female else np.array([0.66, 0.44, 0.40])
     lipm = lip * (0.7 if female else 0.6)
+    up_dark = np.clip(mk['lipU'] - mk['lipL'] * 0.8, 0, 1) * lip
     col = col * (1 - lipm[:, None]) + lipc * lipm[:, None]
+    col = col * (1 - 0.12 * up_dark[:, None])
     # 손: 손가락 마디·손끝 붉게
     knuck = np.zeros(len(t))
     nails = np.zeros(len(t))

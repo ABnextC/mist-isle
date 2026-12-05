@@ -7,6 +7,7 @@ from stage_skin import smoothstep, head_frame
 from meshutil import vertex_normals
 from noise import value3
 from hair import scalp_roots
+from stage_skin import scalp_mask
 
 class Collider:
     """머리·목 + 윗몸(어깨·가슴). 윗몸은 옷 두께만큼 더 띄운다"""
@@ -143,13 +144,15 @@ def f_bob(roots, rn, H, part_x=0.028):
 
 # ─────────────── 가닥 기르기 ───────────────
 
-def grow(H, roots, rn, fld, female, seed=0, steps=8, grav_k=1.0, inward=0.0, vol_k=1.0, jitter=0.18, clump_n=70):
+def grow(H, roots, rn, fld, female, seed=0, steps=8, grav_k=1.0, inward=0.0, vol_k=1.0, jitter=0.18, clump_n=70, wave=0.0, wave_f=1.3, edge=None, lvar=0.2):
     want, L, lift = fld
+    if edge is not None:
+        L = L * (0.5 + 0.5 * edge)  # v3.38: 머리선 가장자리는 짧고 가늘게(솜털처럼 이어지게)
     rng = np.random.default_rng(seed)
     n = len(roots)
     cid, cl_len, cl_dir = clumps(roots, clump_n, rng)
     jit = np.stack([value3(roots, 30, seed + k) - 0.5 for k in range(3)], 1) * jitter * 2.0 + cl_dir[cid] * 0.08 * jitter * 4 + rng.normal(0, 0.02, (n, 3))
-    Lr = L * (0.9 + 0.2 * cl_len[cid]) * (0.96 + 0.08 * rng.random(n))
+    Lr = L * (1 - lvar / 2 + lvar * cl_len[cid]) * (0.96 + 0.08 * rng.random(n))
     layer = rng.random(n)
     off0 = 0.0015 + 0.004 * layer
     vol = ((0.006 + 0.012 * layer) if female else (0.003 + 0.009 * layer)) * (0.6 + 0.8 * lift) * vol_k
@@ -158,11 +161,16 @@ def grow(H, roots, rn, fld, female, seed=0, steps=8, grav_k=1.0, inward=0.0, vol
     P, D = [p.copy()], [dirs.copy()]
     d = dirs.copy()
     g = np.array([0, -1.0, 0])
+    wph = (rng.random(clump_n) * 6.2832)[cid]
+    wam = wave * (0.5 + 1.0 * cl_len[cid])
     for s in range(1, steps + 1):
         t = s / steps
         step = (Lr / steps)[:, None]
         grav = (0.3 + 1.4 * (Lr / 0.12)) * (0.4 + t) * grav_k
         d = d + want * (0.35 * (1 - t)) + g * (grav[:, None] * 0.12)
+        if wave:
+            perp = _unit(np.cross(d, np.array([0, 0, 1.0])) + 1e-6)
+            d = d + perp * (wam * np.cos(wph + t * wave_f * 6.2832) * t * (1 - 0.5 * t))[:, None]
         if inward and t > 0.7:
             inw = H.c - p
             inw[:, 1] = 0
@@ -181,7 +189,7 @@ def _finish(P, layer, Lr):
     Dd = _unit(Dd)
     return P, Dd, layer, Lr
 
-def grow_gather(H, roots, rn, tie, tail_dir, tail_len, seed=0, steps_a=6, steps_b=7, ring=0.014, sway=0.35, bun=False):
+def grow_gather(H, roots, rn, tie, tail_dir, tail_len, seed=0, steps_a=6, steps_b=7, ring=0.014, sway=0.35, bun=False, vol=0.0):
     """묶음머리: 뿌리에서 묶는 점으로 머리 면을 따라 모였다가, 꼬리는 늘어지고 쪽은 감긴다"""
     rng = np.random.default_rng(seed)
     n = len(roots)
@@ -198,7 +206,7 @@ def grow_gather(H, roots, rn, tie, tail_dir, tail_len, seed=0, steps_a=6, steps_
         s = t * t * (3 - 2 * t)
         p = roots + rn * (0.0015 + 0.004 * layer)[:, None]
         p = p * (1 - s)[:, None] + tie_i * s[:, None] if np.ndim(s) else p * (1 - s) + tie_i * s
-        off = 0.0025 + 0.004 * layer + 0.008 * layer * np.sin(np.pi * t) * (1 - 0.6 * t)
+        off = 0.0025 + 0.004 * layer + 0.008 * layer * np.sin(np.pi * t) * (1 - 0.6 * t) + vol * np.sin(np.pi * min(1.0, t * 1.3)) * (0.5 + 0.5 * layer)
         p = H.push(p, off)
         P.append(p)
     pe = P[-1]
@@ -229,14 +237,14 @@ def grow_gather(H, roots, rn, tie, tail_dir, tail_len, seed=0, steps_a=6, steps_
 
 # ─────────────── 카드 ───────────────
 
-def cards(H, P, D, layer, seed=0, cols=8, w_base=0.036, taper=0.5, centers=None):
+def cards(H, P, D, layer, seed=0, cols=8, w_base=0.036, taper=0.5, centers=None, wscale=None):
     rng = np.random.default_rng(seed + 1)
     n, m, _ = P.shape
     pos, nrm, uv, tan, col, tris = [], [], [], [], [], []
     base = 0
     for i in range(n):
         Lpath = np.linalg.norm(np.diff(P[i], axis=0), axis=1).sum()
-        w0 = (w_base - 0.012 * layer[i]) * (0.85 + 0.3 * rng.random()) * float(np.clip(0.35 + Lpath / 0.07, 0.4, 1.0))
+        w0 = (w_base - 0.012 * layer[i]) * (0.85 + 0.3 * rng.random()) * float(np.clip(0.35 + Lpath / 0.07, 0.4, 1.0)) * (1.0 if wscale is None else float(wscale[i]))
         col_i = rng.integers(0, cols)
         u0 = col_i / cols
         twist = rng.normal(0, 0.2)
@@ -277,16 +285,16 @@ def cards(H, P, D, layer, seed=0, cols=8, w_base=0.036, taper=0.5, centers=None)
 STYLES = {
     # 남
     'crop':  dict(sex='m', n=1500, steps=6, fld=('short', 'crop'), w=0.02, taper=0.6),
-    'buzz':  dict(sex='m', n=1400, steps=3, fld=('short', 'buzz'), w=0.018, taper=0.4),
-    'swept': dict(sex='m', n=1700, steps=8, fld=('short', 'swept'), w=0.02, taper=0.6),
-    'mlong': dict(sex='m', n=1500, steps=11, fld=('long', 0.3, True), w=0.026, taper=0.35, torso=True, grav=1.3, inward=0.3),
-    'mtail': dict(sex='m', n=1300, gather=dict(tie=(0.0, -0.012, -0.108), tail=(0.0, -0.3, -1.0), tl=0.2, ring=0.016), w=0.026, taper=0.35),
+    'buzz':  dict(sex='m', n=1400, steps=3, fld=('short', 'buzz'), w=0.018, taper=0.4, soft=True),
+    'swept': dict(sex='m', n=1700, steps=8, fld=('short', 'swept'), w=0.02, taper=0.6, soft=True, wave=0.4, vol_k=1.5),
+    'mlong': dict(sex='m', n=1500, steps=11, fld=('long', 0.3, True), w=0.026, taper=0.35, torso=True, grav=1.3, inward=0.3, soft=True, wave=1.0, lvar=0.45),
+    'mtail': dict(sex='m', n=1300, gather=dict(tie=(0.0, -0.012, -0.108), tail=(0.0, -0.3, -1.0), tl=0.2, ring=0.016), w=0.026, taper=0.35, soft=True, vol=0.003),
     # 여
-    'bob':   dict(sex='f', n=1500, steps=9, fld=('bob',), w=0.026, taper=0.25, inward=0.4, grav=1.8),
-    'flong': dict(sex='f', n=1700, steps=12, fld=('long', 0.46, False), w=0.026, taper=0.3, torso=True, grav=1.3, inward=0.3),
-    'ftail': dict(sex='f', n=1400, gather=dict(tie=(0.0, 0.03, -0.103), tail=(0.0, -0.25, -1.0), tl=0.27, ring=0.017), w=0.026, taper=0.3),
-    'fbun':  dict(sex='f', n=1200, gather=dict(tie=(0.0, 0.03, -0.098), tail=(0.0, 0.0, -1.0), tl=0.0, ring=0.012, bun=True), w=0.024, taper=0.2),
-    'pixie': dict(sex='f', n=1400, steps=6, fld=('pixie',), w=0.02, taper=0.6),
+    'bob':   dict(sex='f', n=1500, steps=9, fld=('bob',), w=0.026, taper=0.25, inward=0.15, grav=1.8, soft=True, wave=0.6, vol_k=1.6, lvar=0.3),
+    'flong': dict(sex='f', n=1700, steps=12, fld=('long', 0.46, False), w=0.026, taper=0.3, torso=True, grav=1.3, inward=0.3, soft=True, wave=1.1, vol_k=1.5, lvar=0.45),
+    'ftail': dict(sex='f', n=1400, gather=dict(tie=(0.0, 0.03, -0.103), tail=(0.0, -0.25, -1.0), tl=0.27, ring=0.017), w=0.026, taper=0.3, soft=True, vol=0.003),
+    'fbun':  dict(sex='f', n=1200, gather=dict(tie=(0.0, 0.03, -0.098), tail=(0.0, 0.0, -1.0), tl=0.0, ring=0.012, bun=True), w=0.024, taper=0.2, soft=True, vol=0.003),
+    'pixie': dict(sex='f', n=1400, steps=6, fld=('pixie',), w=0.02, taper=0.6, soft=True, wave=0.2, vol_k=1.4),
 }
 
 def roots_for(ctx, B, style, seed=0):
@@ -298,10 +306,14 @@ def roots_for(ctx, B, style, seed=0):
 def make_style(H, roots, rn, style, seed=0):
     S = STYLES[style]
     female = S['sex'] == 'f'
+    edge = wsc = None
+    if S.get('soft'):
+        e = smoothstep(0.55, 0.95, scalp_mask(roots, rn, H.F, female))
+        edge, wsc = e, 0.55 + 0.45 * e
     if 'gather' in S:
         g = S['gather']
         P, D, layer, Lr, cen = grow_gather(H, roots, rn, H.c + np.array(g['tie']), np.array(g['tail']), g['tl'], seed=seed,
-                                      ring=g['ring'], bun=g.get('bun', False))
+                                      ring=g['ring'], bun=g.get('bun', False), vol=S.get('vol', 0.0))
     else:
         kind = S['fld']
         if kind[0] == 'short':
@@ -312,5 +324,6 @@ def make_style(H, roots, rn, style, seed=0):
             fld = f_pixie(roots, rn, H)
         else:
             fld = f_bob(roots, rn, H)
-        P, D, layer, Lr, cen = grow(H, roots, rn, fld, female, seed=seed, steps=S['steps'], grav_k=S.get('grav', 1.0), inward=S.get('inward', 0.0))
-    return cards(H, P, D, layer, seed=seed, w_base=S['w'], taper=S['taper'], centers=cen)
+        P, D, layer, Lr, cen = grow(H, roots, rn, fld, female, seed=seed, steps=S['steps'], grav_k=S.get('grav', 1.0), inward=S.get('inward', 0.0),
+                              wave=S.get('wave', 0.0), lvar=S.get('lvar', 0.2), vol_k=S.get('vol_k', 1.0), edge=edge)
+    return cards(H, P, D, layer, seed=seed, w_base=S['w'], taper=S['taper'], centers=cen, wscale=wsc)

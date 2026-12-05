@@ -1,0 +1,6 @@
+{
+ "version": "3.38.0",
+ "note": "화면 전용. 생활 루프 숫자는 같음(재지 않음).",
+ "kept": ["crop"],
+ "changed": ["buzz","swept","mlong","mtail","bob","flong","ftail","fbun","pixie"]
+}

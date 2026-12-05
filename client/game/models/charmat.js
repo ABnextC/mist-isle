@@ -31,9 +31,9 @@ export function skinMaterial(A, B, micro) {
           float mf = 26.0;
           vec4 mt = texture2D( uMicro, vSP.zy * mf ) * mw.x + texture2D( uMicro, vSP.xz * mf ) * mw.y + texture2D( uMicro, vSP.xy * mf ) * mw.z;
           float mpx = length( fwidth( vSP ) ) * mf * 512.0;
-          gMicF = clamp( 1.7 - mpx * 0.45, 0.0, 1.0 );
+          gMicF = clamp( 2.0 - mpx * 0.12, 0.0, 1.0 ) * clamp( 1.0 - 3.0 * stub, 0.25, 1.0 );
           gMic = mix( 0.5, mt.r, gMicF );
-          skinC *= 1.0 - 0.22 * mt.g * gMicF * ( 1.0 - scalp );
+          skinC *= 1.0 - 0.3 * mt.g * gMicF * ( 1.0 - scalp );
           skinC *= 1.0 + ( mt.b - 0.5 ) * 0.05 * gMicF;
         }
         diffuseColor.rgb *= skinC;`)
@@ -44,7 +44,7 @@ export function skinMaterial(A, B, micro) {
         mapN.xy *= normalScale;
         normal = normalize( tbn * mapN );
         {
-          vec2 dH = vec2( dFdx( gMic ), dFdy( gMic ) ) * 2.4;
+          vec2 dH = vec2( dFdx( gMic ), dFdy( gMic ) ) * 1.4;
           vec3 sX = normalize( dFdx( -vViewPosition ) );
           vec3 sY = normalize( dFdy( -vViewPosition ) );
           vec3 R1 = cross( sY, normal );
@@ -63,7 +63,7 @@ export function skinMaterial(A, B, micro) {
         vec3 wrapW = vec3( saturate( ( nlW + 0.32 ) / 1.32 ), saturate( ( nlW + 0.13 ) / 1.13 ), saturate( ( nlW + 0.09 ) / 1.09 ) );
         reflectedLight.directDiffuse += directLight.color * wrapW * diffuseBRDF * ( 1.0 - F );`);
   };
-  m.customProgramCacheKey = () => 'char-skin2';
+  m.customProgramCacheKey = () => 'char-skin3';
   return m;
 }
 
@@ -141,7 +141,7 @@ export function clothMaterial(detail, detail2, fabs) {
         varying float vRimM;
         varying vec3 vRest;
         varying vec3 vRestN;
-        const float FABK[4] = float[4]( 0.2, 0.18, 0.25, 0.3 );
+        const float FABK[4] = float[4]( 0.14, 0.13, 0.19, 0.22 );
         float gClothH = 0.0;
         float gClothAO = 1.0;
         float gGap = 1.0;
@@ -214,7 +214,9 @@ export function clothMaterial(detail, detail2, fabs) {
         gClothH = detailH( vRest, normalize( vRestN ), kind, sp.z );
         float dFq = ( kind == 4 ) ? 160.0 : ( kind == 5 ) ? 24.0 : ( kind == 0 ) ? 6.5 : ( kind == 1 ) ? 6.0 : ( kind == 2 ) ? 9.0 : 4.0;
         float texPerPx = length( fwidth( vRest ) ) * dFq * sp.z * ( gFabI >= 0 ? 1024.0 * FABK[ gFabI ] : 512.0 );
-        float dFade = clamp( 1.6 - texPerPx * ( kind == 4 ? 2.2 : gFabI >= 0 ? 0.22 : 0.6 ), 0.0, 1.0 );
+        float dFade = clamp( 1.6 - texPerPx * ( kind == 4 ? 2.2 : 0.6 ), 0.0, 1.0 );
+        // 직물: 명암·틈 그늘·거칠기는 밉맵이 알아서 평균내므로 그대로 쓰고, 요철(화면 미분)만 멀리서 지운다
+        float fabBump = clamp( 2.4 - texPerPx * 0.09, 0.0, 1.0 );
         if ( kind == 4 ) {
           // 가까이: 고리 하나하나, 멀리: 고리 줄(가로 줄무늬)과 반짝이는 결
           vec3 nn4 = abs( normalize( vRestN ) );
@@ -225,10 +227,10 @@ export function clothMaterial(detail, detail2, fabs) {
           gGap = mix( far4, 0.3 + 0.7 * gClothH, dFade );
           cBase *= gGap;
         }
-        gClothH = mix( kind == 4 ? gGap : 0.5, gClothH, dFade );
+        gClothH = mix( kind == 4 ? gGap : 0.5, gClothH, gFabI >= 0 ? fabBump : dFade );
         if ( gFabI >= 0 ) {
-          float fl = mix( 1.0, gFab.g + 0.5, 0.85 * dFade );
-          float fa = mix( 1.0, gFab.a, 0.6 * dFade );
+          float fl = mix( 1.0, gFab.g + 0.5, 0.9 );
+          float fa = mix( 1.0, gFab.a, 0.6 );
           cBase *= fl * fa;
         } else cBase *= 0.85 + 0.3 * gClothH;
         // 쓰던 흔적(v0.4.6): 볼록한 모서리는 닳고, 오목한 골엔 때, 땅에 가까울수록 먼지·흙. 큰 얼룩으로 고르지 않게
@@ -283,7 +285,7 @@ export function clothMaterial(detail, detail2, fabs) {
         float edgeW = 1.0 - smoothstep( 0.0, 0.004, vEdgeM );
         diffuseColor.rgb *= 1.0 - 0.14 * edgeW;
         if ( !gl_FrontFacing ) diffuseColor.rgb *= 0.45;`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp( sp.x + ( gFabI >= 0 ? ( gFab.b - ( gFabI == 0 ? 0.72 : gFabI == 1 ? 0.86 : gFabI == 2 ? 0.66 : 0.59 ) ) * 0.6 * dFade : ( gClothH - 0.5 ) * 0.12 ) + ( kind == 4 ? ( 1.0 - gGap ) * 0.4 : 0.0 ) + gDirt * 0.25 + gGrime * 0.15 - ( sp.w > 0.5 ? gWear * 0.14 : -gWear * 0.06 ), 0.05, 1.0 );')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp( sp.x + ( gFabI >= 0 ? ( gFab.b - ( gFabI == 0 ? 0.72 : gFabI == 1 ? 0.86 : gFabI == 2 ? 0.66 : 0.59 ) ) * 0.6 : ( gClothH - 0.5 ) * 0.12 ) + ( kind == 4 ? ( 1.0 - gGap ) * 0.4 : 0.0 ) + gDirt * 0.25 + gGrime * 0.15 - ( sp.w > 0.5 ? gWear * 0.14 : -gWear * 0.06 ), 0.05, 1.0 );')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = sp.w;')
       .replace('#include <normal_fragment_maps>', `
         {
@@ -305,7 +307,7 @@ export function clothMaterial(detail, detail2, fabs) {
           reflectedLight.indirectDiffuse += diffuseColor.rgb * fr * 0.35 * gClothAO;
         }`);
   };
-  m.customProgramCacheKey = () => 'char-cloth4';
+  m.customProgramCacheKey = () => 'char-cloth5';
   return m;
 }
 

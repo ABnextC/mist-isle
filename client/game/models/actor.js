@@ -49,11 +49,15 @@ export function prepareActorBase() {
     const t0 = performance.now();
     const out = { bodies: {} };
     const shared = await Promise.all([loadTex(BASE_URL + 'eye.webp', true), loadTex(BASE_URL + 'lash.png', true), loadTex(BASE_URL + 'detail.webp', false),
-      loadTex(BASE_URL + 'detail2.webp', false).catch(() => null)]);
-    const [eye, lash, detail, detail2] = shared;
+      loadTex(BASE_URL + 'detail2.webp', false).catch(() => null),
+      loadTex(BASE_URL + 'skin_micro.webp', false).catch(() => null),
+      ...['linen', 'wool', 'leather', 'canvas'].map((k) => loadTex(BASE_URL + 'fab_' + k + '.webp', false).catch(() => null))]);
+    const [eye, lash, detail, detail2, micro, ...fabs] = shared;
+    if (micro) { micro.wrapS = micro.wrapT = THREE.RepeatWrapping; micro.anisotropy = 8; }
+    for (const f of fabs) if (f) { f.wrapS = f.wrapT = THREE.RepeatWrapping; f.anisotropy = 8; }
     detail.wrapS = detail.wrapT = THREE.RepeatWrapping;
     if (detail2) detail2.wrapS = detail2.wrapT = THREE.RepeatWrapping;
-    out.tex = { eye, lash, detail, detail2 };
+    out.tex = { eye, lash, detail, detail2, fabs, micro };
     await Promise.all(Object.entries(BODIES).map(async ([k, id]) => {
       let pk;
       try {
@@ -133,10 +137,10 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
   const hcIdx = hairColor ?? (age > 0.62 ? 8 + (seed % 2) : (seed * 3 + 1) % 8);
   const hairC = c3(HAIR_COLORS[hcIdx % HAIR_COLORS.length]);
   const hStyle = hairStyle || HAIR_STYLES[female ? 'f' : 'm'][(seed * 7 + 3) % 7];
-  const skinM = skinMaterial(B.A, B.B);
+  const skinM = skinMaterial(B.A, B.B, BASE.tex.micro);
   skinM.userData.u.uTone.value.copy(tone);
   skinM.userData.u.uHair.value.copy(hairC);
-  const clothM = clothMaterial(BASE.tex.detail, BASE.tex.detail2);
+  const clothM = clothMaterial(BASE.tex.detail, BASE.tex.detail2, BASE.tex.fabs);
   const tints = clothM.userData.u.uTint.value;
   const lin = (hex) => new THREE.Color(hex);
   const set = (i, c) => tints[i].copy(c);

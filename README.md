@@ -66,6 +66,7 @@ Node 18 이상. 코어와 도구는 외부 패키지가 없다.
 - 마을 겉옷·체격(v3.30): 무릎 위 겉옷을 입은 NPC가 늘고, 사람마다 키와 몸집이 조금씩 다르다.
 - 얼굴·머리(v3.31): 사람마다 얼굴이 다르고, 머리 모양이 열 가지다.
 - 얼굴 현실감(v3.32): 눈썹·입술·비율·눈 색을 사람답게 고쳤다.
+- 질감 개발(v3.40): Poly Haven rough_linen·poly_wool_herringbone·brown_leather·hessian_380(CC0 1.0, zuujis-cc0 거울 저장소).
 - 진짜 천 질감(v3.39): Khronos 샘플 에셋 SheenChair(CC0), GlamVelvetSofa(Eric Chadwick·Wayfair, CC BY 4.0).
 - 머리 모양 손질(v3.38): 웨이브·길이 차이·가장자리 처리(크롭 제외 9종).
 - 머리선·옆머리(v3.37): 이마 선을 내리고 관자놀이를 채움.

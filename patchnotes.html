@@ -48,6 +48,49 @@
   </header>
 
   <article>
+    <div class="ver"><h2>v3.40 질감 개발: 직물·가죽·피부</h2><span>2026-12-06 · 그래픽 패치</span></div>
+    <p class="lead">사용자가 "최고의 질감을 만들어 보라, 엔진을 갈아엎어도 된다"고 했다. 엔진은 그대로 두고 질감을 새로 짰다. 공개 GitHub에 Poly Haven(CC0) 질감을 모아 둔 거울 저장소가 있어 거기서 직물·가죽 사진 질감을 받아 쓰고, 피부 미세 질감은 직접 만들었다.</p>
+    <img src="docs/img/v3.40-texture.png" alt="질감 전후 비교(위 v3.39, 아래 v3.40)" style="max-width:100%;height:auto;border-radius:6px;margin:6px 0 10px">
+    <h3>바뀐 것</h3>
+    <ul>
+      <li><b>직물 4종</b>: 리넨(셔츠·목수건)·모직(조끼·바지·로브)·가죽(장화·허리띠·갑옷)·삼베(배낭)에 실제 사진 질감을 붙였다. 높이·명암·거칠기·틈 그늘 네 장을 한 장에 담았다(1024²). 변환기는 tools/fabrics/pack_fabrics.py.</li>
+      <li><b>반복 크기</b>: 사진 크기 그대로 깔면 한 걸음만 떨어져도 올이 안 보인다. 그래서 실제보다 크게 깔았다(타일 한 장이 약 45~95cm 폭). 사실적인 크기가 아니라 읽히는 크기다.</li>
+      <li><b>피부 미세 질감</b>: 모공·피부결 타일(skin_micro.webp, 512²)을 절차적으로 만들어 피부 셰이더에 더했다. 가까이서만 보이고 멀어지면 저절로 사라진다.</li>
+      <li><b>머리 푸른 끝</b>: 하늘빛 반사가 검은 머리에 푸르게 스민 것이었다. 머리 반사를 약하게 하고 머리색으로 물들였다.</li>
+      <li>이주 74→75(엔진 표시), 데이터 판 75(tools/data/v340_texture.py).</li>
+    </ul>
+    <h3>출처(패치노트 표기)</h3>
+    <ul>
+      <li>Poly Haven rough_linen, poly_wool_herringbone, brown_leather, hessian_380: CC0 1.0. github.com/zuujis-cc0의 거울 저장소(polyhaven-textures-textiles-and-leather 1·2)에서 1k 맵을 받았다. 개별 제작자 이름은 확인하지 못했다.</li>
+      <li>피부 미세 질감은 외부 자료 없이 코드로 만들었다.</li>
+    </ul>
+    <h3>페르소나 후기</h3>
+    <p>화면 전용 패치라 생활 루프 숫자는 다시 재지 않았다. 후기는 전후 사진에서 나왔다: 조끼·소매에 올이 보이고, 경갑 가죽이 진짜 가죽 같다. 멀리서는 곱게 사라진다. 얼굴 피부는 가까이서만 달라진다.</p>
+    <h3>후기 → 이번에 한 일</h3>
+    <table>
+      <tr><th>관찰</th><th>한 일</th></tr>
+      <tr><td>조끼가 뭉개져 보임</td><td>실제 직물 질감과 결이 읽히는 크기.</td></tr>
+      <tr><td>가죽이 밋밋함</td><td>가죽 사진 질감(결·주름·거칠기).</td></tr>
+      <tr><td>피부가 플라스틱 같음</td><td>모공·피부결 미세 질감. 먼 거리에선 거의 안 보임(<b>절반만 고침</b>).</td></tr>
+      <tr><td>긴 머리 끝이 푸름</td><td>하늘 반사를 약화.</td></tr>
+      <tr><td>머리 가닥 질감, 포니테일 납작함</td><td><b>못 고쳤다</b>.</td></tr>
+    </table>
+    <h3>숫자</h3>
+    <table>
+      <tr><th>항목</th><th>값</th></tr>
+      <tr><td>새 질감 용량</td><td>직물 4장 합 약 3.9MB(WebP), 피부 76KB</td></tr>
+      <tr><td>옷 셰이더 표본</td><td>종류마다 삼면 투영 3번(한 조각엔 한 종류만)</td></tr>
+      <tr><td>테스트</td><td>208개 통과 · ui_audit 문제 0(168건)</td></tr>
+    </table>
+    <h3>아직 안 된 것</h3>
+    <ul>
+      <li>머리 가닥 사진 질감과 피부 사진 질감은 못 구했다(공개 CC0에 없음). 포니테일·묶음머리 납작함, 눈 깜빡임, 직업 옷 모양은 그대로다.</li>
+      <li>휴대폰 성능은 재지 못했다. 직물 질감이 늘어 첫 로딩이 약 4MB 커졌다.</li>
+      <li>node tools/audit.js 전수 점검은 이번에도 못 돌렸다.</li>
+    </ul>
+  </article>
+
+  <article>
     <div class="ver"><h2>v3.39 진짜 천 질감</h2><span>2026-12-05 · 그래픽 패치</span></div>
     <p class="lead">사용자가 "내가 받을 수 있는 것들로 최선의 결과물을 만들어 보라"고 했다. 외부 사이트는 막혀 있어 GitHub의 Khronos glTF 샘플 에셋(공개 저장소)에서 실제 천 질감을 받아 옷 셰이더에 넣었다. 왼쪽이 이전, 오른쪽이 이후다.</p>
     <img src="docs/img/v3.39-fabric.png" alt="옷 질감 전후 비교(위 남성 조끼, 아래 여성 허리띠와 소매)" style="max-width:100%;height:auto;border-radius:6px;margin:6px 0 10px">

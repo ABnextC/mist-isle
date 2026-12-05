@@ -3,15 +3,18 @@
 import * as THREE from 'three';
 
 // 피부: skinA(RGB 바탕색 sRGB, A 주변 가림), skinB(RG 법선, B 거칠기, A 털 가면: 0.5↑ 정수리·눈썹, 0.5↓ 수염)
-export function skinMaterial(A, B) {
+export function skinMaterial(A, B, micro) {
   const m = new THREE.MeshStandardMaterial({ map: A, normalMap: B, roughness: 1, metalness: 0 });
   m.normalScale.set(1, 1);
-  const U = { uTone: { value: new THREE.Color(1, 1, 1) }, uHair: { value: new THREE.Color(0.08, 0.05, 0.035) }, uSkinB: { value: B } };
+  const U = { uTone: { value: new THREE.Color(1, 1, 1) }, uHair: { value: new THREE.Color(0.08, 0.05, 0.035) }, uSkinB: { value: B }, uMicro: { value: micro || B } };
   m.userData.u = U;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vSP;\nvarying vec3 vSN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSP = position;\nvSN = normal;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uTone;\nuniform vec3 uHair;\nuniform sampler2D uSkinB;\nfloat gSkinAO = 1.0;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vSP;\nvarying vec3 vSN;\nuniform sampler2D uMicro;\nfloat gMic = 0.0;\nfloat gMicF = 0.0;\nuniform vec3 uTone;\nuniform vec3 uHair;\nuniform sampler2D uSkinB;\nfloat gSkinAO = 1.0;')
       .replace('#include <map_fragment>', `
         vec4 sA = texture2D( map, vMapUv );
         vec4 sB = texture2D( uSkinB, vMapUv );
@@ -22,13 +25,34 @@ export function skinMaterial(A, B) {
         skinC = mix( skinC, uHair * 1.2, scalp * 0.95 );
         float skL = dot( skinC, vec3( 0.3, 0.59, 0.11 ) );
         skinC = mix( skinC, vec3( skL ) * clamp( uHair * 2.0 + 0.06, 0.0, 0.9 ) * vec3( 1.0, 0.92, 0.86 ), stub * 0.92 );
+        {
+          vec3 mw = pow( abs( normalize( vSN ) ), vec3( 4.0 ) );
+          mw /= ( mw.x + mw.y + mw.z );
+          float mf = 26.0;
+          vec4 mt = texture2D( uMicro, vSP.zy * mf ) * mw.x + texture2D( uMicro, vSP.xz * mf ) * mw.y + texture2D( uMicro, vSP.xy * mf ) * mw.z;
+          float mpx = length( fwidth( vSP ) ) * mf * 512.0;
+          gMicF = clamp( 1.7 - mpx * 0.45, 0.0, 1.0 );
+          gMic = mix( 0.5, mt.r, gMicF );
+          skinC *= 1.0 - 0.22 * mt.g * gMicF * ( 1.0 - scalp );
+          skinC *= 1.0 + ( mt.b - 0.5 ) * 0.05 * gMicF;
+        }
         diffuseColor.rgb *= skinC;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = sB.b;')
       .replace('#include <normal_fragment_maps>', `
         vec3 mapN = vec3( sB.rg * 2.0 - 1.0, 0.0 );
         mapN.z = sqrt( saturate( 1.0 - dot( mapN.xy, mapN.xy ) ) );
         mapN.xy *= normalScale;
-        normal = normalize( tbn * mapN );`)
+        normal = normalize( tbn * mapN );
+        {
+          vec2 dH = vec2( dFdx( gMic ), dFdy( gMic ) ) * 2.4;
+          vec3 sX = normalize( dFdx( -vViewPosition ) );
+          vec3 sY = normalize( dFdy( -vViewPosition ) );
+          vec3 R1 = cross( sY, normal );
+          vec3 R2 = cross( normal, sX );
+          float det = dot( sX, R1 ) * faceDirection;
+          vec3 grad = sign( det ) * ( dH.x * R1 + dH.y * R2 );
+          normal = normalize( abs( det ) * normal - grad );
+        }`)
       .replace('#include <aomap_fragment>', `
         reflectedLight.indirectDiffuse += diffuseColor.rgb * 0.22 * gSkinAO;
         reflectedLight.indirectDiffuse *= gSkinAO;
@@ -39,7 +63,7 @@ export function skinMaterial(A, B) {
         vec3 wrapW = vec3( saturate( ( nlW + 0.32 ) / 1.32 ), saturate( ( nlW + 0.13 ) / 1.13 ), saturate( ( nlW + 0.09 ) / 1.09 ) );
         reflectedLight.directDiffuse += directLight.color * wrapW * diffuseBRDF * ( 1.0 - F );`);
   };
-  m.customProgramCacheKey = () => 'char-skin';
+  m.customProgramCacheKey = () => 'char-skin2';
   return m;
 }
 
@@ -77,12 +101,13 @@ const BAND = [
 export const CLOTH_SLOTS = SLOT.length;
 const NT = 24; // uTint 크기(21 수실, 22 수 띠 바탕)
 
-export function clothMaterial(detail, detail2) {
+export function clothMaterial(detail, detail2, fabs) {
+  const fb = (i) => (fabs && fabs[i]) || detail;
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, side: THREE.FrontSide, shadowSide: THREE.BackSide });
   const tints = [];
   for (let i = 0; i < NT; i++) tints.push(new THREE.Color(1, 1, 1));
   const pad = (arr) => { const out = arr.map((s) => new THREE.Vector4(...s)); while (out.length < NT) out.push(new THREE.Vector4(0.9, 0, 1, 0)); return out; };
-  const U = { uTint: { value: tints }, uDetail: { value: detail }, uDetail2: { value: detail2 || detail }, uSlot: { value: pad(SLOT) }, uBand: { value: pad(BAND) },
+  const U = { uTint: { value: tints }, uDetail: { value: detail }, uDetail2: { value: detail2 || detail }, uFab0: { value: fb(0) }, uFab1: { value: fb(1) }, uFab2: { value: fb(2) }, uFab3: { value: fb(3) }, uSlot: { value: pad(SLOT) }, uBand: { value: pad(BAND) },
     uSway: { value: new THREE.Vector3() }, uSwayT: { value: 0 }, uFlutter: { value: 0 } };
   m.userData.u = U;
   m.onBeforeCompile = (sh) => {
@@ -105,11 +130,18 @@ export function clothMaterial(detail, detail2) {
         uniform vec4 uBand[${NT}];
         uniform sampler2D uDetail;
         uniform sampler2D uDetail2;
+        uniform sampler2D uFab0;
+        uniform sampler2D uFab1;
+        uniform sampler2D uFab2;
+        uniform sampler2D uFab3;
+        vec4 gFab = vec4( 0.5, 0.5, 0.7, 1.0 );
+        int gFabI = -1;
         varying float vMat;
         varying float vEdgeM;
         varying float vRimM;
         varying vec3 vRest;
         varying vec3 vRestN;
+        const float FABK[4] = float[4]( 0.2, 0.18, 0.25, 0.3 );
         float gClothH = 0.0;
         float gClothAO = 1.0;
         float gGap = 1.0;
@@ -129,6 +161,15 @@ export function clothMaterial(detail, detail2) {
           vec2 a = abs( fract( vec2( p.x + p.y, p.x - p.y ) ) - 0.5 ) * 2.0;
           return smoothstep( 0.0, 0.3, min( a.x, a.y ) );
         }
+        vec4 fabTri( vec3 p, vec3 w, float f, int fi ) {
+          vec2 a = p.zy * f;
+          vec2 b = p.xz * f;
+          vec2 c = p.xy * f;
+          if ( fi == 0 ) return texture2D( uFab0, a ) * w.x + texture2D( uFab0, b ) * w.y + texture2D( uFab0, c ) * w.z;
+          if ( fi == 1 ) return texture2D( uFab1, a ) * w.x + texture2D( uFab1, b ) * w.y + texture2D( uFab1, c ) * w.z;
+          if ( fi == 2 ) return texture2D( uFab2, a ) * w.x + texture2D( uFab2, b ) * w.y + texture2D( uFab2, c ) * w.z;
+          return texture2D( uFab3, a ) * w.x + texture2D( uFab3, b ) * w.y + texture2D( uFab3, c ) * w.z;
+        }
         float detailH( vec3 p, vec3 n, int kind, float sc ) {
           vec3 w = pow( abs( n ), vec3( 4.0 ) );
           w /= ( w.x + w.y + w.z );
@@ -144,6 +185,10 @@ export function clothMaterial(detail, detail2) {
           }
           float f = ( kind == 0 ) ? 6.5 : ( kind == 1 ) ? 6.0 : ( kind == 2 ) ? 9.0 : 4.0;
           f *= sc;
+          if ( gFabI >= 0 ) {
+            gFab = fabTri( p, w, f * FABK[ gFabI ], gFabI );
+            return gFab.r;
+          }
           vec4 a = texture2D( uDetail, p.zy * f );
           vec4 b = texture2D( uDetail, p.xz * f );
           vec4 c = texture2D( uDetail, p.xy * f );
@@ -165,10 +210,11 @@ export function clothMaterial(detail, detail2) {
         int kind = int( sp.y + 0.5 );
         gClothAO = vColor.a;
         vec3 cBase = uTint[ slot ] * vColor.r * 1.4;
+        gFabI = ( kind == 0 ) ? ( slot == 7 ? 3 : 0 ) : ( kind == 1 ) ? 1 : ( kind == 2 && slot != 8 ) ? 2 : -1;
         gClothH = detailH( vRest, normalize( vRestN ), kind, sp.z );
         float dFq = ( kind == 4 ) ? 160.0 : ( kind == 5 ) ? 24.0 : ( kind == 0 ) ? 6.5 : ( kind == 1 ) ? 6.0 : ( kind == 2 ) ? 9.0 : 4.0;
-        float texPerPx = length( fwidth( vRest ) ) * dFq * sp.z * 512.0;
-        float dFade = clamp( 1.6 - texPerPx * ( kind == 4 ? 2.2 : 0.6 ), 0.0, 1.0 );
+        float texPerPx = length( fwidth( vRest ) ) * dFq * sp.z * ( gFabI >= 0 ? 1024.0 * FABK[ gFabI ] : 512.0 );
+        float dFade = clamp( 1.6 - texPerPx * ( kind == 4 ? 2.2 : gFabI >= 0 ? 0.22 : 0.6 ), 0.0, 1.0 );
         if ( kind == 4 ) {
           // 가까이: 고리 하나하나, 멀리: 고리 줄(가로 줄무늬)과 반짝이는 결
           vec3 nn4 = abs( normalize( vRestN ) );
@@ -180,7 +226,11 @@ export function clothMaterial(detail, detail2) {
           cBase *= gGap;
         }
         gClothH = mix( kind == 4 ? gGap : 0.5, gClothH, dFade );
-        cBase *= 0.85 + 0.3 * gClothH;
+        if ( gFabI >= 0 ) {
+          float fl = mix( 1.0, gFab.g + 0.5, 0.85 * dFade );
+          float fa = mix( 1.0, gFab.a, 0.6 * dFade );
+          cBase *= fl * fa;
+        } else cBase *= 0.85 + 0.3 * gClothH;
         // 쓰던 흔적(v0.4.6): 볼록한 모서리는 닳고, 오목한 골엔 때, 땅에 가까울수록 먼지·흙. 큰 얼룩으로 고르지 않게
         {
           float conv = vColor.g;
@@ -233,11 +283,11 @@ export function clothMaterial(detail, detail2) {
         float edgeW = 1.0 - smoothstep( 0.0, 0.004, vEdgeM );
         diffuseColor.rgb *= 1.0 - 0.14 * edgeW;
         if ( !gl_FrontFacing ) diffuseColor.rgb *= 0.45;`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp( sp.x + ( gClothH - 0.5 ) * 0.12 + ( kind == 4 ? ( 1.0 - gGap ) * 0.4 : 0.0 ) + gDirt * 0.25 + gGrime * 0.15 - ( sp.w > 0.5 ? gWear * 0.14 : -gWear * 0.06 ), 0.05, 1.0 );')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp( sp.x + ( gFabI >= 0 ? ( gFab.b - ( gFabI == 0 ? 0.72 : gFabI == 1 ? 0.86 : gFabI == 2 ? 0.66 : 0.59 ) ) * 0.6 * dFade : ( gClothH - 0.5 ) * 0.12 ) + ( kind == 4 ? ( 1.0 - gGap ) * 0.4 : 0.0 ) + gDirt * 0.25 + gGrime * 0.15 - ( sp.w > 0.5 ? gWear * 0.14 : -gWear * 0.06 ), 0.05, 1.0 );')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = sp.w;')
       .replace('#include <normal_fragment_maps>', `
         {
-          vec2 dH = vec2( dFdx( gClothH ), dFdy( gClothH ) ) * ( kind == 2 ? 1.5 : kind == 4 ? 1.6 : kind == 5 ? 1.4 : 2.8 );
+          vec2 dH = vec2( dFdx( gClothH ), dFdy( gClothH ) ) * ( kind == 2 ? 1.5 : kind == 4 ? 1.6 : kind == 5 ? 1.4 : gFabI >= 0 ? 2.0 : 2.8 );
           vec3 sX = normalize( dFdx( -vViewPosition ) );
           vec3 sY = normalize( dFdy( -vViewPosition ) );
           vec3 R1 = cross( sY, normal );
@@ -255,7 +305,7 @@ export function clothMaterial(detail, detail2) {
           reflectedLight.indirectDiffuse += diffuseColor.rgb * fr * 0.35 * gClothAO;
         }`);
   };
-  m.customProgramCacheKey = () => 'char-cloth3';
+  m.customProgramCacheKey = () => 'char-cloth4';
   return m;
 }
 
@@ -321,6 +371,8 @@ export function hairMaterial(tex, soft = false) {
       .replace('#include <aomap_fragment>', `
         reflectedLight.indirectDiffuse += diffuseColor.rgb * 0.18 * gHairAO;
         reflectedLight.indirectDiffuse *= gHairAO;
+        // 하늘빛 반사가 검은 머리를 푸르게 물들이지 않게: 약하게, 머리색으로 물들인다
+        reflectedLight.indirectSpecular *= 0.3 * mix( vec3( 1.0 ), uHair * 7.0 + vec3( 0.12 ), 0.7 );
         reflectedLight.directDiffuse *= mix( 0.6, 1.0, gHairAO );
         #if NUM_DIR_LIGHTS > 0
         {
@@ -342,6 +394,6 @@ export function hairMaterial(tex, soft = false) {
         }
         #endif`);
   };
-  m.customProgramCacheKey = () => (soft ? 'char-hair-soft' : 'char-hair');
+  m.customProgramCacheKey = () => (soft ? 'char-hair-soft2' : 'char-hair2');
   return m;
 }

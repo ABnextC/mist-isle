@@ -12,7 +12,7 @@ const hash01 = (seed, k) => {
 // 성별마다 조금 다른 쏠림(남: 턱·눈썹 뚜렷, 여: 입술·눈 크게). 값은 한 축의 평균 치우침.
 const BIAS = {
   // 미형(v3.36): 코는 작고 오뚝, 광대는 살짝 높게, 턱선은 갸름(V라인), 눈은 크고 끝이 살짝 올라감, 이마·귀는 작게
-  m: { fJaw: 0.1, fBrow: -0.1, fChin: 0.2, fLips: -0.05, fCheekFull: -0.3, fCheekBone: 0.3, fEyeSize: 0.15, fEyeOpen: 0.25, fEyeTilt: 0.3, fEyeSpace: -0.1,
+  m: { fJaw: 0.1, fBrow: -0.1, fChin: 0.2, fLips: -0.05, fCheekFull: -0.3, fCheekBone: 0.3, fEyeSize: 0.0, fEyeOpen: -0.05, fEyeTilt: 0.3, fEyeSpace: -0.1,
     fForehead: -0.4, fMouthW: 0.0, fFaceLen: -0.1, fEar: -0.5, fNoseW: -0.4, fNoseL: -0.15, fNoseProj: 0.1, fNoseTip: 0.25, fNoseBridge: -0.3, fMouthTilt: 0.2, fHeadShape: 0.2 },
   f: { fJaw: -0.5, fLips: 0.2, fCheekFull: -0.2, fCheekBone: 0.35, fEyeSize: 0.25, fEyeOpen: 0.15, fEyeTilt: 0.35, fEyeSpace: -0.1, fChin: -0.25,
     fNoseW: -0.5, fNoseL: -0.2, fNoseProj: 0.05, fNoseTip: 0.35, fNoseBridge: -0.35, fBrow: 0.15, fForehead: -0.4, fMouthW: -0.05, fFaceLen: -0.15, fEar: -0.5, fMouthTilt: 0.25, fHeadShape: 0.3 },

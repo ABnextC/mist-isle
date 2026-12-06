@@ -86,7 +86,7 @@ def scalp_mask(p, n, F, female):
     az = np.arctan2(d[:, 0], d[:, 2])                     # 앞 0, 옆 ±π/2, 뒤 ±π
     a = np.abs(az)
     # 앞(이마 선)은 높고, 관자놀이에서 내려가고, 귀 위(옆)를 지나 뒤통수 아래(목덜미)까지
-    hairline = np.interp(a, [0, 0.45, 0.8, 1.15, 1.45, 1.75, 2.3, np.pi], [0.12, 0.11, 0.04, -0.07, -0.34, -0.5, -0.85, -1.0])  # v3.42 앞 0.31→0.12(이마 낮춤) / v3.37: 이마 선을 더 내림(앞 0.44→0.31), 관자놀이·구레나룻 채움
+    hairline = np.interp(a, [0, 0.45, 0.8, 1.15, 1.45, 1.75, 2.3, np.pi], [0.12, 0.11, 0.04, -0.07, -0.34, -0.62, -1.1, -1.22])  # v3.42 앞 0.31→0.12(이마 낮춤) / v3.37: 이마 선을 더 내림(앞 0.44→0.31), 관자놀이·구레나룻 채움
     if female:
         hairline = hairline - 0.02
     m = smoothstep(hairline - 0.02, hairline + 0.07, el) ** 1.3
@@ -225,7 +225,8 @@ def bake_skin(ctx, B, vis, size=1024, female=False, seed=1):
     q = p[:, 0] * rot[:, 1] - p[:, 1] * rot[:, 0]
     strands = 0.5 + 0.5 * np.sin(q * 2 * np.pi / 0.0016 + 3 * value3(p, 700, seed + 3))
     browd = bm * (0.78 + 0.22 * strands) * reg_head  # v3.42: 눈썹 결 대비를 낮춤(거친 긁힘 → 부드러운 눈썹)
-    scalp = scalp_mask(p, nn, F, female) * reg_head
+    reg_hs = bake_attr(ctx.w('head', 'neck')[vpos], TI, t, bary)
+    scalp = scalp_mask(p, nn, F, female) * np.clip(reg_hs, 0, 1)  # v3.43: 목덜미까지 머리색 바탕
     hairm = np.clip(scalp, 0, 1)
     stub = np.zeros(len(t)) if female else stubble_mask(p, nn, F, mk) * reg_head
     if not female:

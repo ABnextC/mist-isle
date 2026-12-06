@@ -1,0 +1,9 @@
+{
+  "version": "3.43.0",
+  "kind": "graphics",
+  "roots_min_y": {
+    "before": 1.547,
+    "after": 1.481
+  },
+  "note": "화면 전용, docs/img/v3.43-hairline.png"
+}

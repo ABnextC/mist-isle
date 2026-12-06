@@ -76,6 +76,7 @@ def f_short(roots, rn, H, kind, part_x=0.028):
         want = want * (1 - fr[:, None]) + bang * fr[:, None]
         L = 0.02 + 0.032 * top + 0.046 * fr
         lift = 0.12 + 0.22 * top * (1 - fr) - 0.05 * fr
+        L = L * (1 - 0.55 * smoothstep(-0.05, -0.12, y))  # 목덜미 쪽은 짧게(땋은 줄처럼 흘러내리지 않게)
     else:  # swept: 가르마에서 한쪽으로 길게 넘긴다
         sw = np.stack([side * 1.0, -0.55 * n1, 0.25 * n1], 1)
         want = want * (1 - top[:, None] * 0.75) + sw * (top[:, None] * 0.75)
@@ -83,6 +84,7 @@ def f_short(roots, rn, H, kind, part_x=0.028):
         want = want * (1 - fr[:, None]) + bang * fr[:, None]
         L = 0.024 + 0.06 * top * (1 - 0.3 * backw) + 0.032 * fr
         lift = 0.2 + 0.25 * top * (1 - fr) - 0.1 * fr
+        L = L * (1 - 0.55 * smoothstep(-0.05, -0.12, y))
     return want, L, lift
 
 def f_pixie(roots, rn, H, part_x=0.03):
@@ -288,11 +290,11 @@ STYLES = {
     'buzz':  dict(sex='m', n=1400, steps=3, fld=('short', 'buzz'), w=0.018, taper=0.4, soft=True),
     'swept': dict(sex='m', n=1700, steps=8, fld=('short', 'swept'), w=0.02, taper=0.6, soft=True, wave=0.4, vol_k=1.5),
     'mlong': dict(sex='m', n=1500, steps=11, fld=('long', 0.3, True), w=0.026, taper=0.35, torso=True, grav=1.3, inward=0.3, soft=True, wave=1.0, lvar=0.45),
-    'mtail': dict(sex='m', n=1300, gather=dict(tie=(0.0, -0.012, -0.108), tail=(0.0, -0.3, -1.0), tl=0.2, ring=0.016), w=0.026, taper=0.35, soft=True, vol=0.003),
+    'mtail': dict(sex='m', n=1300, gather=dict(tie=(0.0, -0.012, -0.108), tail=(0.0, -0.3, -1.0), tl=0.2, ring=0.016), w=0.026, taper=0.35, soft=True, vol=0.005),
     # 여
     'bob':   dict(sex='f', n=1500, steps=9, fld=('bob',), w=0.026, taper=0.25, inward=0.15, grav=1.8, soft=True, wave=0.6, vol_k=1.6, lvar=0.3),
     'flong': dict(sex='f', n=1700, steps=12, fld=('long', 0.46, False), w=0.026, taper=0.3, torso=True, grav=1.3, inward=0.3, soft=True, wave=1.1, vol_k=1.5, lvar=0.45),
-    'ftail': dict(sex='f', n=1400, gather=dict(tie=(0.0, 0.03, -0.103), tail=(0.0, -0.25, -1.0), tl=0.27, ring=0.017), w=0.026, taper=0.3, soft=True, vol=0.003),
+    'ftail': dict(sex='f', n=1400, gather=dict(tie=(0.0, 0.03, -0.103), tail=(0.0, -0.25, -1.0), tl=0.27, ring=0.017), w=0.026, taper=0.3, soft=True, vol=0.005),
     'fbun':  dict(sex='f', n=1200, gather=dict(tie=(0.0, 0.03, -0.098), tail=(0.0, 0.0, -1.0), tl=0.0, ring=0.012, bun=True), w=0.024, taper=0.2, soft=True, vol=0.003),
     'pixie': dict(sex='f', n=1400, steps=6, fld=('pixie',), w=0.02, taper=0.6, soft=True, wave=0.2, vol_k=1.4),
 }
@@ -308,7 +310,7 @@ def make_style(H, roots, rn, style, seed=0):
     female = S['sex'] == 'f'
     edge = wsc = None
     if S.get('soft'):
-        e = smoothstep(0.55, 0.95, scalp_mask(roots, rn, H.F, female))
+        e = smoothstep(0.42, 0.9, scalp_mask(roots, rn, H.F, female))
         edge, wsc = e, 0.55 + 0.45 * e
     if 'gather' in S:
         g = S['gather']

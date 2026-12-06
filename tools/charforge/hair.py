@@ -42,21 +42,25 @@ def scalp_roots(ctx, B, n_roots, female, seed=0, min_dist=0.005):
     F = head_frame(B)
     N = vertex_normals(P, T)
     hw = ctx.w('head')
+    hw = ctx.w('head', 'neck')  # v3.43: 목덜미(머리뼈 아래 목 가중치 구역)까지 뿌리를 뽑는다
     ok = (hw[T] > 0.6).all(1)
     tri = T[ok]
     cen = P[tri].mean(1)
     cn = N[tri].mean(1)
     m = scalp_mask(cen, cn, F, female)
-    tri = tri[m > 0.55]
+    tri = tri[m > 0.12]  # v3.43: 이마 선을 삼각형 단위가 아닌 점 단위로 자르려고 넓게 잡고 아래서 점마다 거른다
     a = 0.5 * np.linalg.norm(np.cross(P[tri[:, 1]] - P[tri[:, 0]], P[tri[:, 2]] - P[tri[:, 0]]), axis=1)
     rng = np.random.default_rng(seed)
-    k = rng.choice(len(tri), size=n_roots * 4, p=a / a.sum())
+    k = rng.choice(len(tri), size=n_roots * 8, p=a / a.sum())
     r1 = np.sqrt(rng.random(len(k)))
     r2 = rng.random(len(k))
     w = np.stack([1 - r1, r1 * (1 - r2), r1 * r2], 1)
     pts = (P[tri[k]] * w[..., None]).sum(1)
     nrm = (N[tri[k]] * w[..., None]).sum(1)
     nrm /= np.linalg.norm(nrm, axis=1, keepdims=True)
+    u_edge = rng.random(len(pts))  # 가장자리는 단칼이 아니라 성기게(밀도 감쇠): 가발 같은 곧은 선과 계단 이빨을 함께 피한다
+    keep_m = scalp_mask(pts, nrm, F, female) > 0.42 + 0.4 * u_edge
+    pts, nrm = pts[keep_m], nrm[keep_m]
     # 포아송 원판 솎기
     keep = []
     tree_pts = []

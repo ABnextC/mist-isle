@@ -63,6 +63,8 @@ def race_units(p, unit, w):
 def build(p, extra=()):
     V, VT, F, G = base()
     mods = macro_mods(p) + [(n, w) for n, w in p.get('mods', {}).items()] + list(extra)
+    for unit, w in p.get('units', {}).items():  # v3.43: 표정 단위를 기본 얼굴에 섞는다(입술 다문 기본형)
+        mods += race_units(p, unit, w)
     out = V.copy()
     for name, w in mods:
         if abs(w) < 1e-6:

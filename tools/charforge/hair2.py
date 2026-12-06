@@ -74,14 +74,14 @@ def f_short(roots, rn, H, kind, part_x=0.028):
     if kind == 'crop':
         bang = np.stack([-0.55 * n1, -0.8 * n1, 0.45 * n1], 1)
         want = want * (1 - fr[:, None]) + bang * fr[:, None]
-        L = 0.02 + 0.032 * top + 0.032 * fr
+        L = 0.02 + 0.032 * top + 0.046 * fr
         lift = 0.12 + 0.22 * top * (1 - fr) - 0.05 * fr
     else:  # swept: 가르마에서 한쪽으로 길게 넘긴다
         sw = np.stack([side * 1.0, -0.55 * n1, 0.25 * n1], 1)
         want = want * (1 - top[:, None] * 0.75) + sw * (top[:, None] * 0.75)
         bang = np.stack([-1.0 * n1, -0.7 * n1, 0.35 * n1], 1)
         want = want * (1 - fr[:, None]) + bang * fr[:, None]
-        L = 0.024 + 0.06 * top * (1 - 0.3 * backw) + 0.02 * fr
+        L = 0.024 + 0.06 * top * (1 - 0.3 * backw) + 0.032 * fr
         lift = 0.2 + 0.25 * top * (1 - fr) - 0.1 * fr
     return want, L, lift
 
@@ -97,7 +97,7 @@ def f_pixie(roots, rn, H, part_x=0.03):
     want = want * (1 - fr[:, None]) + bang * fr[:, None]
     topw = np.stack([-0.35 * n1, -0.4 * n1, 0.6 * n1], 1)
     want = want * (1 - 0.6 * top[:, None]) + topw * (0.6 * top[:, None])
-    L = 0.03 + 0.03 * top + 0.025 * fr
+    L = 0.03 + 0.03 * top + 0.036 * fr
     lift = 0.25 + 0.2 * top - 0.1 * fr
     return want, L, lift
 

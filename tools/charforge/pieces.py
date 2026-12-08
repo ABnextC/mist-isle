@@ -761,7 +761,7 @@ def legs_robe(ctx, L, female):
 
 
 def legs_light(ctx, L, female):
-    g = trouser_shell(ctx, L, 'lthr', extra=0.003)
+    g = trouser_shell(ctx, L, 'lthr', extra=0.006)  # v3.45: 가죽 바지를 조금 두껍게
     tr = finish(g, 'lthr', 0.0035, band=0.06, keep=0.6)
     parts = []
     for side in ('L', 'R'):
@@ -931,9 +931,9 @@ def chest_light(ctx, L, female):
         parts.append(sdf_part(bfn, bc - 0.02, bc + 0.02, 0.0011, wr, 'metal', target=220))
     # 어깨받이(가죽 두 겹)
     for side in ('L', 'R'):
-        parts += limb_plate(ctx, L, 'arm', side, -0.02, 0.3, lambda s, th: 0.024 + 0.005 * smoothstep(0.0, 0.3, s), 1.4, slot='lthr', thick=0.0045,
+        parts += limb_plate(ctx, L, 'arm', side, -0.02, 0.3, lambda s, th: 0.02 + 0.004 * smoothstep(0.0, 0.3, s), 1.35, slot='lthr', thick=0.0045,
                             R=10, A=18, center_ang=np.pi / 2, rivet=0.03, rim_r=0.0032)
-        parts += limb_plate(ctx, L, 'arm', side, 0.22, 0.46, lambda s, th: 0.029 + 0.004 * smoothstep(0.22, 0.46, s), 1.25, slot='lthr', thick=0.0045,
+        parts += limb_plate(ctx, L, 'arm', side, 0.22, 0.46, lambda s, th: 0.025 + 0.004 * smoothstep(0.22, 0.46, s), 1.2, slot='lthr', thick=0.0045,
                             R=8, A=16, center_ang=np.pi / 2, rivet=0.03, rim_r=0.0032)
         # 팔뚝 가리개(가죽 통) + 양 끝 단
         g, ss = limb_loft(ctx, L, 'arm', side, 1.38, 1.86, lambda s, th: 0.021 + 0.004 * smoothstep(1.5, 1.86, s), R=10, A=32)

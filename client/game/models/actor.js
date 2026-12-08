@@ -326,8 +326,8 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
         // 두건: 머리에 붙는 얕은 둥근 천. 뒤에 매듭 꼬리가 달린다.
         col = WRAP_COLORS[seed % WRAP_COLORS.length];
         const yw = eyeY + 0.05;
-        add(rw * 1.08, yw - 0.004); add(rw * 1.11, yw + 0.012); add(rw * 1.1, yw + 0.04); add(rw * 1.06, top - 0.025);
-        add(rw * 0.88, top + 0.012); add(rw * 0.5, top + 0.026); add(0.001, top + 0.03);
+        add(rw * 1.0, yw - 0.004); add(rw * 1.03, yw + 0.012); add(rw * 1.02, yw + 0.04); add(rw * 1.0, top - 0.03);
+        add(rw * 0.84, top + 0.006); add(rw * 0.5, top + 0.02); add(0.001, top + 0.024);
       } else {
         col = [0x5b5a50, 0x3a4a52, 0x6a5a44][seed % 3];
         add(0.001, top + 0.03); add(rw * 0.7, top + 0.025); add(rw * 1.0, top - 0.02); add(rw * 1.05, y0 + 0.01);

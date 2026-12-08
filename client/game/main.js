@@ -298,7 +298,21 @@ async function boot() {
   const guide = createGuide(view.scene, ground.hf);
   let questNow = null;
   let lastQuest = -1e9;
-  const cam = createCamera(view.camera, ground.hf);
+  // 카메라가 남의 건물 벽 속에 들어가지 않게: 내가 그 건물 안에 있을 때만 안에 둔다
+  const SOLID = { house: 1, cabin: 1, lighthouse: 1, watchtower: 1, tower_old: 1, tent: 0.85, tent_black: 0.85, tent_red: 0.85, tent_white: 0.85 };
+  let solids = null;
+  let solidsN = -1;
+  const inSolid = (s, x, z) => Math.hypot(x - s.x, z - s.z) < s.r * SOLID[s.kind];
+  const cam = createCamera(view.camera, ground.hf, (x, z, tx, tz) => {
+    const b = game.interiorAt(x, z);
+    if (b && b !== game.interiorAt(tx, tz)) return true;
+    if (solidsN !== game.statics.length) {
+      solidsN = game.statics.length;
+      solids = game.statics.filter((s) => SOLID[s.kind] && s.r);
+    }
+    for (const s of solids) if (Math.abs(x - s.x) < 5 && Math.abs(z - s.z) < 5 && inSolid(s, x, z) && !inSolid(s, tx, tz)) return true;
+    return false;
+  });
   window.__mist.cam = cam;
   window.__mist.actorsView = actorsView;
   {

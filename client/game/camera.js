@@ -2,7 +2,7 @@
 
 import * as THREE from 'three';
 
-export function createCamera(camera, terrain) {
+export function createCamera(camera, terrain, blocked = null) {
   const st = { yaw: 0, pitch: 0.38, dist: 9 };
   const target = new THREE.Vector3();
   let first = true;
@@ -55,6 +55,20 @@ export function createCamera(camera, terrain) {
       let x = tg.x - Math.sin(yaw) * cp * dist;
       let z = tg.z - Math.cos(yaw) * cp * dist;
       let y = tg.y + Math.sin(pitch) * dist;
+      // 건물 벽 안으로 카메라가 들어가면 안쪽 면이 안 그려져 밖이 비쳐 보인다(v3.50): 남의 건물이면 건물 밖까지 끌어당긴다
+      if (blocked && blocked(x, z, tg.x, tg.z)) {
+        let lo = 0;
+        let hi = 1;
+        for (let i = 0; i < 7; i++) {
+          const mid = (lo + hi) / 2;
+          if (blocked(tg.x + (x - tg.x) * mid, tg.z + (z - tg.z) * mid, tg.x, tg.z)) hi = mid;
+          else lo = mid;
+        }
+        const k = Math.max(0.12, lo - 0.02);
+        x = tg.x + (x - tg.x) * k;
+        z = tg.z + (z - tg.z) * k;
+        y = tg.y + (y - tg.y) * k;
+      }
       const ground = Math.max(terrain.height(x, z), 0) + 0.7;
       if (y < ground) y = ground;
       camera.position.set(x, y, z);

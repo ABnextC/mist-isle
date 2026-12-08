@@ -1582,7 +1582,7 @@ async function boot() {
   window.__mist.warm = warmInfo;
   console.info('[warm]', warmInfo);
   // 갑옷 옷 조각 묶음은 게임을 시작한 뒤 천천히 미리 받아 둔다(갈아입을 때 바로 바뀌게)
-  setTimeout(() => { for (const c of ARMOR_CLASSES) loadClassPack(playerBody(), c); }, 6000);
+  setTimeout(() => { for (const c of ARMOR_CLASSES) loadClassPack(playerBody(), c === 'heavy' ? 'knight' : c); }, 6000);
   last = performance.now();
 
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(false); });

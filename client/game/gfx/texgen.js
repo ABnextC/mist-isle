@@ -9,6 +9,54 @@ import { NOISE, BAKE } from './glsl.js';
 
 // 지형 배열 순서. terrain.js가 이 번호로 층을 고른다.
 export const TERRAIN_LAYERS = ['grass', 'litter', 'dirt', 'sand', 'rock', 'gravel'];
+// v3.46: CC0 사진 재질(ambientCG). 층 이름 → 색 보정(곱)·노멀 세기. 실패하면 그 층은 기존 절차 텍스처를 쓴다.
+const PHOTO_URL = new URL('../../assets/ter/', import.meta.url).href;
+const PHOTO = {
+  grass: { tint: [1.45, 1.42, 1.15], nStr: 1.0 },
+  litter: { tint: [1.5, 1.45, 1.4], nStr: 1.0 },
+  dirt: { tint: [1.45, 1.4, 1.3], nStr: 1.0 },
+  sand: { tint: [1.0, 0.98, 0.92], nStr: 0.8 },
+  rock: { tint: [1.5, 1.5, 1.45], nStr: 1.0 },
+  gravel: { tint: [1.05, 1.0, 0.95], nStr: 1.0 },
+};
+const PHOTO_FRAG = `
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D tC;
+uniform sampler2D tN;
+uniform sampler2D tO;
+uniform int uMode;
+uniform vec3 uTint;
+uniform float uNStr;
+void main() {
+  if (uMode == 0) {
+    vec3 c = texture2D(tC, vUv).rgb * uTint;
+    gl_FragColor = vec4(c, texture2D(tO, vUv).b);
+  } else {
+    vec3 o = texture2D(tO, vUv).rgb;
+    vec2 n = (texture2D(tN, vUv).rg * 2.0 - 1.0) * uNStr;
+    gl_FragColor = vec4(n * 0.5 + 0.5, o.g, o.r);
+  }
+}`;
+async function loadPhotoLayers() {
+  const loader = new THREE.TextureLoader();
+  const one = async (name, k, srgb) => {
+    const t = await loader.loadAsync(`${PHOTO_URL}${name}_${k}.webp`);
+    t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.minFilter = t.magFilter = THREE.LinearFilter;
+    t.generateMipmaps = false;
+    return t;
+  };
+  const out = {};
+  await Promise.all(Object.keys(PHOTO).map(async (name) => {
+    try {
+      const [c, n, o] = await Promise.all([one(name, 'c', true), one(name, 'n', false), one(name, 'o', false)]);
+      out[name] = { c, n, o };
+    } catch { /* 이 층은 절차 텍스처로 */ }
+  }));
+  return out;
+}
 
 // 무늬 조각 함수: 풀잎·잎·잔가지·솔잎·조약돌. aa는 픽셀 한 칸의 크기(칸 단위)라 가장자리가 계단지지 않는다.
 const HELP = /* glsl */ `
@@ -636,6 +684,12 @@ export async function bakeMaterials(renderer, { terrainSize, objectSize }) {
     colorSpace: srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace,
   });
 
+  const photos = await loadPhotoLayers();
+  const photoMat = new THREE.ShaderMaterial({
+    vertexShader: VERT, fragmentShader: PHOTO_FRAG,
+    uniforms: { tC: { value: null }, tN: { value: null }, tO: { value: null }, uMode: { value: 0 }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uNStr: { value: 1 } },
+    depthTest: false, depthWrite: false,
+  });
   const layerMats = {};
   const compile = new THREE.Scene();
   for (const [name, L] of Object.entries(LAYERS)) {
@@ -665,7 +719,23 @@ export async function bakeMaterials(renderer, { terrainSize, objectSize }) {
   }
   const tCompile = performance.now();
 
+  function bakePhoto(name, dst) {
+    const P = photos[name];
+    const cfg = PHOTO[name];
+    const U = photoMat.uniforms;
+    U.tC.value = P.c; U.tN.value = P.n; U.tO.value = P.o;
+    U.uTint.value.set(...cfg.tint);
+    U.uNStr.value = cfg.nStr;
+    quad.material = photoMat;
+    U.uMode.value = 0;
+    renderer.setRenderTarget(dst.A, dst.layer ?? 0);
+    renderer.render(scene, cam);
+    U.uMode.value = 1;
+    renderer.setRenderTarget(dst.N, dst.layer ?? 0);
+    renderer.render(scene, cam);
+  }
   function bakeOne(name, size, dst) {
+    if (dst.layer !== undefined && photos[name]) return bakePhoto(name, dst);
     const L = LAYERS[name];
     const mat = layerMats[name];
     const { raw, aux } = rawFor(size);
@@ -719,6 +789,8 @@ export async function bakeMaterials(renderer, { terrainSize, objectSize }) {
     aux.dispose();
   }
   for (const m of Object.values(layerMats)) m.dispose();
+  photoMat.dispose();
+  for (const P of Object.values(photos)) { P.c.dispose(); P.n.dispose(); P.o.dispose(); }
   fin.dispose();
   geo.dispose();
   out.stats = { compileMs: Math.round(tCompile - t0), bakeMs: Math.round(performance.now() - tCompile), float: floatOk };

@@ -66,6 +66,7 @@ Node 18 이상. 코어와 도구는 외부 패키지가 없다.
 - 마을 겉옷·체격(v3.30): 무릎 위 겉옷을 입은 NPC가 늘고, 사람마다 키와 몸집이 조금씩 다르다.
 - 얼굴·머리(v3.31): 사람마다 얼굴이 다르고, 머리 모양이 열 가지다.
 - 얼굴 현실감(v3.32): 눈썹·입술·비율·눈 색을 사람답게 고쳤다.
+- 사진 지형 질감·전신 중갑(v3.46): 땅·풀·모래·바위·자갈·낙엽층은 ambientCG Grass001·Ground046·Ground048·Ground061·Ground062S·Rock030(CC0, zuujis-cc0 거울 저장소). 중갑은 This work is based on "Medieval Armour" (https://sketchfab.com/3d-models/medieval-armour-4dde0658a7f04d91b92b64a33901ceb5) by NE14ABJ (https://sketchfab.com/NE14ABJ) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). 우리 몸에 맞게 크기·자세를 바꾸고 질감을 줄였다.
 - 두건·경갑 어깨·바지(v3.45): 코드 조정, 외부 자료 없음.
 - 모자 맞춤·눈·경갑·로브(v3.44): 코드와 셰이더 조정, 눈·속눈썹 질감은 절차 생성. 외부 자료 없음.
 - 뒷머리·이마 선(v3.43): 머리카락 뿌리 구역과 표정 단위(MakeHuman CC0) 조정. 외부 자료 없음.

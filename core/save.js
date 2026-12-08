@@ -1164,6 +1164,13 @@ const MIGRATIONS = [
       st.meta.engine = '3.45.0';
     },
   },
+  {
+    from: 80,
+    to: 81,
+    run(st) {
+      st.meta.engine = '3.46.0';
+    },
+  },
 ];
 
 // 마을 건물(여관·술집·상점) 터에 걸린 바위·나무를 중심에서 9.4m 밖으로 비킨다(v3.25~)

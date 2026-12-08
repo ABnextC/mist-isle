@@ -87,7 +87,8 @@ export function loadClassPack(kind, cls) {
   const key = `${kind}:${cls}`;
   if (classPacks[key]) return classPacks[key];
   const B = BASE?.bodies[kind];
-  const id = B?.pk.meta.extra?.classes?.[cls];
+  const cl = B?.pk.meta.extra?.classes;
+  const id = cl?.[cls] ?? (cls === 'knight' && cl?.heavy ? cl.heavy.replace('heavy', 'knight') : null); // knight: 외부 갑옷 시험(v3.46)
   classPacks[key] = id ? loadPack(BASE_URL + id).catch((e) => { console.warn('옷 조각 묶음을 못 읽음', id, e); delete classPacks[key]; return null; }) : Promise.resolve(null);
   return classPacks[key];
 }
@@ -384,6 +385,8 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
     if (hair?.userData.soft) hair.userData.soft.visible = n && hairOn && hairReady;
   };
   // 옷 입히기(v0.4.5): 머리·몸통·다리 칸마다 갑옷 종류(robe·light·heavy) 또는 null(기본 옷·맨머리)
+  let knightMesh = null;
+  let knightBad = false; // 외부 갑옷을 못 읽으면 예전 중갑 조각으로 되돌린다
   let want = { head: null, chest: null, legs: null };
   let outfitVer = 0;
   function pieceMesh(key, pack) {
@@ -397,13 +400,14 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
   }
   function applyOutfit() {
     const w = want;
-    const show = {
+    const KN = w.chest === 'heavy' && !knightBad; // v3.46: 중갑 몸통은 외부 전신 갑옷 한 벌(투구·팔·다리 포함)
+    const show = KN ? {} : {
       chest: w.chest ? `chest_${w.chest}` : 'chest_base',
       legs: w.legs ? `legs_${w.legs}` : 'legs_base',
       head: w.head ? `head_${w.head}` : null,
     };
     for (const [slot, key] of Object.entries(show)) {
-      if (!key || pieces[key]) continue;
+      if (!key || pieces[key] || key.endsWith('_knight')) continue;
       const cls = key.split('_')[1];
       const pack = loadedPacks[`${kind}:${cls}`];
       if (!pack) return false; // 아직 읽는 중
@@ -421,8 +425,29 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
       if (skinRegion.scalp !== undefined) mats[skinRegion.scalp] = w.head ? HIDDEN : skinM;
       skin.material = mats;
     }
-    hairOn = !w.head;
-    if (hat) hat.visible = !w.head;
+    // 외부 갑옷(v3.46): 온몸 한 벌. 피부·눈·머리·모자·기본 장화를 숨기고 갑옷 하나만 보인다
+    const kn = KN;
+    if (kn) {
+      const kp = loadedPacks[`${kind}:knight`];
+      if (!kp) return false;
+      if (!knightMesh) {
+        const kt = kp.meta.textures;
+        const tl = new THREE.TextureLoader();
+        const lt = (f, srgb) => { const x = tl.load(BASE_URL + f); x.flipY = false; x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 8; if (srgb) x.colorSpace = THREE.SRGBColorSpace; return x; };
+        const mr = lt(kt.mr, false);
+        const km = new THREE.MeshStandardMaterial({ map: lt(kt.base, true), normalMap: lt(kt.normal, false), metalnessMap: mr, roughnessMap: mr, color: 0xffffff, metalness: 0.12, roughness: 0.7, side: THREE.DoubleSide, envMapIntensity: 1.2 });
+        km.color.setRGB(1.35, 1.35, 1.4); // 게임 조명 아래서 철빛이 죽지 않게 밝힌다
+        knightMesh = bindSkinned(kp.meshes.knight.geometry, km);
+      }
+    }
+    if (knightMesh) knightMesh.visible = kn;
+    skin.visible = !kn;
+    if (lashes) lashes.visible = !kn;
+    for (const e of eyes) e.visible = !kn;
+    if (pieces.boots) pieces.boots.visible = !kn;
+    if (kn) for (const o of Object.values(pieces)) o.visible = false;
+    hairOn = !w.head && !kn;
+    if (hat) hat.visible = !w.head && !kn;
     if (hair) {
       hair.visible = hairOn && hairReady;
       if (hair.userData.soft) hair.userData.soft.visible = hairOn && near && hairReady;
@@ -432,13 +457,14 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
   function setOutfit(o = {}) {
     want = { head: o.head || null, chest: o.chest || null, legs: o.legs || null };
     const ver = ++outfitVer;
-    const need = [...new Set([want.head, want.chest, want.legs].filter(Boolean))].filter((c) => !loadedPacks[`${kind}:${c}`]);
+    const wantKn = want.chest === 'heavy' && !knightBad;
+    const need = [...new Set(wantKn ? ['knight'] : [want.head, want.chest, want.legs].filter(Boolean))].filter((c) => !loadedPacks[`${kind}:${c}`]);
     if (!need.length) {
       applyOutfit();
       return Promise.resolve(true);
     }
-    return Promise.all(need.map((c) => loadClassPack(kind, c).then((pk2) => { if (pk2) loadedPacks[`${kind}:${c}`] = pk2; })))
-      .then(() => (ver === outfitVer ? applyOutfit() : false));
+    return Promise.all(need.map((c) => loadClassPack(kind, c).then((pk2) => { if (pk2) loadedPacks[`${kind}:${c}`] = pk2; else if (c === 'knight') knightBad = true; })))
+      .then(() => (ver === outfitVer ? (knightBad && want.chest === 'heavy' ? setOutfit(want) : applyOutfit()) : false));
   }
   const morphIdx = {};
   (pk.meshes.skin?.morphs || []).forEach((n, i) => { morphIdx[n] = i; });

@@ -18,6 +18,15 @@ const PHOTO = {
   sand: { tint: [1.0, 0.98, 0.92], nStr: 0.8 },
   rock: { tint: [1.5, 1.5, 1.45], nStr: 1.0 },
   gravel: { tint: [1.05, 1.0, 0.95], nStr: 1.0 },
+  // v3.48: 건물·소품(OBJECTS 이름)
+  planks: { tint: [1.35, 1.3, 1.25], nStr: 1.0 },
+  driftwood: { tint: [1.2, 1.15, 1.1], nStr: 1.0 },
+  shingle: { tint: [1.5, 1.45, 1.4], nStr: 1.0 },
+  barkDark: { tint: [1.3, 1.25, 1.1], nStr: 1.0 },
+  birch: { tint: [1.15, 1.15, 1.1], nStr: 0.9 },
+  plaster: { tint: [1.0, 1.0, 1.0], nStr: 0.8 },
+  stone: { tint: [1.3, 1.3, 1.25], nStr: 1.0 },
+  boulder: { src: 'rock', tint: [1.5, 1.5, 1.45], nStr: 1.0 },
 };
 const PHOTO_FRAG = `
 precision highp float;
@@ -41,7 +50,7 @@ void main() {
 async function loadPhotoLayers() {
   const loader = new THREE.TextureLoader();
   const one = async (name, k, srgb) => {
-    const t = await loader.loadAsync(`${PHOTO_URL}${name}_${k}.webp`);
+    const t = await loader.loadAsync(`${PHOTO_URL}${PHOTO[name].src ?? name}_${k}.webp`);
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.minFilter = t.magFilter = THREE.LinearFilter;
@@ -735,7 +744,7 @@ export async function bakeMaterials(renderer, { terrainSize, objectSize }) {
     renderer.render(scene, cam);
   }
   function bakeOne(name, size, dst) {
-    if (dst.layer !== undefined && photos[name]) return bakePhoto(name, dst);
+    if (photos[name]) return bakePhoto(name, dst);
     const L = LAYERS[name];
     const mat = layerMats[name];
     const { raw, aux } = rawFor(size);

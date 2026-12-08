@@ -12,19 +12,32 @@ SETS = {  # 지형 층 이름: (미러 저장소, 자료 이름)
     'sand': ('ambientcg-materials-ground-3', 'Ground061'),
     'rock': ('ambientcg-materials-rock-2', 'Rock030'),
     'gravel': ('ambientcg-materials-ground-3', 'Ground062S'),
+    # v3.48: 건물·소품(texgen의 OBJECTS 이름). 지형보다 작게 줄인다.
+    'planks': ('ambientcg-materials-wood-2', 'Wood045'),
+    'driftwood': ('ambientcg-materials-wood-2', 'Wood059'),
+    'shingle': ('ambientcg-materials-wood-2', 'Wood035'),
+    'barkDark': ('ambientcg-materials-bark', 'Bark012'),
+    'birch': ('ambientcg-materials-bark', 'Bark007'),
+    'plaster': ('ambientcg-materials-more-5', 'Plaster003'),
+    'stone': ('ambientcg-materials-bricks', 'Bricks008'),
 }
+OBJ = {'planks', 'driftwood', 'shingle', 'barkDark', 'birch', 'plaster', 'stone'}
 SIZE = int(sys.argv[1]) if len(sys.argv) > 1 else 1024
 os.makedirs(OUT, exist_ok=True)
 tot = 0
 for layer, (repo, name) in SETS.items():
     d = f'{SRC}/{repo}/{name}/1K-JPG/{name}_1K-JPG_'
     def ld(k, mode='RGB'):
-        im = Image.open(d + k + '.jpg').convert(mode)
+        f = d + k + '.jpg'
+        if not os.path.exists(f):  # 없는 맵은 무난한 값으로(AO 흰색, 거칠기 0.8, 높이 중간)
+            return Image.new(mode, (SIZE, SIZE), {'AmbientOcclusion': 255, 'Roughness': 204, 'Displacement': 128}.get(k, 128))
+        im = Image.open(f).convert(mode)
         return im if im.size == (SIZE, SIZE) else im.resize((SIZE, SIZE), Image.LANCZOS)
     col, nrm = ld('Color'), ld('NormalGL')
     ao, ro, di = ld('AmbientOcclusion', 'L'), ld('Roughness', 'L'), ld('Displacement', 'L')
     orm = Image.merge('RGB', (ao, ro, di))
-    for k, im, q, sz in (('c', col, 80, SIZE), ('n', nrm, 82, SIZE * 3 // 4), ('o', orm, 76, SIZE // 2)):
+    sc = (SIZE * 3 // 4, SIZE // 2, SIZE // 4) if layer in OBJ else (SIZE, SIZE * 3 // 4, SIZE // 2)
+    for k, im, q, sz in (('c', col, 80, sc[0]), ('n', nrm, 82, sc[1]), ('o', orm, 76, sc[2])):
         p = f'{OUT}/{layer}_{k}.webp'
         if im.size[0] != sz:
             im = im.resize((sz, sz), Image.LANCZOS)

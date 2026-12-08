@@ -87,6 +87,34 @@ def weights(p, ctx, k=6):
     W = np.einsum('nk,nkb->nb', w, ctx.GW[ctx.body][i])
     return W, d[:, 0]
 
+SMOOTH_ITERS = 24
+
+def rigidify(W, p, tris, max_diag=0.45):
+    """떨어진 판금 조각(연결된 덩어리)은 조각 안 가중치를 평균해 한 덩어리로 움직이게 한다. 사슬·앞치마처럼 큰 덩어리는 그대로."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    n = len(p)
+    a, b, c = tris[:, 0], tris[:, 1], tris[:, 2]
+    g = coo_matrix((np.ones(len(a) * 3), (np.concatenate([a, b, c]), np.concatenate([b, c, a]))), shape=(n, n))
+    nc, lab = connected_components(g, directed=False)
+    out = W.copy(); rig = 0; big = 0
+    soft = np.zeros(n, bool)
+    for ci in range(nc):
+        m = lab == ci
+        diag = np.linalg.norm(p[m].max(0) - p[m].min(0))
+        if diag < max_diag:
+            out[m] = W[m].mean(0); rig += 1
+        else:
+            soft |= m; big += 1
+    # 큰 덩어리(사슬 옷·앞치마)는 이웃 꼭짓점끼리 가중치를 여러 번 섞어 겨드랑이에서 찢어지지 않게 한다
+    A = g.tocsr(); A.data[:] = 1.0
+    deg = np.asarray(A.sum(1)).ravel(); deg[deg == 0] = 1
+    for _ in range(SMOOTH_ITERS):
+        nb = (A @ out) / deg[:, None]
+        out[soft] = 0.5 * out[soft] + 0.5 * nb[soft]
+    print('덩어리', nc, '고정', rig, '큰 덩어리', big)
+    return out
+
 def top4(W):
     idx = np.argsort(-W, 1)[:, :4]
     w = np.take_along_axis(W, idx, 1)
@@ -105,6 +133,7 @@ if __name__ == '__main__':
     pos, uv, tris = load_suit()
     p, s = fit(pos, B, ctx, mul)
     W, dmin = weights(p, ctx)
+    W = rigidify(W, p, tris)
     print('scale', s, 'suit bbox', p.min(0), p.max(0), 'body bbox', ctx.P.min(0), ctx.P.max(0), 'dist med/max', np.median(dmin), dmin.max())
     for n in ('shL', 'elL', 'handL', 'shR', 'handR', 'head', 'hips'):
         print(n, ctx.bpos[n])

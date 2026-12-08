@@ -48,6 +48,37 @@
   </header>
 
   <article>
+    <div class="ver"><h2>v3.48 전신 갑옷 움직임</h2><span>2026-12-09 · 그래픽 패치</span></div>
+    <p class="lead">v3.46에서 "팔을 크게 들면 찢어지는지 확인 못 했다"고 남긴 것을 확인했다. 나무 베기 동작에서 어깨 판금이 길게 늘어나 찢어졌고, 그걸 고쳤다. 왼쪽이 전, 가운데(남)와 오른쪽(여)이 후.</p>
+    <img src="docs/img/v3.48-knight-weights.png" alt="나무 베기 동작의 중갑, 왼쪽 전, 가운데 남 후, 오른쪽 여 후" style="max-width:100%;height:auto;border-radius:6px;margin:6px 0 10px">
+    <h3>바뀐 것</h3>
+    <ul>
+      <li><b>판금은 한 덩어리로</b>: 어깨·팔 보호대·장갑 같은 떨어진 조각(1,198개)은 조각 안 가중치를 평균해 통째로 움직이게 했다. 조각이 늘어나 찢어지던 것이 사라졌다.</li>
+      <li><b>사슬옷·앞치마는 부드럽게</b>: 큰 덩어리 12개는 이웃 꼭짓점끼리 가중치를 24번 섞어 겨드랑이에서 갈라지지 않게 했다.</li>
+      <li>코드는 tools/charforge/extarmor.py의 <code>rigidify</code>. 이주 82→83(엔진 표시), 데이터 판 83(tools/data/v348_knight_weights.py).</li>
+    </ul>
+    <h3>페르소나 후기</h3>
+    <p>화면 전용 패치라 생활 루프 숫자는 다시 재지 않았다. 후기는 동작 사진 점검이다(베기·내려치기·막기·서 있기, 남녀). 남자는 깔끔하게 따라 움직인다. 여자는 같은 동작에서 가슴·허리 쪽 사슬이 조금 거칠게 접힌다.</p>
+    <h3>후기 → 이번에 한 일</h3>
+    <table>
+      <tr><th>관찰</th><th>한 일</th></tr>
+      <tr><td>팔을 들면 어깨 판금이 길게 찢어짐</td><td>조각 단위로 고정. <b>고침</b>(남).</td></tr>
+      <tr><td>여성 몸에서 사슬이 거칠게 접힘</td><td>부드럽게 섞기. <b>나아졌지만 남음</b>.</td></tr>
+    </table>
+    <h3>숫자</h3>
+    <table>
+      <tr><th>항목</th><th>값</th></tr>
+      <tr><td>테스트</td><td>208개 통과, 0개 실패</td></tr>
+      <tr><td>ui_audit</td><td>창 168개 점검, 문제 0·페이지 오류 0</td></tr>
+      <tr><td>데이터 판</td><td>83 (저장 이주 82→83)</td></tr>
+    </table>
+    <h3>아직 안 된 것</h3>
+    <ul>
+      <li>여성 몸은 가슴·허리 선을 갑옷이 따르지 않고, 큰 동작에서 사슬이 접힌다.</li>
+      <li>햇빛 받는 바위 절벽, 폰 시작 시간·메모리는 못 쟀다.</li>
+    </ul>
+  </article>
+  <article>
     <div class="ver"><h2>v3.47 건물·소품 사진 질감</h2><span>2026-12-09 · 그래픽 패치</span></div>
     <p class="lead">v3.46의 땅 질감에 이어 통나무집·판자·회반죽·석재·지붕널·나무껍질을 CC0 사진 재질(ambientCG)로 바꿨다. 왼쪽이 전, 오른쪽이 후.</p>
     <img src="docs/img/v3.47-object-textures.png" alt="통나무집과 집 벽, 왼쪽 전·오른쪽 후" style="max-width:100%;height:auto;border-radius:6px;margin:6px 0 10px">

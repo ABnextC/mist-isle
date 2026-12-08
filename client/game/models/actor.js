@@ -93,6 +93,17 @@ export function loadClassPack(kind, cls) {
   return classPacks[key];
 }
 const loadedPacks = {}; // 다 읽힌 묶음(동기 확인용)
+// 외부 전신 갑옷 재질(v3.46): 큰 텍스처 셋(2048²·2048²·1024²)이라 모든 캐릭터가 한 벌만 나눠 쓴다
+let knightMat = null;
+function knightMaterial(kt) {
+  if (knightMat) return knightMat;
+  const tl = new THREE.TextureLoader();
+  const lt = (f, srgb) => { const x = tl.load(BASE_URL + f); x.flipY = false; x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 8; if (srgb) x.colorSpace = THREE.SRGBColorSpace; return x; };
+  const mr = lt(kt.mr, false);
+  knightMat = new THREE.MeshStandardMaterial({ map: lt(kt.base, true), normalMap: lt(kt.normal, false), metalnessMap: mr, roughnessMap: mr, color: 0xffffff, metalness: 0.12, roughness: 0.7, side: THREE.DoubleSide, envMapIntensity: 1.2 });
+  knightMat.color.setRGB(1.35, 1.35, 1.4); // 게임 조명 아래서 철빛이 죽지 않게 밝힌다
+  return knightMat;
+}
 // 머리 모양 묶음(v3.31): 기본 모양은 몸 묶음 안에 있고, 나머지는 쓸 때 한 번 읽는다
 const hairPacks = {};
 const hairLoaded = {};
@@ -269,7 +280,7 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
       hairWait = loadHairPack(kind, hStyle).then((pk2) => {
         hairReady = true;
         if (pk2) hair.geometry = soft.geometry = pk2.meshes.hair.geometry;
-        if (hat !== undefined) { buildHat(); if (hat) hat.visible = !want.head; }
+        if (hat !== undefined) { buildHat(); if (hat) hat.visible = !want.head && !knOn; }
         hair.visible = hairOn;
         soft.visible = hairOn && near;
       });
@@ -376,12 +387,13 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
   // 멀리 있으면 잔 부품(속눈썹·눈알·머리카락 부드러운 끝)을 끈다
   let near = true;
   let hairOn = true;
+  let knOn = false; // 전신 갑옷을 입었으면 눈·속눈썹·모자가 켜지지 않는다
   const lod = (dist, nearD = 22) => {
     const n = dist < nearD;
     if (n === near) return;
     near = n;
-    if (lashes) lashes.visible = n;
-    for (const e of eyes) e.visible = n;
+    if (lashes) lashes.visible = n && !knOn;
+    for (const e of eyes) e.visible = n && !knOn;
     if (hair?.userData.soft) hair.userData.soft.visible = n && hairOn && hairReady;
   };
   // 옷 입히기(v0.4.5): 머리·몸통·다리 칸마다 갑옷 종류(robe·light·heavy) 또는 null(기본 옷·맨머리)
@@ -427,18 +439,11 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
     }
     // 외부 갑옷(v3.46): 온몸 한 벌. 피부·눈·머리·모자·기본 장화를 숨기고 갑옷 하나만 보인다
     const kn = KN;
+    knOn = kn;
     if (kn) {
       const kp = loadedPacks[`${kind}:knight`];
       if (!kp) return false;
-      if (!knightMesh) {
-        const kt = kp.meta.textures;
-        const tl = new THREE.TextureLoader();
-        const lt = (f, srgb) => { const x = tl.load(BASE_URL + f); x.flipY = false; x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 8; if (srgb) x.colorSpace = THREE.SRGBColorSpace; return x; };
-        const mr = lt(kt.mr, false);
-        const km = new THREE.MeshStandardMaterial({ map: lt(kt.base, true), normalMap: lt(kt.normal, false), metalnessMap: mr, roughnessMap: mr, color: 0xffffff, metalness: 0.12, roughness: 0.7, side: THREE.DoubleSide, envMapIntensity: 1.2 });
-        km.color.setRGB(1.35, 1.35, 1.4); // 게임 조명 아래서 철빛이 죽지 않게 밝힌다
-        knightMesh = bindSkinned(kp.meshes.knight.geometry, km);
-      }
+      if (!knightMesh) knightMesh = bindSkinned(kp.meshes.knight.geometry, knightMaterial(kp.meta.textures));
     }
     if (knightMesh) knightMesh.visible = kn;
     skin.visible = !kn;

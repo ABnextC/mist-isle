@@ -19,7 +19,7 @@ export const HAIR_COLORS = [[0.05, 0.034, 0.024], [0.13, 0.07, 0.035], [0.022, 0
   [0.2, 0.07, 0.03], [0.33, 0.21, 0.09], [0.17, 0.1, 0.055], [0.34, 0.33, 0.32], [0.62, 0.6, 0.57]];
 // 머리 모양: 짧은 쪽이 더 흔하다. 시드로 정하고 look.hair로 덮어쓴다
 export const HAIR_STYLES = { m: ['crop', 'crop', 'buzz', 'swept', 'swept', 'mtail', 'mlong'], f: ['bob', 'bob', 'flong', 'flong', 'ftail', 'fbun', 'pixie'] };
-export const IRIS_COLORS = [[0.3, 0.18, 0.1], [0.24, 0.14, 0.08], [0.35, 0.23, 0.12], [0.2, 0.12, 0.07], [0.28, 0.17, 0.09], [0.3, 0.22, 0.1], [0.16, 0.24, 0.3], [0.2, 0.26, 0.14]];
+export const IRIS_COLORS = [[0.27, 0.14, 0.07], [0.2, 0.11, 0.06], [0.33, 0.19, 0.08], [0.15, 0.09, 0.05], [0.25, 0.14, 0.07], [0.29, 0.2, 0.08], [0.15, 0.2, 0.26], [0.17, 0.22, 0.12]];
 const SCARVES = [0xa8432e, 0xc08a2a, 0x3e6a8a, 0x6a3a6a, 0x8a3a3a];
 
 let BASE = null;
@@ -103,8 +103,9 @@ export function loadHairPack(kind, style) {
   return hairPacks[key];
 }
 export const ARMOR_CLASSES = ['robe', 'light', 'heavy', 'smock']; // smock: 마을 사람 겉옷(v3.30, 갑옷 아님)
-const ROBES = [0x2e4a7a, 0x6e2a32, 0x2f5a3a, 0x4a3a6a, 0x6a4a2a];
-const SASHES = [0xb0472e, 0xc8a050, 0x8a2a2a, 0x3a6a8a, 0xd0c090];
+const ROBES = [0x1f4fa6, 0xa3202e, 0x1f7a4d, 0x6a2fa8, 0x127f8c, 0xb5541c, 0x7a1f4a]; // v3.44: 더 선명한 사파이어·진홍·에메랄드·보라·청록·주황·자주
+const SASHES = [0xe0b04a, 0xd9d2b0, 0xb52a3a, 0x2c5ea8, 0xe2c26a];
+const ROBE_THREADS = [0xf0c860, 0xdfe3ee, 0xf0c860, 0xe8b04a];
 const HIDDEN = new THREE.MeshBasicMaterial({ visible: false });
 
 function applyMakeup(u, mk) {
@@ -177,7 +178,8 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
   set(19, lin(0xa4aab0));
   set(20, lin(0xb8a888));
   set(21, lin(0xd4a84a));
-  set(22, lin(ROBES[seed % ROBES.length]).multiplyScalar(0.55));
+  set(22, lin(ROBES[seed % ROBES.length]).multiplyScalar(0.36));
+  set(21, lin(ROBE_THREADS[(seed + 1) % ROBE_THREADS.length])); // 로브 수실(금·은)
   
   const skinned = [];
   const bindSkinned = (geometry, mat) => {
@@ -266,6 +268,7 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
       hairWait = loadHairPack(kind, hStyle).then((pk2) => {
         hairReady = true;
         if (pk2) hair.geometry = soft.geometry = pk2.meshes.hair.geometry;
+        if (hat !== undefined) { buildHat(); if (hat) hat.visible = !want.head; }
         hair.visible = hairOn;
         soft.visible = hairOn && near;
       });
@@ -275,32 +278,47 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
   // 모자(v3.21, v3.28 손질): 맨머리 평민에게 모자를 씌운다. 챙 밑단을 눈썹 위로 올리고 앞을 들어 눈이 보이게 한다.
   // 머리 장비(투구·두건)를 입으면 숨긴다. hat 옵션: 'none'·'brim'·'cap'·'straw'·'wrap'(두건), 없으면 시드로 정한다.
   let hat = null;
-  {
+  const buildHat = () => {
+    if (hat) { by.head.remove(hat); hat.geometry.dispose(); hat = null; }
     const kinds = ['brim', 'cap', 'straw', null, null, null];
     const tied = hStyle === 'fbun' || hStyle === 'ftail' || hStyle === 'mtail'; // 묶음 머리는 모자 밑에 안 들어간다(쪽이 모자를 뚫음)
     const kindH = hatOpt === undefined || hatOpt === null ? (tied ? null : kinds[(seed * 5 + 1) % kinds.length]) : hatOpt === 'none' ? null : hatOpt;
-    const bb = pk.meshes.hair?.geometry && (pk.meshes.hair.geometry.boundingBox || (pk.meshes.hair.geometry.computeBoundingBox(), pk.meshes.hair.geometry.boundingBox));
+    const hg = hair ? hair.geometry : pk.meshes.hair?.geometry; // v3.44: 고른 머리 모양이 다 불러와진 뒤에 다시 맞춘다
+    const bb = hg && (hg.boundingBox || (hg.computeBoundingBox(), hg.boundingBox));
     if (kindH && bb) {
       const eyeY = eyes[0] ? eyes[0].position.y : 0.085;
-      const cx = (bb.max.x + bb.min.x) / 2;
-      const cz = (bb.max.z + bb.min.z) / 2;
-      const rw = Math.max(0.085, (bb.max.x - bb.min.x) / 2) * 1.07;
-      const rd = Math.max(0.095, (bb.max.z - bb.min.z) / 2) * 1.07;
-      const y0 = eyeY + 0.055; // 챙 밑단: 눈 위 5.5cm
-      const top = Math.max(bb.max.y, y0 + 0.085);
+      let cx = 0;
+      let cz = 0;
+      // v3.44: 모자 크기는 머리카락 전체(긴 머리는 옆으로 퍼진다)가 아니라 두개골 위쪽 가닥만으로 잰다
+      const hp = hg.attributes.position;
+      let sx0 = 9, sx1 = -9, sz0 = 9, sz1 = -9, sy1 = -9;
+      for (let i = 0; i < hp.count; i++) {
+        const py = hp.getY(i);
+        if (py < eyeY + 0.045) continue;
+        const px = hp.getX(i), pz = hp.getZ(i);
+        if (px < sx0) sx0 = px; if (px > sx1) sx1 = px;
+        if (pz < sz0) sz0 = pz; if (pz > sz1) sz1 = pz;
+        if (py > sy1) sy1 = py;
+      }
+      const rw = Math.max(0.085, (sx1 - sx0) / 2) * 1.03;
+      const rd = Math.max(0.095, (sz1 - sz0) / 2) * 1.03;
+      const y0 = eyeY + 0.05; // 챙 밑단: 눈 위 5cm
+      const top = Math.max(sy1, y0 + 0.07) - 0.026; // 꼭대기가 머리 위로 1cm 남짓만 뜨게
+      cx = (sx0 + sx1) / 2;
+      cz = (sz0 + sz1) / 2;
       const prof = [];
       const add = (r, y) => prof.push(new THREE.Vector2(r, y));
       let col = 0x4a3a2a;
       let tilt = 0;
       if (kindH === 'brim') {
         col = [0x3a2f26, 0x4b3b2c, 0x2e3438, 0x52402a][seed % 4];
-        tilt = -0.2;
+        tilt = -0.11;
         add(0.001, top + 0.04); add(rw * 0.55, top + 0.036); add(rw * 0.9, top + 0.0); add(rw * 1.03, y0 + 0.02);
         add(rw * 1.04 + 0.085, y0 - 0.004); add(rw * 1.04 + 0.1, y0 + 0.006);
         add(rw * 1.0 + 0.085, y0 + 0.01); add(rw * 0.97, y0 + 0.03); add(rw * 0.86, top - 0.012); add(rw * 0.52, top + 0.024); add(0.001, top + 0.03);
       } else if (kindH === 'straw') {
         col = 0xcdb678;
-        tilt = -0.24;
+        tilt = -0.13;
         add(0.001, top + 0.03); add(rw * 0.6, top + 0.026); add(rw * 0.93, top - 0.01); add(rw * 1.03, y0 + 0.015);
         add(rw * 1.04 + 0.125, y0 - 0.03); add(rw * 1.04 + 0.14, y0 - 0.018);
         add(rw * 1.0 + 0.125, y0 - 0.014); add(rw * 0.97, y0 + 0.03); add(rw * 0.9, top - 0.02); add(rw * 0.55, top + 0.016); add(0.001, top + 0.02);
@@ -343,7 +361,8 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
       }
       by.head.add(hat);
     }
-  }
+  };
+  buildHat();
   // 소품(v3.28): 앞치마·가죽 가방·망토. 몸에 붙인 채 그대로 따라 움직인다.
   const accObjs = [];
   for (const k of Array.isArray(acc) ? acc : acc ? [acc] : []) {

@@ -47,7 +47,7 @@ export function makeupOf(seed, female, age = 0.4, tone = null) {
   const bold = 0.55 + 0.45 * r(9);
   if (female) {
     return { lip: pick(LIP_F, 1), blush: pick(BLUSH, 2), shadow: pick(SHADOW, 3),
-      amt: [0.5 + 0.35 * bold * (0.6 + 0.4 * young), 0.28 + 0.22 * r(4), 0.22 + 0.4 * r(5) * bold, 0.5 + 0.4 * r(6)] };
+      amt: [0.5 + 0.35 * bold * (0.6 + 0.4 * young), 0.28 + 0.22 * r(4), 0.2 + 0.32 * r(5) * bold, 0.3 + 0.28 * r(6)] };
   }
-  return { lip: pick(LIP_M, 1), blush: pick(BLUSH, 2), shadow: pick(SHADOW, 3), amt: [0.25 + 0.15 * r(4), 0.12 + 0.1 * r(5), 0.0, 0.12 * r(6)] };
+  return { lip: pick(LIP_M, 1), blush: pick(BLUSH, 2), shadow: pick(SHADOW, 3), amt: [0.25 + 0.15 * r(4), 0.12 + 0.1 * r(5), 0.0, 0.06 * r(6)] };
 }

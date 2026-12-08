@@ -67,11 +67,11 @@ def eye_texture(iris_uvs=None, size=512):
         fib = sum(np.sin(ang * k + rng.uniform(0, 6.28)) * w for k, w in ((19, 0.5), (37, 0.35), (71, 0.25), (113, 0.2)))
         fib = 0.5 + 0.5 * np.clip(fib / 1.1, -1, 1)
         zone = np.clip((1.0 - rr) / 0.01, 0, 1)
-        pat = 0.62 + 0.55 * fib
-        pat *= 1 + 0.45 * np.exp(-((rr - 0.5) / 0.12) ** 2)        # 동공 둘레 밝은 띠
-        pat *= 1 - 0.65 * np.clip((rr - 0.74) / 0.24, 0, 1) ** 1.2  # 바깥 테두리
+        pat = 0.78 + 0.28 * fib
+        pat *= 1 + 0.28 * np.exp(-((rr - 0.5) / 0.14) ** 2)        # 동공 둘레 밝은 띠(v3.44 완화)
+        pat *= 1 - 0.8 * np.clip((rr - 0.70) / 0.28, 0, 1) ** 1.1  # 바깥 테두리(윤부 고리)를 더 짙게
         pat *= np.clip((rr - 0.30) / 0.09, 0.03, 1)                  # 동공
-        iris = np.where(zone > 0, iris * (1 - zone) + np.clip(iris * pat * 1.15, 0, 1) * zone, iris)
+        iris = np.where(zone > 0, iris * (1 - zone) + np.clip(iris * pat * 1.0, 0, 1) * zone, iris)
     rgb = sclera * (1 - mask[..., None]) + iris[..., None] * mask[..., None]
     disc = np.zeros((size, size), np.float32)
     for c in PUPILS:
@@ -110,19 +110,19 @@ def lash_texture(w=256, h=64, seed=4):
     W, H = w * S, h * S
     im = Image.new('L', (W, H), 0)
     d = ImageDraw.Draw(im)
-    for i in range(170):
+    for i in range(130):
         u = rng.uniform(0.03, 0.97)
         x0 = u * W
-        L = H * rng.uniform(0.35, 0.85) * (0.45 + 0.55 * np.sin(np.pi * min(1, u * 1.15)))
+        L = H * rng.uniform(0.3, 0.62) * (0.45 + 0.55 * np.sin(np.pi * min(1, u * 1.15)))
         curl = rng.uniform(0.1, 0.3) * L
         lean = (u - 0.35) * 0.5 * L
         pts = [(x0 + lean * t + curl * t * t * 0.3, t * L) for t in np.linspace(0, 1, 10)]
         for k in range(9):
             t = k / 9
-            wdt = max(1, int(round(2.6 * (1 - t) + 0.6)))
-            d.line([pts[k], pts[k + 1]], fill=int(235 * (1 - 0.55 * t)), width=wdt)
+            wdt = max(1, int(round(2.0 * (1 - t) + 0.5)))
+            d.line([pts[k], pts[k + 1]], fill=int(215 * (1 - 0.6 * t)), width=wdt)
     # 뿌리 쪽 속눈썹 선(멀리서 눈매가 또렷하게)
-    d.rectangle([0, 0, W, int(H * 0.2)], fill=250)
+    d.rectangle([0, 0, W, int(H * 0.13)], fill=225)
     im = im.filter(ImageFilter.GaussianBlur(0.8)).resize((w, h), Image.LANCZOS)
     a = np.asarray(im)
     rgba = np.zeros((h, w, 4), np.uint8)

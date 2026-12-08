@@ -896,14 +896,16 @@ def chest_light(ctx, L, female):
     sl = np.interp(L.s_arm, [0, 0.5, 1.0, 1.5, 1.9], [0.007, 0.01, 0.013, 0.015, 0.018])
     arm = np.clip((L.w_arm - 0.3) / 0.4, 0, 1)
     Dsh = D0['shirt'] * (1 - arm) + sl * arm
-    shirt = from_shell(shell(ctx, c_sh, Dsh, SLOT['linen'], smooth=30))
+    # v3.44: 속셔츠의 블라우스 부풀림을 줄여 조끼가 몸통 곡선(허리 잘록)을 따라가게 한다
+    Dsh = Dsh - 0.7 * (D0['shirt'] - 0.0085) * (1 - arm)
+    shirt = from_shell(shell(ctx, c_sh, Dsh, SLOT['linen'], smooth=10))
     shirt = finish(shirt, 'linen', 0.0025, band=0.07, keep=0.4)
     # 가죽 조끼 갑옷: 목은 셔츠보다 조금 아래, 팔 구멍, 엉덩이 위까지
     c_j = np.minimum.reduce([neckline(ctx, L, 0.06, 0.075, lift=-0.012), armhole(ctx, L, 0.22, 0.7), y - (L.y_hips + 0.005), no_legs(L) + 0.2])
-    Dj = Dsh + 0.011 + 0.004 * bump(y, L.y_belt - 0.05, L.y_belt, L.y_chest, L.y_chest + 0.08)
-    jg = from_shell(shell(ctx, c_j, Dj, SLOT['lthr'], smooth=40))
+    Dj = Dsh + 0.008 + 0.0015 * bump(y, L.y_belt - 0.05, L.y_belt, L.y_chest, L.y_chest + 0.08)
+    jg = from_shell(shell(ctx, c_j, Dj, SLOT['lthr'], smooth=7))  # v3.44: 드레이프를 줄여 허리 곡선을 따라가게
     jg = convexify_torso(ctx, jg, L.y_hips, L.y_neck - 0.02, extra=0.003)
-    jer = finish(jg, 'lthr', 0.0045, band=0.06, keep=0.32, bulge=0.45)
+    jer = finish(jg, 'lthr', 0.0045, band=0.06, keep=0.32, bulge=0.3)
     parts = []
     parts += edge_tubes(jer, 0.0038, 'leather', lift=0.25)
     parts += rivets_on_rims(jer, 0.03, 0.013, 0.0042, 0.003, 'metal', pick=lambda Pp: Pp[:, 1].mean() < L.y_chest)
@@ -929,9 +931,9 @@ def chest_light(ctx, L, female):
         parts.append(sdf_part(bfn, bc - 0.02, bc + 0.02, 0.0011, wr, 'metal', target=220))
     # 어깨받이(가죽 두 겹)
     for side in ('L', 'R'):
-        parts += limb_plate(ctx, L, 'arm', side, -0.02, 0.3, lambda s, th: 0.03 + 0.006 * smoothstep(0.0, 0.3, s), 1.45, slot='lthr', thick=0.0045,
+        parts += limb_plate(ctx, L, 'arm', side, -0.02, 0.3, lambda s, th: 0.024 + 0.005 * smoothstep(0.0, 0.3, s), 1.4, slot='lthr', thick=0.0045,
                             R=10, A=18, center_ang=np.pi / 2, rivet=0.03, rim_r=0.0032)
-        parts += limb_plate(ctx, L, 'arm', side, 0.22, 0.46, lambda s, th: 0.035 + 0.004 * smoothstep(0.22, 0.46, s), 1.3, slot='lthr', thick=0.0045,
+        parts += limb_plate(ctx, L, 'arm', side, 0.22, 0.46, lambda s, th: 0.029 + 0.004 * smoothstep(0.22, 0.46, s), 1.25, slot='lthr', thick=0.0045,
                             R=8, A=16, center_ang=np.pi / 2, rivet=0.03, rim_r=0.0032)
         # 팔뚝 가리개(가죽 통) + 양 끝 단
         g, ss = limb_loft(ctx, L, 'arm', side, 1.38, 1.86, lambda s, th: 0.021 + 0.004 * smoothstep(1.5, 1.86, s), R=10, A=32)
@@ -974,7 +976,7 @@ def chest_light(ctx, L, female):
     nseg = 6
     gapa = 0.07
     segs = [(-np.pi + k * 2 * np.pi / nseg + gapa, -np.pi + (k + 1) * 2 * np.pi / nseg - gapa) for k in range(nseg)]
-    sk, _ = hip_skirt(ctx, L, L.y_hips + 0.012, L.y_hips - 0.17, lambda t, th: 0.036 + 0.018 * t, R=12, A=96, segments=segs)
+    sk, _ = hip_skirt(ctx, L, L.y_hips + 0.012, L.y_hips - 0.17, lambda t, th: 0.044 + 0.024 * t, R=12, A=96, segments=segs)  # v3.44: 엉덩이 폭에 맞춰 치마를 조금 더 벌린다
     skirt = finish(sk, 'lthr', 0.0045, band=None, keep=None, bulge=0.45)
     parts.append(skirt)
     parts += edge_tubes(skirt, 0.003, 'leather', lift=0.25)

@@ -265,6 +265,23 @@ export function clothMaterial(detail, detail2, fabs) {
           cBase = mix( cBase, vec3( 0.27, 0.22, 0.16 ) * ( 0.85 + 0.3 * mid ), gDirt * 0.5 );
           cBase *= 0.9 + 0.2 * big;
         }
+        // v3.44 로브 비단 무늬: 가슴·소매·치마 전체에 엇갈린 마름모 문양(가까이서만, 멀리선 색만 읽힌다)
+        if ( slot == 11 ) {
+          vec3 nr = abs( normalize( vRestN ) );
+          vec2 q0 = ( nr.z > 0.5 ) ? vRest.xy : ( nr.x > 0.5 ) ? vRest.zy : vRest.xz;
+          vec2 q = q0 * vec2( 15.0, 12.5 );
+          q.x += 0.5 * mod( floor( q.y ), 2.0 );
+          vec2 fq = fract( q ) - 0.5;
+          float dd = abs( fq.x ) + abs( fq.y );
+          float ring = smoothstep( 0.36, 0.32, dd ) - smoothstep( 0.22, 0.18, dd );
+          float dot0 = smoothstep( 0.09, 0.05, dd );
+          float motif = clamp( ring + dot0, 0.0, 1.0 );
+          float pf = clamp( 1.7 - length( fwidth( q ) ) * 3.2, 0.0, 1.0 );
+          vec3 thr = uTint[ 21 ] * vColor.r * 1.25;
+          cBase = mix( cBase, mix( cBase * 1.55, thr, 0.6 ), motif * pf * 0.62 );
+          cBase *= mix( 1.0, 0.9 + 0.2 * smoothstep( 0.0, 1.2, vRest.y ), 0.5 );
+          gClothH = mix( gClothH, 0.7, motif * pf * 0.35 );
+        }
         // 수 띠(테두리를 따라 마름모 사슬 무늬)
         if ( bd.x > 0.0 && vEdgeM < bd.x ) {
           float bt = vEdgeM / bd.x;
@@ -317,13 +334,13 @@ export function clothMaterial(detail, detail2, fabs) {
           reflectedLight.indirectDiffuse += diffuseColor.rgb * fr * 0.35 * gClothAO;
         }`);
   };
-  m.customProgramCacheKey = () => 'char-cloth5';
+  m.customProgramCacheKey = () => 'char-cloth6';
   return m;
 }
 
 // 눈: 바탕(흰자·홍채 회색) + A(홍채 가면) → 홍채 색. 가장자리(눈꺼풀 그늘) 어둡게
 export function eyeMaterial(tex) {
-  const m = new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.32, clearcoat: 0.45, clearcoatRoughness: 0.03, metalness: 0, envMapIntensity: 0.35 });
+  const m = new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.32, clearcoat: 0.3, clearcoatRoughness: 0.05, metalness: 0, envMapIntensity: 0.22 });
   const U = { uIris: { value: new THREE.Color(0.32, 0.2, 0.11) } };
   m.userData.u = U;
   m.onBeforeCompile = (sh) => {
@@ -336,7 +353,7 @@ export function eyeMaterial(tex) {
       .replace('#include <map_fragment>', `
         float eCatch = 0.0;
         vec4 eT = texture2D( map, vMapUv );
-        vec3 eC = mix( eT.rgb, uIris * eT.r * 2.4, eT.a );
+        vec3 eC = mix( eT.rgb, uIris * eT.r * 2.0, eT.a );
         float rim = smoothstep( 0.55, 0.15, vEyeL.z );
         eC *= ( 1.0 - 0.55 * rim ) * mix( 0.86, 1.0, eT.a );
         eC = mix( eC * vec3( 1.26, 1.2, 1.12 ), eC, eT.a );
@@ -348,12 +365,12 @@ export function eyeMaterial(tex) {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += vec3( 1.0, 0.98, 0.95 ) * eCatch * 1.1;`);
   };
-  m.customProgramCacheKey = () => 'char-eye2';
+  m.customProgramCacheKey = () => 'char-eye3';
   return m;
 }
 
 export function lashMaterial(tex) {
-  const m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.3, side: THREE.DoubleSide, roughness: 0.7, color: 0x1e1510 });
+  const m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.3, side: THREE.DoubleSide, roughness: 0.8, color: 0x2c1f17 });
   m.customProgramCacheKey = () => 'char-lash';
   return m;
 }

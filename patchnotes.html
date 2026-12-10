@@ -48,6 +48,39 @@
   </header>
 
   <article>
+    <div class="ver"><h2>v3.51 Quaternius 캐릭터</h2><span>2026-12-10 · 그래픽 패치</span></div>
+    <p class="lead">사람 몸을 Quaternius(CC0) 캐릭터로 바꿨다. 얼굴·머리·옷이 모두 그림 질감을 입은 한 벌이 됐다. 위가 전(MakeHuman 몸), 가운데가 후(평상복·경갑·두건·중갑), 아래가 얼굴 가까이.</p>
+    <img src="docs/img/v3.51-quaternius.jpg" alt="예전 몸과 Quaternius 몸 비교" style="max-width:100%;height:auto;border-radius:6px;margin:6px 0 10px">
+    <h3>바뀐 것</h3>
+    <ul>
+      <li><b>몸·얼굴</b>: Universal Base Characters의 머리(눈썹·눈알 포함)를 쓴다. 피부 톤 넷은 그대로 곱한다.</li>
+      <li><b>평상복</b>: 농부 옷(셔츠·조끼·바지·장화, 여자는 코르셋 조끼). 사람마다 겉옷 색 기운이 조금씩 다르다.</li>
+      <li><b>경갑·로브</b>: 레인저 옷(두건·어깨받이·팔찌·허리띠·긴 장화). 머리 장비면 두건을 쓴다.</li>
+      <li><b>중갑</b>: 몸통이 중갑이면 지금의 전신 갑옷 그대로다.</li>
+      <li><b>머리 모양</b>: 남자 짧은 가르마·스포츠·긴 머리, 여자 긴 머리·번·짧은 머리·가르마. 남자 다섯에 하나는 수염.</li>
+      <li>동작(서기·걷기·채집·전투)은 그대로 쓴다. 옛 몸 쉼자세에 맞춰 팔·다리·몸통을 굽혀 옮겼다.</li>
+      <li>변환 도구 <code>tools/qforge/qforge.py</code>, 줄 세우기 화면 <code>tools/qforge/look.html</code>. 묶음 약 5MB.</li>
+      <li>주소에 <code>?mhchar</code>를 붙이면 예전 몸으로 견줄 수 있다.</li>
+    </ul>
+    <h3>무료판 한도</h3>
+    <ul>
+      <li>무료판에는 Superhero 몸과 옷 두 벌(농부·레인저)만 있다. Regular·Teen 몸과 옷 10벌은 유료 Source판에 있다.</li>
+      <li>그래서 로브는 아직 레인저 옷으로 보인다. 마을 겉옷(smock)도 농부 옷과 같다.</li>
+      <li>얼굴 모프(눈 깜빡임·미소·얼굴 변주)와 화장은 이 몸에 없다. 얼굴 차이는 피부 톤·머리 모양·수염뿐이다.</li>
+    </ul>
+    <h3>페르소나 후기</h3>
+    <p>화면 전용 패치라 코어와 데이터 규칙은 그대로다. 같은 시드 페르소나 결과는 v3.50과 같다(결정성). 후기는 게임 장면 사진으로 대신했다.</p>
+    <h3>후기 → 이번에 한 일</h3>
+    <table>
+      <tr><th>관찰</th><th>한 일</th></tr>
+      <tr><td>얼굴에 검은 띠, 뺨에 붉은 얼룩</td><td>게임 질감 읽개가 그림을 뒤집어 올린다. uv의 v를 뒤집어 <b>고침</b>.</td></tr>
+      <tr><td>서 있을 때 고개가 푹 숙음(동작 고개 숙임 약 24°)</td><td>몸통 마디를 옛 몸 방향에 맞추고 목·머리를 14°·12° 젖혀 둠. <b>고침</b>.</td></tr>
+      <tr><td>모자가 이마를 덮거나 머리 위에 뜸</td><td>눈 높이를 묶음에 적고 챙을 눈 위 3.5cm로. 긴 머리·번은 모자를 안 씀. <b>고침</b>.</td></tr>
+      <tr><td>긴 머리 여자에게 모자를 씌우면 머리카락이 뚫고 나옴</td><td>가르마 머리 일부에 남음. 다음에 손봄.</td></tr>
+    </table>
+  </article>
+
+  <article>
     <div class="ver"><h2>v3.50 Blender 소품</h2><span>2026-12-10 · 그래픽 패치</span></div>
     <p class="lead">마을 소품 여섯 가지를 Blender(파이썬 스크립트)로 다시 지었다. 통·상자·자루·벤치·손수레·우물이다. 그늘은 Blender에서 미리 구워 꼭짓점 색에 담았고, 질감은 지금 쓰는 사진 재질을 그대로 입혔다. 왼쪽이 전, 오른쪽이 후(위부터 통 무더기·손수레·우물·벤치).</p>
     <img src="docs/img/v3.50-blender-props.jpg" alt="예전 소품과 Blender 소품 비교" style="max-width:100%;height:auto;border-radius:6px;margin:6px 0 10px">

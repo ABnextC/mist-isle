@@ -11,6 +11,13 @@
     "serve": "python3 -m http.server 8000",
     "server": "node server/index.js --port 8787",
     "economy": "node tools/economy.js --days 60 --seed 7",
-    "combat": "node tools/combat.js --trials 30"
+    "combat": "node tools/combat.js --trials 30",
+    "lint": "eslint .",
+    "codemap": "bash tools/dev/codemap.sh"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0"
   }
 }

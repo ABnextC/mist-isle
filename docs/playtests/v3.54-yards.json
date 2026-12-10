@@ -1,0 +1,61 @@
+{
+ "version": "3.54",
+ "date": "2026-12-11",
+ "kind": "graphics",
+ "personas": {
+  "seeds": [
+   2026,
+   7
+  ],
+  "days": 3,
+  "result": "v3.53과 같음(ms 필드만 다름)",
+  "tool": "tools/personas.js --json"
+ },
+ "render": {
+  "note": "swiftshader, 시드 7, 높음, [그리기 호출, 삼각형]",
+  "v3.53": {
+   "town": [
+    3087,
+    "5781k"
+   ],
+   "forest": [
+    2428,
+    "5315k"
+   ],
+   "field": [
+    2631,
+    "5581k"
+   ]
+  },
+  "v3.54": {
+   "town": [
+    3113,
+    "5833k"
+   ],
+   "forest": [
+    2450,
+    "5358k"
+   ],
+   "field": [
+    2659,
+    "5632k"
+   ]
+  }
+ },
+ "assets": {
+  "cobble": "Poly Haven cobblestone_floor_01 (CC0), ter/cobble_c|n|o 약 0.13MB"
+ },
+ "selfcheck": [
+  "땅이 하얗게: pathT vec3 → vec4",
+  "돌바닥이 고르고 회색: 닳은 구멍·따뜻한 색",
+  "작업대 길 흙: 길 가운데 띠에도 돌",
+  "배추 연두 공: 색 누르고 잎 다발"
+ ],
+ "left": [
+  "처마·지붕 두께",
+  "큰 건물 둘레 생활 흔적",
+  "숲머리 바닥(v3.56)",
+  "돌 위 발소리",
+  "폰 실측(v3.60)"
+ ]
+}

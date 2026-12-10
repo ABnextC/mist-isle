@@ -85,14 +85,17 @@ export function buildHeightField(terrain, n) {
 export function makePathMask(region, terrain) {
   const N = 512;
   const { x0, z0, size } = AREA;
-  const data = new Uint8Array(N * N * 4); // R 길·마당, G 해안 자갈 띠, B 강 바닥·물가(v3.16)
+  const data = new Uint8Array(N * N * 4); // R 길·마당, G 해안 자갈 띠, B 강 바닥·물가(v3.16), A 광장 돌바닥(v3.54)
   const t = region.settlements[0];
   const f = region.settlements[1];
   const segs = [];
   const add = (ax, az, bx, bz, w) => segs.push([ax, az, bx, bz, w]);
+  const cobSegs = []; // 마을 안 길(v3.54): 광장에서 작업대·건물로 가는 길에 돌을 깐다
   for (const town of region.settlements) {
+    const n0 = segs.length;
     for (const st of town.stations) add(town.x, town.z, town.x + st.dx * 0.85, town.z + st.dz * 0.85, town === t ? 1.6 : 1.3);
     for (const s of town.structures) if (s.kind !== 'campfire' && s.kind !== 'board') add(town.x, town.z, town.x + s.dx * 0.8, town.z + s.dz * 0.8, town === t ? 1.5 : 1.2);
+    for (let k = n0; k < segs.length; k++) cobSegs.push(segs[k]);
   }
   const [sx, sz] = terrain.beachPoint(region.spawn[0], region.spawn[1]);
   const mx = (t.x + sx) / 2 + 6;
@@ -114,9 +117,25 @@ export function makePathMask(region, terrain) {
     for (let i = 0; i < N; i++) {
       const x = x0 + (i + 0.5) * cell;
       let v = 0;
+      let cob = 0;
       for (const pl of plazas) {
         const dp = Math.hypot(x - pl.x, z - pl.z);
         if (dp < pl.r + 5) v = Math.max(v, sstep(pl.r + 4, pl.r - 2, dp + (fbm3(x * 0.3, z * 0.3) - 0.5) * 3));
+        // 광장 가운데 돌바닥(v3.54): 가장자리는 닳아 흙이 드러난다(잡음으로 들쭉날쭉)
+        const rc = pl.r * 0.72;
+        if (dp < rc + 4) cob = Math.max(cob, sstep(rc + 1.5, rc - 2.5, dp + (fbm3(x * 0.22 + 7, z * 0.22 + 7) - 0.5) * 6));
+      }
+      for (const [ax, az, bx, bz, w] of cobSegs) {
+        const vx = bx - ax;
+        const vz = bz - az;
+        const L2 = vx * vx + vz * vz;
+        if (L2 < 1e-6) continue;
+        const k = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / L2));
+        const d = Math.hypot(x - (ax + vx * k), z - (az + vz * k));
+        if (d > w + 1) continue;
+        // 길 가운데 띠만, 끝(건물 앞)으로 갈수록 닳아 없어진다
+        const wob = (fbm3(x * 0.5 + 3, z * 0.5 + 3) - 0.5) * 1.4;
+        cob = Math.max(cob, sstep(w * 0.75 + 0.3, w * 0.75 - 0.6, d + wob) * sstep(1.0, 0.55, k + (fbm3(x * 0.2, z * 0.2) - 0.5) * 0.4) * 0.9);
       }
       if (v < 1) {
         for (const [ax, az, bx, bz, w] of segs) {
@@ -132,7 +151,9 @@ export function makePathMask(region, terrain) {
         }
       }
       data[(j * N + i) * 4] = Math.round(v * 255);
-      data[(j * N + i) * 4 + 3] = 255;
+      // 닳은 자리: 돌이 빠지고 흙이 드러난 구멍(잡음)
+      cob *= 1 - 0.85 * sstep(0.58, 0.7, fbm3(x * 0.33 + 17, z * 0.33 + 17));
+      data[(j * N + i) * 4 + 3] = Math.round(cob * 255);
       data[(j * N + i) * 4 + 2] = terrain.riverDist ? Math.round((1 - sstep(0.3, 3.5, terrain.riverDist(x, z))) * 255) : 0;
       // 해안 띠: 모래 바로 위 몇 m(자갈이 깔리는 곳)
       const d = z - terrain.shoreZ(x) + (fbm3(x * 0.09, z * 0.09) - 0.5) * 6;
@@ -161,7 +182,13 @@ export function makePathMask(region, terrain) {
     if (i < 0 || j < 0 || i >= N || j >= N) return 0;
     return data[(j * N + i) * 4 + 2] / 255;
   };
-  return { tex, sample, coast, river };
+  const cobble = (x, z) => {
+    const i = Math.floor(((x - x0) / size) * N);
+    const j = Math.floor(((z - z0) / size) * N);
+    if (i < 0 || j < 0 || i >= N || j >= N) return 0;
+    return data[(j * N + i) * 4 + 3] / 255;
+  };
+  return { tex, sample, coast, river, cobble };
 }
 
 // ── 나무 그늘 지도(v0.4.2) ─────────────────────────────
@@ -234,18 +261,19 @@ export function groundAt(hf, paths, x, z, extra = null) {
   let litter = Math.min(1, sstep(0.15, 0.55, canopy + rag) + zone * sstep(0.3, 0.55, m2) * 0.9) * (1 - sand) * (1 - rock) * (1 - path);
   // 맨땅 구역(v0.9 잿빛 능선·설원): 풀이 자라지 않는다
   const bare = extra?.bare ? extra.bare[0] * zone * (1 - zone2) + extra.bare[1] * zone2 : 0;
-  const grass = (1 - sand) * (1 - dirt) * (1 - litter) * (1 - rock) * (1 - gravel) * (1 - bare);
+  const cobble = paths.cobble ? paths.cobble(x, z) * (1 - rock) : 0; // 광장 돌바닥(v3.54)
+  const grass = (1 - sand) * (1 - dirt) * (1 - litter) * (1 - rock) * (1 - gravel) * (1 - bare) * (1 - cobble);
   sand *= (1 - rock * 0.7) * (1 - gravel * 0.6) * (1 - river);
   dirt *= 1 - gravel * 0.5;
   litter *= 1 - gravel;
   const macro = fbm3(x * 0.012 + 41, z * 0.012 + 41);
-  return { h, grass, dirt, sand, rock, gravel, litter, path, river, canopy, zone, zone2, m2, macro };
+  return { h, grass, dirt, sand, rock, gravel, litter, path, river, canopy, zone, zone2, m2, macro, cobble };
 }
 
 // ── 땅 재질 ─────────────────────────────────────────
 // 여섯 층(풀·낙엽·흙·모래·절벽·자갈)을 텍스처 배열에서 읽고, 높이로 섞는다(돌이 흙 위로 솟고, 풀이 흙 틈을 메운다).
 // 같은 무늬가 되풀이되지 않게 구역마다 텍스처를 엇갈려 읽고(두 번 읽어 섞기), 바위는 세 방향에서 투영한다.
-const TILE = ['4.0', '3.5', '4.0', '5.0', '7.0', '3.0'];
+const TILE = ['4.0', '3.5', '4.0', '5.0', '7.0', '3.0', '1.6'];
 function terrainMaterial(tex, paths, canopy, tier, zone = [1e9, 10], zone2 = null, zone1 = null) {
   const mat = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
   const U = {
@@ -328,7 +356,7 @@ function terrainMaterial(tex, paths, canopy, tier, zone = [1e9, 10], zone2 = nul
         float m3 = fbm3(xz * 0.13 + 23.0);
         float kv = fbm3(xz * 0.07 + 5.0);
         vec2 auv = (xz - uArea.xy) / uArea.z;
-        vec3 pathT = texture2D(tPath, auv).rgb;
+        vec4 pathT = texture2D(tPath, auv);
         float path = pathT.r;
         float canopy = texture2D(tCanopy, auv).r;
         float zoneF = smoothstep(uZone.x - uZone.y, uZone.x + uZone.y, vWPos.z + (m1 - 0.5) * 10.0);
@@ -342,7 +370,8 @@ function terrainMaterial(tex, paths, canopy, tier, zone = [1e9, 10], zone2 = nul
         float wDirt = max(path, smoothstep(0.68, 0.78, m1) * 0.5) * (1.0 - wSand) * (1.0 - wRock);
         float rag = (m2 - 0.5) * 0.35 + (fbm3(xz * 0.9 + 3.1) - 0.5) * 0.3;
         float wLit = clamp(smoothstep(0.15, 0.55, canopy + rag) + zoneF * smoothstep(0.3, 0.55, m2) * 0.9, 0.0, 1.0) * (1.0 - wSand) * (1.0 - wRock) * (1.0 - path);
-        float wGrass = (1.0 - wSand) * (1.0 - wDirt) * (1.0 - wLit) * (1.0 - wRock) * (1.0 - wGrav);
+        float wCob = pathT.a * (1.0 - wRock); // 광장 돌바닥(v3.54)
+        float wGrass = (1.0 - wSand) * (1.0 - wDirt) * (1.0 - wLit) * (1.0 - wRock) * (1.0 - wGrav) * (1.0 - wCob);
         wSand *= (1.0 - wRock * 0.7) * (1.0 - wGrav * 0.6) * (1.0 - pathT.b);
         wDirt *= 1.0 - wGrav * 0.5;
         wLit *= 1.0 - wGrav;
@@ -351,11 +380,13 @@ function terrainMaterial(tex, paths, canopy, tier, zone = [1e9, 10], zone2 = nul
         vec4 A2 = A0; vec4 N2 = N0;
         vec4 A3 = A0; vec4 N3 = N0;
         vec4 A5 = A0; vec4 N5 = N0;
+        vec4 A6 = A0; vec4 N6 = N0;
         if (wGrass > 0.003) samp(0.0, ${TILE[0]}, kv, A0, N0);
         if (wLit > 0.003) samp(1.0, ${TILE[1]}, kv, A1, N1);
         if (wDirt > 0.003) samp(2.0, ${TILE[2]}, kv, A2, N2);
         if (wSand > 0.003) samp(3.0, ${TILE[3]}, kv, A3, N3);
         if (wGrav > 0.003) samp(5.0, ${TILE[5]}, kv, A5, N5);
+        if (wCob > 0.003) samp(6.0, ${TILE[6]}, kv, A6, N6);
         // 바위: 옆면은 절벽 결(지층), 윗면은 바윗돌 결
         vec3 bw = pow(abs(Nw), vec3(4.0));
         bw /= (bw.x + bw.y + bw.z);
@@ -380,15 +411,17 @@ function terrainMaterial(tex, paths, canopy, tier, zone = [1e9, 10], zone2 = nul
         float s3 = wSand > 0.003 ? A3.a + wSand * 1.4 : -9.0;
         float s4 = wRock > 0.003 ? rA.a + wRock * 1.4 : -9.0;
         float s5 = wGrav > 0.003 ? A5.a + wGrav * 1.4 : -9.0;
-        float ma = max(max(max(s0, s1), max(s2, s3)), max(s4, s5)) - 0.22;
+        float s6 = wCob > 0.003 ? A6.a + wCob * 1.6 : -9.0;
+        float ma = max(max(max(s0, s1), max(s2, s3)), max(max(s4, s5), s6)) - 0.22;
         float b0 = max(s0 - ma, 0.0);
         float b1 = max(s1 - ma, 0.0);
         float b2 = max(s2 - ma, 0.0);
         float b3 = max(s3 - ma, 0.0);
         float b4 = max(s4 - ma, 0.0);
         float b5 = max(s5 - ma, 0.0);
-        float bs = b0 + b1 + b2 + b3 + b4 + b5 + 1e-5;
-        b0 /= bs; b1 /= bs; b2 /= bs; b3 /= bs; b4 /= bs; b5 /= bs;
+        float b6 = max(s6 - ma, 0.0);
+        float bs = b0 + b1 + b2 + b3 + b4 + b5 + b6 + 1e-5;
+        b0 /= bs; b1 /= bs; b2 /= bs; b3 /= bs; b4 /= bs; b5 /= bs; b6 /= bs;
         // 풀빛: 마른 곳·짙은 곳, 숲 속은 그늘져 짙다
         float macro = fbm3(xz * 0.012 + 41.0);
         vec3 gcol = A0.rgb * mix(vec3(1.08, 0.98, 0.78), vec3(0.92, 1.04, 0.98), m2);
@@ -398,7 +431,7 @@ function terrainMaterial(tex, paths, canopy, tier, zone = [1e9, 10], zone2 = nul
         gcol *= mix(vec3(1.0), uTint2 * mix(0.78, 1.0, smoothstep(0.1, 1.2, hgt)), zoneF2);
         vec3 lcol = A1.rgb * mix(vec3(0.72, 0.74, 0.8), vec3(1.05, 1.0, 0.95), smoothstep(0.25, 0.75, m3));
         gcol = seasonize(gcol, 1.0);
-        vec3 alb = gcol * b0 + lcol * b1 + A2.rgb * b2 + A3.rgb * b3 + rA.rgb * b4 + A5.rgb * b5;
+        vec3 alb = gcol * b0 + lcol * b1 + A2.rgb * b2 + A3.rgb * b3 + rA.rgb * b4 + A5.rgb * b5 + A6.rgb * b6;
         // 물가는 젖어서 어둡고 매끈하다. 물속은 푸르게 가라앉는다.
         float wet = smoothstep(0.75, 0.15, hgt) * (b3 + b5 + b2 * 0.5);
         alb *= mix(1.0, 0.58, wet);
@@ -417,7 +450,7 @@ function terrainMaterial(tex, paths, canopy, tier, zone = [1e9, 10], zone2 = nul
           }
         }
         diffuseColor.rgb = alb;
-        vec2 tTop = tn(N0) * b0 + tn(N1) * b1 + tn(N2) * b2 + tn(N3) * b3 + tn(N5) * b5 + tn(rNy) * b4 * bw.y;
+        vec2 tTop = tn(N0) * b0 + tn(N1) * b1 + tn(N2) * b2 + tn(N3) * b3 + tn(N5) * b5 + tn(N6) * b6 + tn(rNy) * b4 * bw.y;
         vec2 tx = tn(rNx) * b4 * bw.x;
         vec2 tz = tn(rNz) * b4 * bw.z;
         gNorW = normalize(Nw + vec3(tTop.x, 0.0, tTop.y) + vec3(0.0, tx.y, tx.x) + vec3(tz.x, tz.y, 0.0));
@@ -435,8 +468,8 @@ function terrainMaterial(tex, paths, canopy, tier, zone = [1e9, 10], zone2 = nul
         }` : ''}
         float rAo = rNx.a * bw.x + rNy.a * bw.y + rNz.a * bw.z;
         float rRough = rNx.b * bw.x + rNy.b * bw.y + rNz.b * bw.z;
-        gAo = N0.a * b0 + N1.a * b1 + N2.a * b2 + N3.a * b3 + N5.a * b5 + rAo * b4;
-        float gRough = N0.b * b0 + N1.b * b1 + N2.b * b2 + N3.b * b3 + N5.b * b5 + rRough * b4;
+        gAo = N0.a * b0 + N1.a * b1 + N2.a * b2 + N3.a * b3 + N5.a * b5 + N6.a * b6 + rAo * b4;
+        float gRough = N0.b * b0 + N1.b * b1 + N2.b * b2 + N3.b * b3 + N5.b * b5 + N6.b * b6 + rRough * b4;
         gRough = mix(gRough, 0.32, wet);
         // 나무 아래: 하늘빛이 덜 들고, 그림자 지도 밖(먼 숲)에서는 해빛도 가린다
         float far = smoothstep(uShadowFar * 0.7, uShadowFar * 1.05, length(vWPos - cameraPosition));

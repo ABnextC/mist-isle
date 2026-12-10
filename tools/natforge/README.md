@@ -24,3 +24,8 @@ Medieval Village MegaKit 무료판의 창틀·덧문·문틀·굴뚝·덩굴·�
 노드 이름 끝 `__열쇠`가 게임 재질(vkTrim·vkMetal·vkVine·vkStone·vkRock, 유리는 window). 읽개는 `client/game/models/vkit.js`.
 
     python3 -I tools/natforge/vkforge.py "<팩>/Medieval Village MegaKit[Standard]" client/assets/village
+
+## phtex.py (v3.54)
+Poly Haven 질감(CC0)의 diff·nor_gl·rough·ao·disp 1k jpg를 게임 사진 재질 `ter/<이름>_c|n|o.webp`로 바꾼다.
+
+    python3 -I tools/natforge/phtex.py <받은 폴더> cobble 0.8 0.95

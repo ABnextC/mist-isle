@@ -161,10 +161,13 @@ export function house(seed) {
   }
   // 굴뚝(쌓은 돌 + 갓)
   const cx = flip * 1.3;
-  add('stone', box(0.62, 2.6, 0.62, { x: cx, y: top + 1.0, z: -0.85 }));
-  add('stone', box(0.75, 0.16, 0.75, { x: cx, y: top + 2.3, z: -0.85 }));
-  add('stone', box(0.5, 0.12, 0.5, { x: cx, y: top + 2.45, z: -0.85 }));
-  add('iron', box(0.46, 0.04, 0.46, { x: cx, y: top + 2.53, z: -0.85 }));
+  // 마을 키트 굴뚝(v3.53+): 쌓은 돌 굴뚝 모듈(높이 3m를 2.75m로)
+  if (!addVk(add, 'Prop_Chimney2', { x: cx, y: top - 0.3, z: -0.85, sx: 0.7, sy: 0.92, sz: 0.7 })) {
+    add('stone', box(0.62, 2.6, 0.62, { x: cx, y: top + 1.0, z: -0.85 }));
+    add('stone', box(0.75, 0.16, 0.75, { x: cx, y: top + 2.3, z: -0.85 }));
+    add('stone', box(0.5, 0.12, 0.5, { x: cx, y: top + 2.45, z: -0.85 }));
+    add('iron', box(0.46, 0.04, 0.46, { x: cx, y: top + 2.53, z: -0.85 }));
+  }
   fx.smokes.push(V(cx, top + 2.45, -0.85));
   // 문: 틀·들보·쇠 경첩·돌 문턱. 마을 키트가 있으면(v3.53) 나무 문틀과 쇠 장식 문 모듈
   if (vkReady()) {

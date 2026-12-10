@@ -70,6 +70,7 @@ Node 18 이상. 코어와 도구는 외부 패키지가 없다.
 - 전신 갑옷 움직임(v3.48): 새 외부 자료 없음. 갑옷은 위 Medieval Armour(NE14ABJ, CC BY 4.0) 그대로.
 - 숲과 마을 겉모습(v3.52): Stylized Nature MegaKit·Medieval Village MegaKit 무료판(Quaternius, CC0, quaternius.itch.io). tools/natforge가 client/assets/nature/·ter/vk_*로 바꾼다.
 - 건물 겉모습(v3.53): Medieval Village MegaKit 무료판의 창틀·덧문·문틀·덩굴 모듈(CC0). tools/natforge/vkforge.py가 client/assets/village/로 묶는다.
+- 바위 스캔(v3.55): Poly Haven boulder_01·rock_07·rock_09·stone_01·rock_moss_set_01·rock_face_01·rock_face_02·namaqualand_boulder_04·coast_rocks_05(CC0, polyhaven.com). tools/rockforge/rockforge.py가 client/assets/rocks/로 줄여 굽는다.
 - 마을 돌바닥(v3.54): Poly Haven cobblestone_floor_01(CC0, polyhaven.com). tools/natforge/phtex.py가 client/assets/ter/cobble_*로 바꾼다.
 - Quaternius 캐릭터(v3.51): Universal Base Characters·Modular Character Outfits - Fantasy 무료판(Quaternius, CC0, quaternius.itch.io). tools/qforge가 게임 묶음(client/assets/char/qt_*)으로 바꾼다.
 - Blender 소품(v3.50): 외부 자료 없음. tools/propforge/props.py가 Blender(bpy)로 지어 client/assets/props/props.glb로 내보낸다.

@@ -1,0 +1,117 @@
+{
+ "models": {
+  "boulder_a": {
+   "src": "boulder_01",
+   "tris": 1000,
+   "size": [
+    0.915,
+    1.097
+   ]
+  },
+  "boulder_b": {
+   "src": "namaqualand_boulder_04",
+   "tris": 1000,
+   "size": [
+    1.261,
+    1.507
+   ]
+  },
+  "rock_a": {
+   "src": "rock_07",
+   "tris": 400,
+   "size": [
+    0.16,
+    0.897
+   ]
+  },
+  "rock_b": {
+   "src": "rock_09",
+   "tris": 500,
+   "size": [
+    0.072,
+    0.455
+   ]
+  },
+  "stone_a": {
+   "src": "stone_01",
+   "tris": 500,
+   "size": [
+    0.073,
+    0.978
+   ]
+  },
+  "moss_a": {
+   "src": "rock_moss_set_01",
+   "tris": 700,
+   "size": [
+    1.684,
+    0.874
+   ]
+  },
+  "moss_b": {
+   "src": "rock_moss_set_01",
+   "tris": 700,
+   "size": [
+    1.499,
+    0.804
+   ]
+  },
+  "moss_c": {
+   "src": "rock_moss_set_01",
+   "tris": 600,
+   "size": [
+    1.054,
+    1.043
+   ]
+  },
+  "face_a": {
+   "src": "rock_face_01",
+   "tris": 1300,
+   "size": [
+    2.477,
+    1.439
+   ]
+  },
+  "face_b": {
+   "src": "rock_face_02",
+   "tris": 1199,
+   "size": [
+    1.356,
+    1.824
+   ]
+  },
+  "coast_a": {
+   "src": "coast_rocks_05",
+   "tris": 1199,
+   "size": [
+    2.019,
+    0.659
+   ]
+  },
+  "peb_a": {
+   "src": "rock_07",
+   "tris": 120,
+   "size": [
+    0.16,
+    0.897
+   ]
+  },
+  "peb_b": {
+   "src": "rock_moss_set_01",
+   "tris": 120,
+   "size": [
+    1.054,
+    1.043
+   ]
+  },
+  "peb_c": {
+   "src": "stone_01",
+   "tris": 120,
+   "size": [
+    0.073,
+    0.978
+   ]
+  }
+ },
+ "source": "Poly Haven (CC0) \u2014 polyhaven.com"
+}

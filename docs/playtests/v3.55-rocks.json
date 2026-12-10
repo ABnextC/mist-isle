@@ -1,0 +1,54 @@
+{
+ "version": "3.55",
+ "date": "2026-12-11",
+ "kind": "graphics",
+ "personas": {
+  "seeds": [
+   2026
+  ],
+  "days": 3,
+  "result": "v3.54와 같음(ms 필드만 다름)",
+  "tool": "tools/personas.js --json"
+ },
+ "render": {
+  "note": "swiftshader, 시드 7, 높음, [그리기 호출, 삼각형]",
+  "v3.54": {
+   "town": [
+    3119,
+    "5833k"
+   ],
+   "forest": [
+    2450,
+    "5358k"
+   ],
+   "field": [
+    2651,
+    "5631k"
+   ]
+  },
+  "v3.55": {
+   "town": [
+    3156,
+    "6025k"
+   ],
+   "forest": [
+    2492,
+    "5580k"
+   ],
+   "field": [
+    2699,
+    "5823k"
+   ]
+  }
+ },
+ "tests": {
+  "new": "바위 키트(v3.55)",
+  "full": "이번엔 돌리지 않음(사용자 결정: 몇 패치 모아서)",
+  "lint": "새 오류 없음"
+ },
+ "assets": {
+  "source": "Poly Haven CC0",
+  "models": 14,
+  "glbKB": 254
+ }
+}

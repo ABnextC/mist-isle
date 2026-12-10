@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { siteXZ } from '../../../core/world.js';
 import { hashStr } from '../../../core/terrain.js';
 import { rng } from '../models/build.js';
-import { bakeParts, well, cart, haybale, barrels, bench, signpost, cairn, standingStone, mushrooms, buoy, netPoles, rowboat, reedClump, ruinWall, duneGrass, fernClump, pebbles, boulder, flowerBed, vegPatch } from '../models/decor.js';
+import { bakeParts, well, cart, haybale, barrels, bench, signpost, cairn, standingStone, mushrooms, buoy, netPoles, rowboat, reedClump, ruinWall, duneGrass, fernClump, pebbles, boulder, flowerBed, vegPatch, coastRock, cliffFace } from '../models/decor.js';
 
 // 한 가지 소품: 변형(seed)마다 모형을 구워 두고, 놓을 자리 목록을 모아 재질별 InstancedMesh로 그린다
 function makeKind(make, variants = 1) {
@@ -44,6 +44,8 @@ export function createDecor(scene, { hf, ground, region, tier, mats, game }) {
     boulder: makeKind(boulder, 3),
     bed: makeKind(flowerBed, 3),
     veg: makeKind(vegPatch, 2),
+    coast: makeKind(coastRock, 2),
+    cliff: makeKind(cliffFace, 2),
   };
   const counts = {};
   const put = (kind, x, z, ry = 0, s = 1, dy = 0, tilt = null) => {
@@ -207,6 +209,36 @@ export function createDecor(scene, { hf, ground, region, tier, mats, game }) {
   // 산비탈의 바위: 높이 22m 넘는 곳에 큰 바위. 높을수록 크다. 비탈이 가파를수록 아래쪽이 뜨니 크기×기울기만큼 묻고, 노드와 겹치지 않게 넉넉히 비킨다
   scatter(Math.round(area / 5000 * k), 5000, landPick, (x, z) => { const h = hf.height(x, z); return h > 22 && hf.slope(x, z) < 0.65 && inBounds(x, z) && !blocked(x, z, 3) && !nearTown(x, z, 10); }, 10,
     (x, z) => { const sc = 1.2 + Math.min(2.2, (hf.height(x, z) - 22) / 30) + R() * 0.8; put('boulder', x, z, R() * 6.28, sc, -0.2 - sc * hf.slope(x, z) * 0.9); });
+
+  // ── 해안 바위·바위 벼랑(v3.55, 바위 스캔) ── 따로 씨앗
+  {
+    const R3 = rng(hashStr(region.id) + 3700);
+    const put3 = (kind, x, z, ry, s, dy) => {
+      const K = kinds[kind];
+      K.lists[Math.floor(R3() * K.lists.length)].push({ x, y: hf.height(x, z) + dy, z, ry, s, rx: 0, rz: 0 });
+      counts[kind] = (counts[kind] || 0) + 1;
+    };
+    const pick3 = () => [bx0 + 4 + R3() * (bx1 - bx0 - 8), bz0 + 14 + R3() * (bz1 - bz0 - 18)];
+    // 서로 간격만 본다(모래풀·갈대 같은 잔 소품 자리와는 겹쳐도 된다)
+    const own = [];
+    const sc3 = (n, tries, ok, gap, fn) => {
+      let done = 0;
+      for (let i = 0; i < tries && done < n; i++) {
+        const [x, z] = pick3();
+        if (!ok(x, z) || own.some((p) => Math.hypot(p[0] - x, p[1] - z) < gap)) continue;
+        fn(x, z);
+        own.push([x, z]);
+        done++;
+      }
+    };
+    const grad = (x, z) => [hf.height(x + 1, z) - hf.height(x - 1, z), hf.height(x, z + 1) - hf.height(x, z - 1)];
+    // 해안 바위: 물가선(높이 -0.4~0.9m)에서 바다가 가까운 곳, 마을·배 자리는 피한다
+    sc3(Math.round(area / 3200 * k), 8000, (x, z) => { const h = hf.height(x, z); return h > -0.4 && h < 0.9 && seaNear(x, z, 5) && !blocked(x, z, 2) && !nearTown(x, z, 10); }, 16,
+      (x, z) => put3('coast', x, z, R3() * 6.28, 2.0 + R3() * 2.0, -0.15));
+    // 바위 벼랑: 가파른 비탈(기울기 0.5 넘음, 높이 3m 넘음). 앞이 비탈 아래를 본다
+    sc3(Math.round(area / 700 * k), 12000, (x, z) => { const h = hf.height(x, z); return h > 3 && hf.slope(x, z) > 0.45 && inBounds(x, z) && !blocked(x, z, 3) && !nearTown(x, z, 6); }, 7,
+      (x, z) => { const [gx, gz] = grad(x, z); put3('cliff', x, z, Math.atan2(-gx, -gz) + (R3() - 0.5) * 0.5, 1.6 + R3() * 1.6, -0.6 - hf.slope(x, z) * 1.6); });
+  }
 
   // ── 집 마당(v3.54): 앞 꽃밭·뒤뜰 텃밭 ──
   // 따로 씨앗을 쓴다(앞 소품 자리가 바뀌지 않게). 집 둘레 다른 건물·작업대·노드·NPC 자리와 길 한가운데는 피한다

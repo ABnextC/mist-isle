@@ -1,0 +1,64 @@
+{
+ "version": "3.53",
+ "date": "2026-12-10",
+ "kind": "graphics",
+ "personas": {
+  "seeds": [
+   2026,
+   7
+  ],
+  "days": 3,
+  "result": "v3.52(8449cd1)와 같음(ms 필드만 다름)",
+  "tool": "tools/personas.js --json"
+ },
+ "render": {
+  "note": "swiftshader, 시드 7, 높음, [그리기 호출, 삼각형]",
+  "v3.52_novk": {
+   "town": [
+    3018,
+    "5735k"
+   ],
+   "forest": [
+    2372,
+    "5303k"
+   ],
+   "field": [
+    2624,
+    "5572k"
+   ]
+  },
+  "v3.53": {
+   "town": [
+    3075,
+    "5780k"
+   ],
+   "forest": [
+    2389,
+    "5315k"
+   ],
+   "field": [
+    2630,
+    "5558k"
+   ]
+  }
+ },
+ "assets": {
+  "village.glb_tris": 6813,
+  "folder_bytes": "약 0.5MB",
+  "modules": 27,
+  "source": "Quaternius Medieval Village MegaKit [Standard] (CC0)"
+ },
+ "selfcheck": [
+  "덩굴 형광 초록 → 올리브빛",
+  "2층 덧문이 샛기둥에 가림 → 샛기둥 바깥으로",
+  "작은 집 문 파란 쇠 격자 → 아치 널문·금속 반사 줄임",
+  "덩굴 그림자 끔"
+ ],
+ "left": [
+  "굴뚝 모양",
+  "2층 돌출·처마 버팀",
+  "지붕 두께·용마루",
+  "흙 마당(v3.54)",
+  "폰 실측(v3.60)"
+ ]
+}

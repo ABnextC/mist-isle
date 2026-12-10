@@ -18,3 +18,9 @@ python3 -I tools/natforge/vtexpack.py '<Village 팩>/Textures'
 ```
 줄 세우기: `python3 -m http.server 8765` 뒤 `tools/natforge/look.html?set=trees|small&only=bark`.
 게임에서 예전 나무로 견주려면 주소에 `?nonat`.
+
+## vkforge.py (v3.53)
+Medieval Village MegaKit 무료판의 창틀·덧문·문틀·굴뚝·덩굴·울타리 모듈 27개를 `client/assets/village/village.glb`와 질감(vk*.webp)으로 묶는다.
+노드 이름 끝 `__열쇠`가 게임 재질(vkTrim·vkMetal·vkVine·vkStone·vkRock, 유리는 window). 읽개는 `client/game/models/vkit.js`.
+
+    python3 -I tools/natforge/vkforge.py "<팩>/Medieval Village MegaKit[Standard]" client/assets/village

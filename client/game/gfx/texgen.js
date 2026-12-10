@@ -22,6 +22,7 @@ const PHOTO = {
   planks: { tint: [1.35, 1.3, 1.25], nStr: 1.0 },
   driftwood: { tint: [1.2, 1.15, 1.1], nStr: 1.0 },
   shingle: { src: 'vk_roof', tint: [1.0, 1.0, 1.0], nStr: 1.0 }, // v3.52: Medieval Village MegaKit 둥근 기와
+  shingleWood: { src: 'shingle', tint: [1.15, 1.1, 1.05], nStr: 1.0 }, // v3.53: 게시판·헛간·오두막 나무 너와(옛 사진 질감)
   barkDark: { tint: [1.3, 1.25, 1.1], nStr: 1.0 },
   birch: { tint: [1.15, 1.15, 1.1], nStr: 0.9 },
   plaster: { src: 'vk_plaster', tint: [1.05, 1.05, 1.05], nStr: 0.8 }, // v3.52: 같은 팩 회반죽
@@ -587,7 +588,7 @@ const LAYERS = {
 };
 
 // 지형 층이 아닌 것들은 2D 텍스처로 굽는다. 바위(물건)는 boulder를 rock 이름으로 내보낸다.
-const OBJECTS = { rock: 'boulder', water: 'water', birch: 'birch', barkDark: 'barkDark', driftwood: 'driftwood', planks: 'planks', plaster: 'plaster', stone: 'stone', shingle: 'shingle' };
+const OBJECTS = { rock: 'boulder', water: 'water', birch: 'birch', barkDark: 'barkDark', driftwood: 'driftwood', planks: 'planks', plaster: 'plaster', stone: 'stone', shingle: 'shingle', shingleWood: 'shingleWood' };
 
 const VERT = `
 varying vec2 vUv;

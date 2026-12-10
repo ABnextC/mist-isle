@@ -52,7 +52,7 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
     group.rotation.set(tilt ? tilt[0] : 0, rot, tilt ? tilt[1] : 0);
     for (const [mat, geo] of Object.entries(geos)) {
       const m = new THREE.Mesh(geo, mats[mat] || mats.painted);
-      m.castShadow = mat !== 'glass' && mat !== 'window';
+      m.castShadow = mat !== 'glass' && mat !== 'window' && mat !== 'vkVine';
       m.receiveShadow = true;
       group.add(m);
     }
@@ -235,7 +235,7 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
       const g = new THREE.Group();
       for (const [mat, geo] of Object.entries(bake(model))) {
         const m = new THREE.Mesh(geo, mats[mat] || mats.painted);
-        m.castShadow = mat !== 'glass' && mat !== 'window';
+        m.castShadow = mat !== 'glass' && mat !== 'window' && mat !== 'vkVine';
         m.receiveShadow = true;
         m.userData.mat = m.material;
         g.add(m);
@@ -293,7 +293,7 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
         const g = new THREE.Group();
         for (const [mat, geo] of Object.entries(bake(model))) {
           const m = new THREE.Mesh(geo, mats[mat] || mats.painted);
-          m.castShadow = mat !== 'glass' && mat !== 'window';
+          m.castShadow = mat !== 'glass' && mat !== 'window' && mat !== 'vkVine';
           m.receiveShadow = true;
           g.add(m);
         }

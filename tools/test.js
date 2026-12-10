@@ -5121,5 +5121,32 @@ test('자연 키트(v3.52): nature.glb 모형·먼 판·재질 열쇠·질감 �
   ok(buf.length < 6e6, `파일 ${buf.length}B`);
 });
 
+test('마을 키트(v3.53): village.glb 모듈·재질 열쇠·질감, 집·내부 모형이 부르는 모듈, 크기 한도', () => {
+  const dir = new URL('../client/assets/village/', import.meta.url);
+  const buf = readFileSync(new URL('village.glb', dir));
+  eq(buf.readUInt32LE(0), 0x46546c67, 'glb 머리');
+  const jl = buf.readUInt32LE(12);
+  const j = JSON.parse(buf.subarray(20, 20 + jl).toString('utf8'));
+  const KEYS = new Set(['vkTrim', 'vkMetal', 'vkVine', 'vkStone', 'vkRock', 'window']);
+  const names = new Set();
+  for (const ri of j.scenes[0].nodes) {
+    const r = j.nodes[ri];
+    names.add(r.name);
+    for (const ci of r.children) {
+      const nd = j.nodes[ci];
+      ok(KEYS.has(nd.name.split('__').pop()), `${nd.name} 재질 열쇠`);
+      const pr = j.meshes[nd.mesh].primitives[0];
+      for (const a of ['POSITION', 'NORMAL', 'TEXCOORD_0', 'COLOR_0']) ok(pr.attributes[a] != null, `${nd.name} ${a}`);
+    }
+  }
+  // 모형 코드가 부르는 모듈 이름이 묶음에 다 있다(이름이 틀리면 조용히 빠진다)
+  for (const f of ['../client/game/models/interior.js', '../client/game/models/town.js']) {
+    const src = readFileSync(new URL(f, import.meta.url), 'utf8');
+    for (const m of src.matchAll(/'((?:Window|WindowShutters|DoorFrame|Door|Prop)_[A-Za-z0-9_]+)'/g)) ok(names.has(m[1]), `${f} 모듈 ${m[1]}`);
+  }
+  for (const k of ['vkTrim', 'vkTrimN', 'vkMetal', 'vkVine', 'vkStone', 'vkStoneN', 'vkRock']) ok(existsSync(new URL(k + '.webp', dir)), `질감 ${k}`);
+  ok(buf.length < 1.5e6, `파일 ${buf.length}B`);
+});
+
 console.log(`\n${pass}개 통과, ${fail}개 실패`);
 if (fail) process.exit(1);

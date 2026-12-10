@@ -20,11 +20,15 @@ export function prop(name, t = null) {
   return out;
 }
 
+// 소품별 재질 바꿈(v3.53): 우물 지붕은 붉은 기와 대신 나무 너와
+const REMAP = { well: { shingle: 'shingleWood' } };
+
 // 모형 kit의 add로 소품을 붙인다. 없으면 false
 export function addProp(add, name, t) {
   const p = prop(name, t);
   if (!p) return false;
-  for (const [mat, g] of Object.entries(p)) add(mat, g);
+  const rm = REMAP[name] || {};
+  for (const [mat, g] of Object.entries(p)) add(rm[mat] || mat, g);
   return true;
 }
 

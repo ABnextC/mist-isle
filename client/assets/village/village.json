@@ -1,0 +1,32 @@
+{
+ "models": {
+  "Window_Wide_Flat1": 160,
+  "Window_Thin_Round1": 418,
+  "Window_Wide_Round1": 354,
+  "Window_Thin_Flat1": 112,
+  "WindowShutters_Wide_Flat_Open": 120,
+  "WindowShutters_Thin_Round_Open": 112,
+  "WindowShutters_Thin_Flat_Open": 96,
+  "WindowShutters_Wide_Flat_Closed": 120,
+  "DoorFrame_Flat_WoodDark": 56,
+  "DoorFrame_Round_WoodDark": 320,
+  "Door_4_Flat": 1044,
+  "Door_8_Round": 1142,
+  "Prop_Chimney2": 130,
+  "Prop_Support": 16,
+  "Roof_Support2": 84,
+  "Prop_Vine1": 82,
+  "Prop_Vine2": 45,
+  "Prop_Vine4": 31,
+  "Prop_Vine5": 117,
+  "Prop_Vine6": 114,
+  "Balcony_Cross_Straight": 132,
+  "Prop_WoodenFence_Single": 40,
+  "Prop_WoodenFence_Extension1": 32,
+  "Prop_ExteriorBorder_Straight1": 16,
+  "Prop_ExteriorBorder_Corner": 18,
+  "Prop_Wagon": 1672,
+  "Prop_Crate": 230
+ },
+ "source": "Quaternius Medieval Village MegaKit [Standard] (CC0)"
+}

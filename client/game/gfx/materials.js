@@ -259,6 +259,7 @@ export function makeMaterials(tex, ctex) {
     plaster: boxMaterial(tex.plaster, { scale: 2.5 }),
     stone: boxMaterial(tex.stone, { scale: 2.6 }),
     shingle: boxMaterial(tex.shingle, { scale: 1.7 }),
+    shingleWood: boxMaterial(tex.shingleWood || tex.shingle, { scale: 1.4 }), // v3.53
     woodBox: boxMaterial(tex.driftwood, { scale: 1.2, tint: 0xb59a7c }),
     birchLeaves: foliageMaterial({ map: ctex.birchLeaves, sway: 0.09, translucency: 0.45 }),
     bushLeaves: foliageMaterial({ map: ctex.bushLeaves, sway: 0.12, translucency: 0.35 }),

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { siteXZ } from '../../../core/world.js';
 import { hashStr } from '../../../core/terrain.js';
 import { rng } from '../models/build.js';
-import { bakeParts, well, cart, haybale, barrels, bench, signpost, cairn, standingStone, mushrooms, buoy, netPoles, rowboat, reedClump, ruinWall, duneGrass, fernClump, pebbles, boulder } from '../models/decor.js';
+import { bakeParts, well, cart, haybale, barrels, bench, signpost, cairn, standingStone, mushrooms, buoy, netPoles, rowboat, reedClump, ruinWall, duneGrass, fernClump, pebbles, boulder, flowerBed, vegPatch } from '../models/decor.js';
 
 // 한 가지 소품: 변형(seed)마다 모형을 구워 두고, 놓을 자리 목록을 모아 재질별 InstancedMesh로 그린다
 function makeKind(make, variants = 1) {
@@ -42,6 +42,8 @@ export function createDecor(scene, { hf, ground, region, tier, mats, game }) {
     fern: makeKind(fernClump, 3),
     pebble: makeKind(pebbles, 3),
     boulder: makeKind(boulder, 3),
+    bed: makeKind(flowerBed, 3),
+    veg: makeKind(vegPatch, 2),
   };
   const counts = {};
   const put = (kind, x, z, ry = 0, s = 1, dy = 0, tilt = null) => {
@@ -205,6 +207,60 @@ export function createDecor(scene, { hf, ground, region, tier, mats, game }) {
   // 산비탈의 바위: 높이 22m 넘는 곳에 큰 바위. 높을수록 크다. 비탈이 가파를수록 아래쪽이 뜨니 크기×기울기만큼 묻고, 노드와 겹치지 않게 넉넉히 비킨다
   scatter(Math.round(area / 5000 * k), 5000, landPick, (x, z) => { const h = hf.height(x, z); return h > 22 && hf.slope(x, z) < 0.65 && inBounds(x, z) && !blocked(x, z, 3) && !nearTown(x, z, 10); }, 10,
     (x, z) => { const sc = 1.2 + Math.min(2.2, (hf.height(x, z) - 22) / 30) + R() * 0.8; put('boulder', x, z, R() * 6.28, sc, -0.2 - sc * hf.slope(x, z) * 0.9); });
+
+  // ── 집 마당(v3.54): 앞 꽃밭·뒤뜰 텃밭 ──
+  // 따로 씨앗을 쓴다(앞 소품 자리가 바뀌지 않게). 집 둘레 다른 건물·작업대·노드·NPC 자리와 길 한가운데는 피한다
+  {
+    const R2 = rng(hashStr(region.id) + 3600);
+    const put2 = (kind, x, z, ry, s = 1) => {
+      const K = kinds[kind];
+      K.lists[Math.floor(R2() * K.lists.length)].push({ x, y: hf.height(x, z) - 0.02, z, ry, s, rx: 0, rz: 0 });
+      counts[kind] = (counts[kind] || 0) + 1;
+    };
+    const bldgs = [];
+    for (const o of game.statics) {
+      if (o.x < bx0 - 4 || o.x > bx1 + 4) continue;
+      if (o.kind === 'house') bldgs.push({ o, x: o.x, z: o.z, rot: o.rot, w: 5.0, d: 4.2, beds: [[-2.15, 0.62, 0.7]] });
+      else if (o.kind === 'cabin') bldgs.push({ o, x: o.x, z: o.z, rot: o.rot, w: 4.4, d: 3.6, beds: [[1.0, 0.75, 0.75]] });
+      else if (o.bld) {
+        const b = game.interior?.(o.bld);
+        if (!b) continue;
+        const { w, d, doorW } = b.def;
+        const beds = [[-(doorW / 2 + 1.35), 0.5, 1]];
+        if (w / 2 > doorW / 2 + 3.2) beds.push([doorW / 2 + 2.75, 0.5, 1]);
+        bldgs.push({ o, x: b.x, z: b.z, rot: b.rot, w, d, beds });
+      }
+    }
+    // 내 건물은 빼고 막힘을 본다
+    const clearOf = (x, z, r, self) => {
+      for (const [kx, kz, kr] of keep) {
+        if (Math.abs(kx - self.x) < 0.01 && Math.abs(kz - self.z) < 0.01) continue;
+        if (Math.hypot(kx - x, kz - z) < kr + r - 1.2) return false;
+      }
+      for (const n of nodes) if (Math.hypot(n.x - x, n.z - z) < 2.5 + r) return false;
+      for (const B of bldgs) if (B !== self && Math.hypot(B.x - x, B.z - z) < Math.max(B.w, B.d) / 2 + r + 0.5) return false;
+      return true;
+    };
+    for (const B of bldgs) {
+      const c = Math.cos(B.rot);
+      const sn = Math.sin(B.rot);
+      const W = (lx, lz) => [B.x + lx * c + lz * sn, B.z - lx * sn + lz * c];
+      for (const [lx, gap, sc] of B.beds) {
+        const [x, z] = W(lx, B.d / 2 + gap);
+        if (!onLand(x, z, 0.5) || hf.slope(x, z) > 0.3 || ground.groundAt(x, z).path > 0.55 || !clearOf(x, z, 0.8, B)) continue;
+        put2('bed', x, z, B.rot, sc);
+      }
+      // 텃밭: 집 뒤 2.6m(작은 집·통나무집만, 여관·술집·상점은 뒷마당이 좁다)
+      if (B.o.kind === 'house' || B.o.kind === 'cabin') {
+        const [x, z] = W(0.2, -(B.d / 2 + 2.6));
+        const ok = [[-1.7, -1.3], [1.7, -1.3], [-1.7, 1.3], [1.7, 1.3], [0, 0]].every(([ax, az]) => {
+          const [px, pz] = W(0.2 + ax, -(B.d / 2 + 2.6) + az);
+          return onLand(px, pz, 0.5) && hf.slope(px, pz) < 0.22 && ground.groundAt(px, pz).path < 0.35;
+        });
+        if (ok && clearOf(x, z, 2.0, B)) put2('veg', x, z, B.rot, 1);
+      }
+    }
+  }
 
   // ── 그리기 ──
   const meshes = [];

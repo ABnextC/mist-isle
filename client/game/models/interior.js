@@ -192,8 +192,15 @@ function base(tier, def) {
   add('stone', box(def.doorW + 0.8, 0.22, 0.9, { y: -0.11, z: d / 2 + 0.55 }));
   // 굴뚝(뒷벽 바깥)
   const cx = w * 0.18;
-  add('stone', box(1.1, topOf(def, tier) + RIDGE[tier] + 0.7, 0.7, { x: cx, y: (topOf(def, tier) + RIDGE[tier] + 0.7) / 2, z: -d / 2 - 0.42 }));
-  add('stone', box(1.3, 0.16, 0.9, { x: cx, y: topOf(def, tier) + RIDGE[tier] + 0.75, z: -d / 2 - 0.42 }));
+  const CH = topOf(def, tier) + RIDGE[tier] + 0.7;
+  if (vkReady()) {
+    // 아래는 돌기둥, 지붕 위로 나온 윗부분(2.7m)은 마을 키트 굴뚝 모듈(v3.53+)
+    add('stone', box(1.1, CH - 2.6, 0.8, { x: cx, y: (CH - 2.6) / 2, z: -d / 2 - 0.42 }));
+    addVk(add, 'Prop_Chimney2', { x: cx, y: CH - 2.75, z: -d / 2 - 0.42, sx: 1.1, sy: 0.92, sz: 0.82 });
+  } else {
+    add('stone', box(1.1, CH, 0.7, { x: cx, y: CH / 2, z: -d / 2 - 0.42 }));
+    add('stone', box(1.3, 0.16, 0.9, { x: cx, y: CH + 0.05, z: -d / 2 - 0.42 }));
+  }
   if (PUBLIC.has(tier)) {
     // 문 곁에 걸린 간판: 기둥·팔·매단 판. 여관은 붉은 천, 술집은 술통, 상점은 쇠판과 꾸러미
     const sx = def.doorW / 2 + 1.1;

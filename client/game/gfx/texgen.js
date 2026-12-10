@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { NOISE, BAKE } from './glsl.js';
 
 // 지형 배열 순서. terrain.js가 이 번호로 층을 고른다.
-export const TERRAIN_LAYERS = ['grass', 'litter', 'dirt', 'sand', 'rock', 'gravel'];
+export const TERRAIN_LAYERS = ['grass', 'litter', 'dirt', 'sand', 'rock', 'gravel', 'cobble']; // cobble: 광장 돌바닥(v3.54)
 // v3.46: CC0 사진 재질(ambientCG). 층 이름 → 색 보정(곱)·노멀 세기. 실패하면 그 층은 기존 절차 텍스처를 쓴다.
 const PHOTO_URL = new URL('../../assets/ter/', import.meta.url).href;
 const PHOTO = {
@@ -18,6 +18,7 @@ const PHOTO = {
   sand: { tint: [1.0, 0.98, 0.92], nStr: 0.8 },
   rock: { tint: [1.5, 1.5, 1.45], nStr: 1.0 },
   gravel: { tint: [1.05, 1.0, 0.95], nStr: 1.0 },
+  cobble: { tint: [1.08, 0.99, 0.86], nStr: 1.0 }, // v3.54: Poly Haven cobblestone_floor_01(CC0)
   // v3.48: 건물·소품(OBJECTS 이름)
   planks: { tint: [1.35, 1.3, 1.25], nStr: 1.0 },
   driftwood: { tint: [1.2, 1.15, 1.1], nStr: 1.0 },
@@ -586,6 +587,8 @@ const LAYERS = {
     h = side * bottom * (0.35 + 0.65 * fy) + grain * 0.04 - split * 0.1;
     r = 0.88;` },
 };
+
+LAYERS.cobble = LAYERS.gravel; // 사진을 못 읽으면 자갈 절차 질감으로(v3.54)
 
 // 지형 층이 아닌 것들은 2D 텍스처로 굽는다. 바위(물건)는 boulder를 rock 이름으로 내보낸다.
 const OBJECTS = { rock: 'boulder', water: 'water', birch: 'birch', barkDark: 'barkDark', driftwood: 'driftwood', planks: 'planks', plaster: 'plaster', stone: 'stone', shingle: 'shingle', shingleWood: 'shingleWood' };

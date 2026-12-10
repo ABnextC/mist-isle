@@ -5148,5 +5148,19 @@ test('마을 키트(v3.53): village.glb 모듈·재질 열쇠·질감, 집·내�
   ok(buf.length < 1.5e6, `파일 ${buf.length}B`);
 });
 
+test('마을 마당(v3.54): 돌바닥 사진 질감·땅 층, 꽃밭·텃밭 모형, 굴뚝 모듈', () => {
+  for (const c of 'cno') ok(existsSync(new URL(`../client/assets/ter/cobble_${c}.webp`, import.meta.url)), `돌바닥 질감 cobble_${c}`);
+  const tg = readFileSync(new URL('../client/game/gfx/texgen.js', import.meta.url), 'utf8');
+  ok(/TERRAIN_LAYERS = \[[^\]]*'cobble'/.test(tg), '땅 층에 cobble');
+  ok(/LAYERS\.cobble = /.test(tg), '사진을 못 읽을 때 대신할 절차 질감');
+  const tr = readFileSync(new URL('../client/game/gfx/terrain.js', import.meta.url), 'utf8');
+  const tiles = tr.match(/const TILE = \[([^\]]*)\]/)[1].split(',').length;
+  const layers = tg.match(/TERRAIN_LAYERS = \[([^\]]*)\]/)[1].split(',').length;
+  eq(tiles, layers, '땅 층 수와 TILE 수');
+  ok(/vec4 pathT = texture2D/.test(tr), '길 지도 A(돌바닥)를 읽는다');
+  const dc = readFileSync(new URL('../client/game/models/decor.js', import.meta.url), 'utf8');
+  ok(/export function flowerBed/.test(dc) && /export function vegPatch/.test(dc), '꽃밭·텃밭 모형');
+});
+
 console.log(`\n${pass}개 통과, ${fail}개 실패`);
 if (fail) process.exit(1);

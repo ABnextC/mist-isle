@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { rng, P, xf, merge, taperTube, rockGeo, lathe } from './build.js';
 import { addProp, propsReady } from './props.js';
+import { addVk } from './vkit.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const box = (w, h, d, t = {}, c = 0xffffff) => P(new THREE.BoxGeometry(w, h, d), c, t);
@@ -329,5 +330,62 @@ export function ruinWall(seed = 1, len = 4) {
     }
   }
   for (let i = 0; i < 4; i++) add('rockBare', box(0.3 + R() * 0.2, 0.2, 0.3, { x: (R() - 0.5) * len * 1.3, y: 0.1, z: 0.5 + R() * 0.8, ry: R() * 3 }));
+  return { parts };
+}
+
+// ── 마당(v3.54) ─────────────────────────────────────
+// 꽃밭: 막돌 테두리 + 흙 + 잎 다발 + 꽃송이. 길이 1.6m, 깊이 0.6m. 앞(+z)이 길 쪽
+const FLOWER = [0xc9433a, 0xe3b53c, 0xe8e2d4, 0x8b5fa8, 0xd8708a, 0xe08a3c];
+export function flowerBed(seed = 1) {
+  const { parts, add } = kit();
+  const R = rng(seed + 6100);
+  // 막돌 테두리(앞·양옆)
+  for (let i = 0; i < 6; i++) add('stone', box(0.27, 0.12 + R() * 0.05, 0.12, { x: -0.72 + i * 0.29, y: 0.06, z: 0.31, ry: (R() - 0.5) * 0.2 }));
+  for (const sx of [-1, 1]) add('stone', box(0.12, 0.13, 0.62, { x: sx * 0.86, y: 0.06, z: 0 }));
+  add('painted', box(1.62, 0.1, 0.56, { y: 0.03, z: 0 }, 0x3a2a1c));
+  for (let i = 0; i < 5; i++) {
+    const x = -0.65 + i * 0.32 + (R() - 0.5) * 0.08;
+    const z = (R() - 0.5) * 0.2;
+    const g = { n: 7, hMin: 0.22, hMax: 0.42, spread: 0.1, bend: 0.12, width: 0.07, hue: 0.25, sat: 0.45, lig: 0.24, lean: 0.8 };
+    const sub = { parts: {}, add: (m, gg) => add(m, xf(gg, { x, z })) };
+    bladeBundle(sub.add, R, g);
+    const c = FLOWER[(seed + i * 2 + Math.floor(R() * 2)) % FLOWER.length];
+    for (let k = 0; k < 4; k++) add('painted', P(new THREE.SphereGeometry(0.05 + R() * 0.02, 6, 4), c, { x: x + (R() - 0.5) * 0.18, y: 0.32 + R() * 0.12, z: z + (R() - 0.5) * 0.16, sy: 0.7 }));
+  }
+  return { parts };
+}
+
+// 텃밭: 흙 두둑 넷 + 배추·잎채소 + 세 면 울타리. 3.2m × 2.4m, 열린 쪽(+z)이 집 쪽
+export function vegPatch(seed = 1) {
+  const { parts, add } = kit();
+  const R = rng(seed + 6300);
+  const W = 3.2;
+  const D = 2.4;
+  add('painted', box(W, 0.06, D, { y: 0.0 }, 0x4a3524));
+  for (let r = 0; r < 4; r++) {
+    const z = -D / 2 + 0.35 + r * ((D - 0.7) / 3);
+    add('painted', box(W - 0.4, 0.14, 0.34, { y: 0.06, z }, 0x3d2b1d));
+    const kind = (seed + r) % 3;
+    for (let i = 0; i < 7; i++) {
+      const x = -W / 2 + 0.45 + i * ((W - 0.9) / 6) + (R() - 0.5) * 0.06;
+      if (kind === 0) {
+        // 배추: 납작한 공 둘
+        add('painted', P(new THREE.SphereGeometry(0.13, 7, 5), 0x8a9e5c, { x, y: 0.19, z, sy: 0.75 }));
+        const sub = (m, gg) => add(m, xf(gg, { x, y: 0.12, z }));
+        bladeBundle(sub, R, { n: 6, hMin: 0.12, hMax: 0.2, spread: 0.06, bend: 0.12, width: 0.14, hue: 0.24, sat: 0.4, lig: 0.26, lean: 1.4 });
+      } else {
+        const sub = (m, gg) => add(m, xf(gg, { x, y: 0.12, z }));
+        bladeBundle(sub, R, kind === 1
+          ? { n: 6, hMin: 0.25, hMax: 0.4, spread: 0.06, bend: 0.1, width: 0.05, hue: 0.24, sat: 0.5, lig: 0.28, lean: 0.6 }
+          : { n: 5, hMin: 0.14, hMax: 0.24, spread: 0.08, bend: 0.06, width: 0.1, hue: 0.22, sat: 0.45, lig: 0.32, lean: 1.0 });
+      }
+    }
+  }
+  // 울타리: 뒤 한 면(둘 이음) + 양옆
+  const F = 'Prop_WoodenFence_Single';
+  const fence = (t) => addVk(add, F, t) || add('planks', box(2.0 * (t.sx || 1), 0.08, 0.05, { ...t, y: 0.55 }));
+  fence({ x: -W / 4 - 0.05, z: -D / 2 - 0.15, sx: (W / 2 + 0.1) / 2.06 });
+  fence({ x: W / 4 + 0.05, z: -D / 2 - 0.15, sx: (W / 2 + 0.1) / 2.06 });
+  for (const sx of [-1, 1]) fence({ x: sx * (W / 2 + 0.15), z: -0.1, ry: Math.PI / 2, sx: (D - 0.2) / 2.06 });
   return { parts };
 }

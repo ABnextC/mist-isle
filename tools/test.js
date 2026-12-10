@@ -42,7 +42,7 @@ const nearPlotOf = (C, a) => nearPlot(C, a, a.house);
 import { hireable, guildLevel } from '../core/systems/guilds.js';
 import { stepText, stepGoal, questNote } from '../core/systems/quests.js';
 import { nearStory } from '../core/systems/rivals.js';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { stepWith, sanitizeCmd } from '../core/net.js';
 import { startServer } from '../server/index.js';
 import { connectNet, netGame } from '../client/game/net.js';
@@ -5058,6 +5058,34 @@ test('Blender 소품(v3.50): props.glb에 소품 여섯, 재질 이름은 게임
     ok(maxX <= SIZE[r.name][0] + 0.25, `${r.name} 폭 ${maxX.toFixed(2)}`);
   }
   ok(buf.length < 1.2e6, `파일 ${buf.length}B`);
+});
+
+test('Quaternius 캐릭터(v3.51): qt 묶음의 뼈 19개·무게 합 1·질감 파일·옷 종류·머리 모양', () => {
+  const dir = new URL('../client/assets/char/', import.meta.url);
+  const old = JSON.parse(readFileSync(new URL('pioneer_m.json', dir), 'utf8'));
+  for (const k of ['m', 'f']) {
+    const meta = JSON.parse(readFileSync(new URL(`qt_${k}.json`, dir), 'utf8'));
+    const bin = readFileSync(new URL(`qt_${k}.bin`, dir));
+    eq(meta.bytes, bin.length, `qt_${k} bin 길이`);
+    eq(meta.bones.map((b) => b.name).join(','), old.bones.map((b) => b.name).join(','), `qt_${k} 뼈 이름·순서`);
+    ok(meta.extra.qt && meta.extra.height > 1.6 && meta.extra.height < 1.9, `qt_${k} 키 ${meta.extra.height}`);
+    const names = meta.meshes.map((m) => m.name);
+    for (const n of ['skin', 'brows', 'eyes', 'chest_base', 'legs_base', 'hair']) ok(names.includes(n), `qt_${k} ${n}`);
+    for (const m of meta.meshes) {
+      const w = m.attributes.skinWeight;
+      if (!w) { eq(m.bone, 'head', `${m.name} 고정 뼈`); continue; }
+      const a = new Uint8Array(bin.buffer, bin.byteOffset + w.offset, w.count * 4);
+      let bad = 0;
+      for (let i = 0; i < w.count; i++) if (a[i * 4] + a[i * 4 + 1] + a[i * 4 + 2] + a[i * 4 + 3] !== 255) bad++;
+      eq(bad, 0, `qt_${k} ${m.name} 무게 합`);
+      const ix = m.attributes.skinIndex;
+      const b = new Uint8Array(bin.buffer, bin.byteOffset + ix.offset, ix.count * 4);
+      ok(b.every((x) => x < 19), `${m.name} 뼈 번호`);
+    }
+    for (const f of Object.values(meta.textures)) ok(existsSync(new URL(f, dir)), `질감 ${f}`);
+    for (const id of Object.values(meta.extra.hairs)) ok(existsSync(new URL(id + '.json', dir)), `머리 ${id}`);
+    ok(existsSync(new URL(meta.extra.classes.light + '.json', dir)) && existsSync(new URL(meta.extra.classes.knight + '.json', dir)), '옷 종류 묶음');
+  }
 });
 
 console.log(`\n${pass}개 통과, ${fail}개 실패`);

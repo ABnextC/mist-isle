@@ -10,7 +10,9 @@ import { buildAcc, WRAP_COLORS } from './acc.js';
 import { FACE_KEYS, faceOf, makeupOf } from './face.js';
 
 const BASE_URL = new URL('../../assets/char/', import.meta.url).href;
-const BODIES = { m: 'pioneer_m', f: 'pioneer_f' };
+// v3.51: 기본 몸은 Quaternius(CC0) 몸·옷(tools/qforge). ?mhchar를 붙이면 예전 MakeHuman 몸으로 돌아간다
+const MH_CHAR = typeof location !== 'undefined' && /[?&]mhchar\b/.test(location.search);
+const BODIES = MH_CHAR ? { m: 'pioneer_m', f: 'pioneer_f' } : { m: 'qt_m', f: 'qt_f' };
 
 // 피부 톤(배수), 머리색(선형), 눈동자, 목수건
 export const SKIN_TONES = [[1, 1, 1], [0.93, 0.86, 0.8], [1.03, 1.0, 0.97], [0.78, 0.66, 0.56]];
@@ -19,10 +21,13 @@ export const HAIR_COLORS = [[0.05, 0.034, 0.024], [0.13, 0.07, 0.035], [0.022, 0
   [0.2, 0.07, 0.03], [0.33, 0.21, 0.09], [0.17, 0.1, 0.055], [0.34, 0.33, 0.32], [0.62, 0.6, 0.57]];
 // 머리 모양: 짧은 쪽이 더 흔하다. 시드로 정하고 look.hair로 덮어쓴다
 export const HAIR_STYLES = { m: ['crop', 'crop', 'buzz', 'swept', 'swept', 'mtail', 'mlong'], f: ['bob', 'bob', 'flong', 'flong', 'ftail', 'fbun', 'pixie'] };
+// Quaternius 머리 모양(v3.51): 묶음 이름은 소문자. 수염은 남자 몇에게 따로 붙인다
+export const QT_HAIR_STYLES = { m: ['simpleparted', 'simpleparted', 'buzzed', 'simpleparted', 'buzzed', 'long', 'simpleparted'], f: ['long', 'long', 'buns', 'long', 'buns', 'simpleparted', 'buzzedfemale'] };
 export const IRIS_COLORS = [[0.27, 0.14, 0.07], [0.2, 0.11, 0.06], [0.33, 0.19, 0.08], [0.15, 0.09, 0.05], [0.25, 0.14, 0.07], [0.29, 0.2, 0.08], [0.15, 0.2, 0.26], [0.17, 0.22, 0.12]];
 const SCARVES = [0xa8432e, 0xc08a2a, 0x3e6a8a, 0x6a3a6a, 0x8a3a3a];
 
 let BASE = null;
+const qtTex = {}; // Quaternius 질감(옷 질감은 남녀가 나눠 쓴다)
 let pending = null;
 const texLoader = () => {
   const l = new THREE.ImageBitmapLoader();
@@ -67,6 +72,13 @@ export function prepareActorBase() {
         return;
       }
       const T = pk.meta.textures;
+      if (pk.meta.extra?.qt) {
+        const ks = Object.keys(T);
+        const srgb = (k) => !/N$|ORM$/.test(k);
+        const ts = await Promise.all(ks.map((k) => (qtTex[T[k]] ||= loadTex(BASE_URL + T[k], srgb(k))).catch(() => null)));
+        out.bodies[k] = { pk, qt: Object.fromEntries(ks.map((k2, i) => [k2, ts[i]])) };
+        return;
+      }
       const [A, B, M] = await Promise.all([loadTex(BASE_URL + T.skinA, true), loadTex(BASE_URL + T.skinB, false), T.skinM ? loadTex(BASE_URL + T.skinM, false) : null]);
       let hair = null;
       if (T.hair) hair = await loadTex(BASE_URL + T.hair, false);
@@ -154,11 +166,37 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
   const female = kind === 'f';
   const hcIdx = hairColor ?? (age > 0.62 ? 8 + (seed % 2) : (seed * 3 + 1) % 8);
   const hairC = c3(HAIR_COLORS[hcIdx % HAIR_COLORS.length]);
-  const hStyle = hairStyle || HAIR_STYLES[female ? 'f' : 'm'][(seed * 7 + 3) % 7];
-  const skinM = skinMaterial(B.A, B.B, BASE.tex.micro, B.M);
-  applyMakeup(skinM.userData.u, makeupOf(seed, female, age, tone));
-  skinM.userData.u.uTone.value.copy(tone);
-  skinM.userData.u.uHair.value.copy(hairC);
+  const QT = !!meta.extra?.qt; // Quaternius 몸(v3.51)
+  const qtOk = (st) => st && (st === meta.extra?.hairDefault || meta.extra?.hairs?.[st]);
+  const hStyle = (QT ? qtOk(hairStyle) && hairStyle : hairStyle) || (QT ? QT_HAIR_STYLES : HAIR_STYLES)[female ? 'f' : 'm'][(seed * 7 + 3) % 7];
+  // Quaternius 재질: 그림 질감 그대로(PBR). 피부는 톤을 곱하고, 옷은 사람마다 겉옷 색을 조금 섞는다
+  const Q = B.qt || {};
+  const qmat = (map, n, orm, o = {}) => new THREE.MeshStandardMaterial({ map: map || null, normalMap: n || null, roughnessMap: orm || null, metalnessMap: orm || null,
+    roughness: orm ? 1 : 0.72, metalness: orm ? 1 : 0, side: THREE.DoubleSide, normalScale: new THREE.Vector2(1, -1), ...o }); // 법선 지도는 Unreal(DirectX) 방식이라 초록을 뒤집는다
+  const skinM = QT ? qmat(Q.skin, Q.skinN, null, { roughness: 0.62 }) : skinMaterial(B.A, B.B, BASE.tex.micro, B.M);
+  if (QT) {
+    skinM.color.copy(tone);
+  } else {
+    applyMakeup(skinM.userData.u, makeupOf(seed, female, age, tone));
+    skinM.userData.u.uTone.value.copy(tone);
+    skinM.userData.u.uHair.value.copy(hairC);
+  }
+  const qtM = {};
+  if (QT) {
+    qtM.qskin = skinM;
+    qtM.qhand = qmat(Q.hand, null, null, { roughness: 0.62 });
+    qtM.qhand.color.copy(tone);
+    qtM.qpeasant = qmat(Q.peasant, Q.peasantN, Q.peasantORM);
+    qtM.qranger = qmat(Q.ranger, Q.rangerN, Q.rangerORM);
+    const hc = hairC.clone().multiplyScalar(3.2);
+    qtM.qhair1 = qmat(Q.hair1, null, null, { roughness: 0.55, color: hc });
+    qtM.qhair2 = qmat(Q.hair2, null, null, { roughness: 0.55, color: hc });
+    qtM.qeye = qmat(Q.eye, null, null, { roughness: 0.15 });
+    // 겉옷 색 섞기: 질감 색에 사람마다 다른 기운만 살짝(전부 같은 옷으로 보이지 않게)
+    const tc = new THREE.Color(tunic);
+    for (const k of ['qpeasant', 'qranger']) qtM[k].color.setRGB(1, 1, 1).lerp(tc.clone().multiplyScalar(2.2), 0.22);
+  }
+  const qtMatOf = (name) => qtM[name] || skinM;
   const clothM = clothMaterial(BASE.tex.detail, BASE.tex.detail2, BASE.tex.fabs);
   const tints = clothM.userData.u.uTint.value;
   const lin = (hex) => new THREE.Color(hex);
@@ -229,12 +267,15 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
   const skin = add('skin', skinMats);
   // 기본 옷 조각
   const pieces = {};
-  for (const k of ['chest_base', 'legs_base', 'boots']) {
-    const o = add(k, clothM);
+  for (const k of ['chest_base', 'chest_base.hand', 'legs_base', 'boots']) {
+    const o = add(k, QT ? qtMatOf(pk.meshes[k]?.info.material) : clothM);
     if (o) pieces[k] = o;
   }
   const lashes = add('lashes', lashM);
-  lashes.castShadow = false;
+  if (lashes) lashes.castShadow = false;
+  // Quaternius 얼굴 조각(눈썹·눈알): 전신 갑옷이면 숨긴다
+  const qtFace = QT ? ['brows', 'eyes'].map((k) => add(k, qtMatOf(pk.meshes[k]?.info.material))).filter(Boolean) : [];
+  for (const o of qtFace) o.castShadow = false;
   // 눈: 머리 뼈 아래 중심점(피벗)에서 돈다
   const headPos = meta.bones[meta.bones.findIndex((b) => b.name === 'head')].pos;
   const eyes = [];
@@ -287,18 +328,49 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
     }
   }
 
+  let beard = null;
+  if (QT && pk.meshes.hair) {
+    const hk = `${kind}:${hStyle}`;
+    const custom = hStyle !== meta.extra?.hairDefault && meta.extra?.hairs?.[hStyle];
+    const src = custom && hairLoaded[hk] ? hairLoaded[hk].meshes.hair : pk.meshes.hair;
+    hair = new THREE.Mesh(src.geometry, qtMatOf(src.info.material));
+    hair.castShadow = true;
+    hair.receiveShadow = true;
+    by.head.add(hair);
+    if (custom && !hairLoaded[hk]) {
+      hairReady = false;
+      hair.visible = false;
+      hairWait = loadHairPack(kind, hStyle).then((pk2) => {
+        hairReady = true;
+        if (pk2) { hair.geometry = pk2.meshes.hair.geometry; hair.material = qtMatOf(pk2.meshes.hair.info.material); }
+        if (hat !== undefined) { buildHat(); if (hat) hat.visible = !want.head && !knOn; }
+        hair.visible = hairOn;
+      });
+    }
+    // 수염: 남자 다섯에 하나 꼴(나이 든 사람은 둘에 하나)
+    if (!female && meta.extra?.hairs?.beard && (seed % 5 === 2 || (age > 0.62 && seed % 2 === 0))) {
+      loadHairPack(kind, 'beard').then((pk2) => {
+        if (!pk2) return;
+        beard = new THREE.Mesh(pk2.meshes.hair.geometry, qtMatOf(pk2.meshes.hair.info.material));
+        beard.castShadow = true;
+        beard.visible = !knOn;
+        by.head.add(beard);
+      });
+    }
+  }
+
   // 모자(v3.21, v3.28 손질): 맨머리 평민에게 모자를 씌운다. 챙 밑단을 눈썹 위로 올리고 앞을 들어 눈이 보이게 한다.
   // 머리 장비(투구·두건)를 입으면 숨긴다. hat 옵션: 'none'·'brim'·'cap'·'straw'·'wrap'(두건), 없으면 시드로 정한다.
   let hat = null;
   const buildHat = () => {
     if (hat) { by.head.remove(hat); hat.geometry.dispose(); hat = null; }
     const kinds = ['brim', 'cap', 'straw', null, null, null];
-    const tied = hStyle === 'fbun' || hStyle === 'ftail' || hStyle === 'mtail'; // 묶음 머리는 모자 밑에 안 들어간다(쪽이 모자를 뚫음)
+    const tied = hStyle === 'fbun' || hStyle === 'ftail' || hStyle === 'mtail' || (QT && (hStyle === 'buns' || hStyle === 'long')); // 묶음 머리는 모자 밑에 안 들어간다(쪽이 모자를 뚫음)
     const kindH = hatOpt === undefined || hatOpt === null ? (tied ? null : kinds[(seed * 5 + 1) % kinds.length]) : hatOpt === 'none' ? null : hatOpt;
     const hg = hair ? hair.geometry : pk.meshes.hair?.geometry; // v3.44: 고른 머리 모양이 다 불러와진 뒤에 다시 맞춘다
     const bb = hg && (hg.boundingBox || (hg.computeBoundingBox(), hg.boundingBox));
     if (kindH && bb) {
-      const eyeY = eyes[0] ? eyes[0].position.y : 0.085;
+      const eyeY = eyes[0] ? eyes[0].position.y : meta.extra?.eyeY ?? 0.085; // Quaternius 몸은 눈알이 피부 묶음 안에 있어 눈 높이를 묶음에 적어 둔다
       let cx = 0;
       let cz = 0;
       // v3.44: 모자 크기는 머리카락 전체(긴 머리는 옆으로 퍼진다)가 아니라 두개골 위쪽 가닥만으로 잰다
@@ -314,7 +386,7 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
       }
       const rw = Math.max(0.085, (sx1 - sx0) / 2) * 1.03;
       const rd = Math.max(0.095, (sz1 - sz0) / 2) * 1.03;
-      const y0 = eyeY + 0.05; // 챙 밑단: 눈 위 5cm
+      const y0 = eyeY + (QT ? 0.035 : 0.05); // 챙 밑단: 눈 위 5cm(Quaternius 몸은 이마가 낮아 3.5cm)
       const top = Math.max(sy1, y0 + 0.07) - 0.026; // 꼭대기가 머리 위로 1cm 남짓만 뜨게
       cx = (sx0 + sx1) / 2;
       cz = (sz0 + sz1) / 2;
@@ -405,9 +477,15 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
     if (pieces[key]) return pieces[key];
     const m = pack?.meshes[key];
     if (!m) return null;
-    const o = bindSkinned(m.geometry, clothM);
+    const o = bindSkinned(m.geometry, QT ? qtMatOf(m.material) : clothM);
     o.visible = false;
     pieces[key] = o;
+    const h = QT && pack.meshes[key + '.hand'];
+    if (h) {
+      const oh = bindSkinned(h.geometry, qtM.qhand);
+      oh.visible = false;
+      pieces[key + '.hand'] = oh;
+    }
     return o;
   }
   function applyOutfit() {
@@ -428,7 +506,7 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
     const on = new Set(Object.values(show).filter(Boolean));
     for (const [key, o] of Object.entries(pieces)) {
       if (key === 'boots') continue;
-      o.visible = on.has(key);
+      o.visible = on.has(key.split('.')[0]);
     }
     // 피부 칸: 긴 소매면 아래팔, 머리 장비면 정수리·귀를 숨긴다
     if (Array.isArray(skin.material)) {
@@ -450,6 +528,8 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
     if (lashes) lashes.visible = !kn;
     for (const e of eyes) e.visible = !kn;
     if (pieces.boots) pieces.boots.visible = !kn;
+    for (const o of qtFace) o.visible = !kn;
+    if (beard) beard.visible = !kn;
     if (kn) for (const o of Object.values(pieces)) o.visible = false;
     hairOn = !w.head && !kn;
     if (hat) hat.visible = !w.head && !kn;
@@ -459,8 +539,10 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
     }
     return true;
   }
+  // Quaternius 무료판에는 옷이 농부·레인저 둘뿐이다: 로브·경갑·중갑 머리·다리 → 레인저, 마을 겉옷 → 농부(기본), 중갑 몸통 → 전신 갑옷
+  const qc = (c, slot) => (!QT || !c ? c || null : c === 'smock' ? null : c === 'heavy' && slot === 'chest' ? 'heavy' : 'light');
   function setOutfit(o = {}) {
-    want = { head: o.head || null, chest: o.chest || null, legs: o.legs || null };
+    want = { head: qc(o.head, 'head'), chest: qc(o.chest, 'chest'), legs: qc(o.legs, 'legs') };
     const ver = ++outfitVer;
     const wantKn = want.chest === 'heavy' && !knightBad;
     const need = [...new Set(wantKn ? ['knight'] : [want.head, want.chest, want.legs].filter(Boolean))].filter((c) => !loadedPacks[`${kind}:${c}`]);
@@ -519,7 +601,7 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
     stoneM: new THREE.MeshStandardMaterial({ color: 0x7d7870, roughness: 0.9 }),
     body: skinM,
     cloth: clothM,
-    hair: hair ? [hair.material, hair.userData.soft?.material].filter(Boolean) : [],
+    hair: hair && !QT ? [hair.material, hair.userData.soft?.material].filter(Boolean) : [],
   };
   const mesh = (geo, m) => {
     const o = new THREE.Mesh(geo, m);
@@ -798,6 +880,12 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
   // 옷 칸 색 바꾸기(v0.5: 약탈단·NPC): { vest: '#1e1b1a', scarf: '#7a1a14', ... } — 칸 이름은 묶음의 gid
   const GID = meta.extra.gid || {};
   function setTints(map) {
+    if (QT) {
+      // 약탈단·NPC 색: 조끼·겉옷 색을 옷 질감에 더 짙게 섞는다
+      const hex = map?.vest || map?.shirt || map?.robe;
+      if (hex) for (const k of ['qpeasant', 'qranger']) qtM[k].color.setRGB(1, 1, 1).lerp(new THREE.Color(hex).multiplyScalar(2.2), 0.45);
+      return;
+    }
     for (const [name, hex] of Object.entries(map || {})) {
       const i = GID[name];
       if (i != null && tints[i]) tints[i].set(hex);

@@ -8,6 +8,7 @@ import { smoothstep } from '../../../core/terrain.js';
 import { mergeVertices, toCreasedNormals } from 'three-addons';
 import { rng, xf, merge, prep, taperTube, bentPath, rockGeo, leafCard, n3 } from '../models/build.js';
 import { AREA } from './terrain.js';
+import { natReady, natModel, natMaterials } from './natkit.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -274,7 +275,7 @@ export function createFlora(scene, { hf, paths, ground, region, tier, mats, ctex
         if (g.path > 0.15 || g.river > 0.05 || hf.slope(px, pz) > 0.6) continue;
         if (g.h > 34 && R() < smoothstep(34, 56, g.h)) continue; // 나무 한계선(v3.17): 높은 산 위로 갈수록 드물어진다
         const v = Math.floor(R() * 3);
-        pineLists[v].push({ x: px, y: g.h - 0.2, z: pz, ry: R() * 6.28, s: 0.6 + R() * 0.45 });
+        pineLists[v].push({ x: px, y: g.h - 0.2, z: pz, ry: R() * 6.28, s: 0.6 + R() * 0.45, zone: true });
         if (R() < 0.6) bushLists[Math.floor(R() * 2)].push({ x: px + (R() - 0.5) * 5, y: g.h - 0.1, z: pz + (R() - 0.5) * 5, ry: R() * 6.28, s: 0.7 + R() * 0.6 });
       }
     }
@@ -354,6 +355,7 @@ export function createFlora(scene, { hf, paths, ground, region, tier, mats, ctex
   const logLists = [[], [], []];
   const stumpLists = [[], []];
   const fernLists = [[], [], []];
+  const mushLists = [[], []]; // 자연 키트(v3.52)일 때만 그린다
   const fstep2 = 2.6 / Math.sqrt(k);
   for (let z = bz0 + 4; z < bz1 - 2; z += fstep2) {
     for (let x = bx0 + 2; x < bx1 - 2; x += fstep2) {
@@ -371,6 +373,7 @@ export function createFlora(scene, { hf, paths, ground, region, tier, mats, ctex
       if ((zoneAt(pz)?.bare || 0) > R()) continue;
       if (roll < 0.3 * shade) {
         fernLists[Math.floor(R() * 3)].push({ x: px, y: g.h - 0.05, z: pz, ry: R() * 6.28, s: 0.7 + R() * 0.6 });
+        if (R() < 0.12) mushLists[Math.floor(R() * 2)].push({ x: px + (R() - 0.5) * 1.5, y: g.h - 0.02, z: pz + (R() - 0.5) * 1.5, ry: R() * 6.28, s: 0.8 + R() * 0.6 });
       } else if (roll > 0.988 - 0.008 * shade) {
         const v = Math.floor(R() * 3);
         const ry = R() * 6.28;
@@ -391,6 +394,32 @@ export function createFlora(scene, { hf, paths, ground, region, tier, mats, ctex
   });
   logGeo.forEach((geo, i) => instanced(scene, geo, mats.barkDark, logLists[i], { shadow: tier.id !== 'low' }));
   stumpGeo.forEach((geo, i) => instanced(scene, geo, mats.barkDark, stumpLists[i], { shadow: hiShadow }));
+  const counts = () => ({
+    pines: pineLists.flat().length, bushes: bushLists.flat().length, flowers: flowers.length, rocks: rocks.flat().length,
+    crags: cragBare.flat().length + cragMoss.flat().length, logs: logLists.flat().length, stumps: stumpLists.flat().length, ferns: fernLists.flat().length,
+    mush: mushLists.flat().length,
+  });
+  if (natReady()) {
+    // 들판 키 큰 풀 무더기(자연 키트일 때만, v3.52). 마을 길 디딤돌은 흙 위에 얼룩처럼 떠 보여 뺐다
+    const RS = rng(region.id.length * 53 + 11);
+    const tallGrass = [[], []];
+    const tg = 2.2 / Math.sqrt(k);
+    for (let z = bz0 + 2; z < bz1 - edge; z += tg) {
+      for (let x = bx0 + edge; x < bx1 - edge; x += tg) {
+        const px = x + (RS() - 0.5) * tg;
+        const pz = z + (RS() - 0.5) * tg;
+        const g = groundAt(hf, paths, px, pz);
+        if (g.grass < 0.45 || g.path > 0.35 || g.river > 0.05 || g.h < 1.8) continue;
+        // 길가·물가·숲 가장자리에 무리 지어 난다
+        const edgeK = (g.path > 0.04 ? 0.35 : 0) + (g.canopy > 0.1 && g.canopy < 0.5 ? 0.25 : 0) + 0.035;
+        if (RS() > edgeK) continue;
+        if (towns.some((town) => Math.hypot(px - town.x, pz - town.z) < town.radius - 2) || nearNode(px, pz, 2)) continue;
+        tallGrass[RS() < 0.5 ? 0 : 1].push({ x: px, y: g.h - 0.03, z: pz, ry: RS() * 6.28, s: 0.45 + RS() * 0.25 });
+      }
+    }
+    const update = natFlora(scene, { R: rng(region.id.length * 31 + 5), tier, pineLists, bushLists, fernLists, flowers, rocks, mushLists, tallGrass });
+    return { update, counts: { ...counts(), nat: true } };
+  }
   fernGeo.forEach((geo, i) => instanced(scene, geo, mats.fern, fernLists[i], { shadow: false }));
 
   // 전나무: 줄기는 한 벌, 수관은 가까운 것(촘촘)과 먼 것(성김) 두 벌. 플레이어가 움직이면 나눠 담는다
@@ -451,9 +480,119 @@ export function createFlora(scene, { hf, paths, ground, region, tier, mats, ctex
   instanced(scene, rockGeo(42, 0.24, { sy: 0.7, detail: 2 }), mats.rock, rocks[1], { shadow: true });
   return {
     update,
-    counts: {
-      pines: pineLists.flat().length, bushes: bushLists.flat().length, flowers: flowers.length, rocks: rocks.flat().length,
-      crags: cragBare.flat().length + cragMoss.flat().length, logs: logLists.flat().length, stumps: stumpLists.flat().length, ferns: fernLists.flat().length,
-    },
+    counts: counts(),
+  };
+}
+
+// 자연 키트(v3.52): 나무·덤불·고사리·들꽃·잔돌·버섯을 Quaternius 모형으로. 자리 목록은 예전과 같고 모형만 바뀐다.
+// 나무는 가까운 것(원본)과 먼 것(natforge가 줄인 _far) 두 벌을 두고, 8m 움직일 때마다 나눠 담는다.
+const TREE_SCALE = { Pine: 1.45, CommonTree: 1.5 };
+function natFlora(scene, { R, tier, pineLists, bushLists, fernLists, flowers, rocks, mushLists, tallGrass }) {
+  const M = natMaterials();
+  const shadowHi = tier.rank >= 2;
+  const leafDepth = { leafCommon: M.leafCommon.map, leafPine: M.leafPine.map, leafBush: M.leafBush.map, leaves: M.leaves.map, flowers: M.flowers.map };
+  // 모형 하나를 재질 조각마다 인스턴스로
+  const put = (name, list, { shadow = false, sc = 1 } = {}) => {
+    const parts = natModel(name);
+    if (!parts || !list.length) return [];
+    const L = sc === 1 ? list : list.map((t) => ({ ...t, s: (t.s || 1) * sc }));
+    return Object.entries(parts).map(([k, g]) => instanced(scene, g, M[k], L, { shadow, depthMap: shadow ? leafDepth[k] : null }));
+  };
+  // 나무: 띠 숲은 전나무가 많고, 안쪽 숲은 활엽수가 많다
+  const trees = {};
+  for (const t of pineLists.flat()) {
+    const broad = R() < (t.zone ? 0.6 : 0.25);
+    const fam = broad ? 'CommonTree' : 'Pine';
+    const name = `${fam}_${1 + Math.floor(R() * 5)}`;
+    (trees[name] ||= []).push({ ...t, y: t.y + 0.15, s: t.s * TREE_SCALE[fam] * (0.9 + R() * 0.2) });
+  }
+  // 낮은 화질은 가까운 나무도 줄인 판으로 그린다
+  const nearR = tier.rank >= 1 ? (tier.nearCrown ?? 55) : 0;
+  const tmp = new THREE.Object3D();
+  const sets = Object.entries(trees).map(([name, list]) => {
+    const near = put(name, list, { shadow: shadowHi });
+    const far = put(name + '_far', list, { shadow: false }); // 먼 나무는 그림자 범위(60m) 밖이다
+    const m4 = list.map((t) => {
+      tmp.position.set(t.x, t.y, t.z);
+      tmp.rotation.set(0, t.ry || 0, 0);
+      tmp.scale.setScalar(t.s || 1);
+      tmp.updateMatrix();
+      return tmp.matrix.clone();
+    });
+    return { list, near, far, m4, isNear: new Uint8Array(list.length).fill(2) };
+  });
+  // 덤불: 꽃 덤불 넷에 하나
+  const bushes = bushLists.flat();
+  put('Bush_Common', bushes.filter((_, i) => i % 4), { shadow: shadowHi, sc: 1.05 });
+  put('Bush_Common_Flowers', bushes.filter((_, i) => !(i % 4)), { shadow: shadowHi, sc: 1.05 });
+  // 숲 바닥 풀: 고사리(큰 모형이라 줄인다)·넓은 잎 풀·작은 잎 풀
+  put('Fern_1', fernLists[0], { sc: 0.2 });
+  put('Plant_1', fernLists[1], { sc: 0.85 });
+  put('Plant_1_Big', fernLists[2].filter((_, i) => i % 3 === 0), { sc: 0.4 });
+  put('Plant_7_Big', fernLists[2].filter((_, i) => i % 3), { sc: 1.1 });
+  // 들꽃: 꽃 무리 둘과 토끼풀
+  put('Flower_3_Group', flowers.filter((_, i) => i % 6 === 0), { sc: 0.34 });
+  put('Flower_3_Single', flowers.filter((_, i) => i % 6 === 1 || i % 6 === 3), { sc: 0.4 });
+  put('Flower_4_Single', flowers.filter((_, i) => i % 6 === 5), { sc: 0.32 });
+  put('Clover_1', flowers.filter((_, i) => i % 6 === 2 || i % 6 === 4), { sc: 0.5 });
+  // 잔돌
+  put('Pebble_Round_2', rocks[0], { shadow: true, sc: 1.6 });
+  put('Pebble_Square_3', rocks[1], { shadow: true, sc: 1.8 });
+  // 버섯은 삼각형이 많아 줄여 쓴다(화질 중간 이상, 그림자 없음)
+  if (tier.rank >= 1) {
+    put('Mushroom_Common', mushLists[0], { sc: 0.9 });
+    put('Mushroom_Laetiporus', mushLists[1].filter((_, i) => i % 4 === 0), { sc: 0.6 });
+  }
+  put('Grass_Wispy_Short', tallGrass[0], { sc: 1.3 });
+  // 숲 바닥 덮개: 고사리 자리 둘레에 토끼풀·짧은 풀을 더 심는다
+  const cover = [[], []];
+  if (tier.rank >= 2) for (const t of fernLists.flat()) {
+    for (let k = 0; k < 2; k++) {
+      if (R() < 0.4) continue;
+      const a = R() * 6.28;
+      const d = 0.8 + R() * 1.4;
+      cover[k].push({ x: t.x + Math.cos(a) * d, y: t.y, z: t.z + Math.sin(a) * d, ry: R() * 6.28, s: 0.5 + R() * 0.3 });
+    }
+  }
+  put('Plant_7', cover[0], { sc: 1.2 });
+  put('Grass_Common_Short', cover[1], { sc: 0.9 });
+  put('Grass_Common_Tall', tallGrass[1]);
+  let lastX = 1e9;
+  let lastZ = 1e9;
+  return function update(px, pz) {
+    if (Math.hypot(px - lastX, pz - lastZ) < 8) return;
+    lastX = px;
+    lastZ = pz;
+    for (const S of sets) {
+      let changed = false;
+      for (let i = 0; i < S.list.length; i++) {
+        const t = S.list[i];
+        const v = Math.hypot(t.x - px, t.z - pz) < nearR ? 1 : 0;
+        if (v !== S.isNear[i]) {
+          S.isNear[i] = v;
+          changed = true;
+        }
+      }
+      if (!changed) continue;
+      let n = 0;
+      let f = 0;
+      for (let i = 0; i < S.list.length; i++) {
+        if (S.isNear[i]) {
+          for (const m of S.near) m.setMatrixAt(n, S.m4[i]);
+          n++;
+        } else {
+          for (const m of S.far) m.setMatrixAt(f, S.m4[i]);
+          f++;
+        }
+      }
+      for (const [arr, c] of [[S.near, n], [S.far, f]]) {
+        for (const m of arr) {
+          m.count = c;
+          m.instanceMatrix.clearUpdateRanges();
+          if (c) m.instanceMatrix.addUpdateRange(0, c * 16);
+          m.instanceMatrix.needsUpdate = true;
+        }
+      }
+    }
   };
 }

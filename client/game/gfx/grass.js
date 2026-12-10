@@ -6,16 +6,19 @@ import { SEASON_GLSL, seasonUniforms } from './materials.js';
 
 const CHUNK = 16;
 
-function bladeGeometry() {
+function bladeGeometry(n = 5) {
   // 한 포기 = 가는 풀잎 셋(v3.19). 잎마다 밑동 자리·키·방향이 달라 부채꼴로 퍼진다.
   // aB = (밑동 x, 밑동 z, 키 배율, 방향 더하기). 마디 3개, 끝은 한 점
   const ys = [0, 0.4, 0.72, 1];
   const ws = [1, 0.8, 0.5, 0];
+  // v3.52: 잎 다섯으로 늘리고 가늘게(한 장짜리 넓은 칼날처럼 보이던 것을 줄인다)
   const blades = [
     [0.0, 0.0, 1.0, 0.0],
     [0.07, -0.03, 0.74, 2.1],
     [-0.05, 0.06, 0.88, -2.3],
-  ];
+    [0.03, 0.08, 0.62, 1.0],
+    [-0.08, -0.04, 0.8, -0.9],
+  ].slice(0, n);
   const pos = [];
   const bk = [];
   const idx = [];
@@ -57,7 +60,7 @@ function rng(seed) {
 }
 
 export function createGrass(scene, { hf, ground, tier, avoid }) {
-  const blade = bladeGeometry();
+  const blade = bladeGeometry(tier.rank >= 2 ? 5 : 3); // 낮은 화질은 예전처럼 셋
   const U = {
     uTime: { value: 0 }, uPlayer: { value: new THREE.Vector3() }, uCenter: { value: new THREE.Vector3() },
     uRadius: { value: tier.grassR }, uWind: { value: 1 },
@@ -109,7 +112,7 @@ export function createGrass(scene, { hf, ground, tier, avoid }) {
         vTint = iTint;
         vec3 objectNormal = normalize(F * 0.45 + vec3(0.0, 1.0, 0.0) + vec3(windDir.x, 0.0, windDir.y) * bend * 0.4);`)
       .replace('#include <begin_vertex>', `
-        float wid = (0.046 + 0.034 * iDat.y) * (0.6 + 0.4 * fade);
+        float wid = (0.032 + 0.022 * iDat.y) * (0.6 + 0.4 * fade);
         vec3 transformed = iOff.xyz + tuft * fade + R * position.x * wid + vec3(0.0, y, 0.0) + off;`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
@@ -123,12 +126,15 @@ export function createGrass(scene, { hf, ground, tier, avoid }) {
         vec3 nonPerturbedNormal = normal;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 base = vec3(0.034, 0.05, 0.016);
-        vec3 tip = mix(vec3(0.12, 0.205, 0.048), vec3(0.27, 0.245, 0.085), smoothstep(0.78, 0.98, vVar));
+        vec3 tip = mix(vec3(0.145, 0.25, 0.058), vec3(0.3, 0.27, 0.095), smoothstep(0.78, 0.98, vVar));
         diffuseColor.rgb = seasonize(mix(base, tip, smoothstep(0.0, 1.0, vT)) * (0.84 + 0.32 * fract(vVar * 7.31)) * vTint, 1.0);`)
       .replace('#include <aomap_fragment>', `
         float bladeAo = mix(0.35, 1.0, vT);
         reflectedLight.indirectDiffuse *= bladeAo;
-        reflectedLight.directDiffuse *= mix(0.55, 1.0, vT);`);
+        reflectedLight.directDiffuse *= mix(0.55, 1.0, vT);
+        // 풀잎이 하늘을 비춰 멀리서 하얗게 뜨던 것(v3.52)
+        reflectedLight.indirectSpecular *= 0.25;
+        reflectedLight.directSpecular *= 0.5;`);
   };
 
   const chunks = new Map();

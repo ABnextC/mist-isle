@@ -3,6 +3,7 @@
 // shrink: 다 캤을 때 줄어드는 비율(1이면 그대로).
 
 import * as THREE from 'three';
+import { natReady, natModel } from '../gfx/natkit.js';
 import { rng, P, xf, merge, taperTube, bentPath, rockGeo, leafCard, lathe, prep } from './build.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -321,7 +322,29 @@ function moonherb(seed) {
 }
 
 // 종류 → 변형 목록(변형마다 조각 목록)
-export function buildNodeModels() {
+// 자연 키트(v3.52): 캘 수 있는 참나무·소나무·무쇠목도 Quaternius 나무로. 그루터기는 예전 것을 쓴다.
+function natTree(name, stumpOf, sc, far) {
+  const p = natModel(far ? name + '_far' : name) || natModel(name);
+  if (!p) return stumpOf;
+  const out = Object.entries(p).map(([k, g]) => {
+    const geo = g.clone().scale(sc, sc, sc);
+    return { geo, mat: 'nk_' + k, when: 'live', leaves: k.startsWith('bark') ? null : 'nk_' + k };
+  });
+  return [...out, ...stumpOf.filter((x) => x.when === 'empty')];
+}
+
+export function buildNodeModels({ far = false } = {}) {
+  if (natReady()) {
+    const base = buildNodeModels0();
+    base.node_oak = [natTree('CommonTree_1', base.node_oak[0], 0.95, far), natTree('CommonTree_2', base.node_oak[1], 0.95, far), natTree('CommonTree_4', base.node_oak[2], 0.9, far)];
+    base.node_pine = [natTree('Pine_1', base.node_pine[0], 1.25, far), natTree('Pine_2', base.node_pine[1], 1.25, far), natTree('Pine_3', base.node_pine[2], 1.2, far)];
+    base.node_ironwood = [natTree('CommonTree_3', base.node_ironwood[0], 1.0, far), natTree('CommonTree_5', base.node_ironwood[1], 1.1, far)];
+    return base;
+  }
+  return buildNodeModels0();
+}
+
+function buildNodeModels0() {
   return {
     node_birch: [birch(101), birch(202), birch(303)],
     node_stone: [stonePile(11), stonePile(12), stonePile(13)],

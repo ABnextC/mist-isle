@@ -68,6 +68,7 @@ Node 18 이상. 코어와 도구는 외부 패키지가 없다.
 - 얼굴 현실감(v3.32): 눈썹·입술·비율·눈 색을 사람답게 고쳤다.
 - 건물·소품 사진 질감(v3.47): ambientCG Wood045·Wood059·Wood035·Bark012·Bark007·Plaster003·Bricks008(CC0, zuujis-cc0 거울 저장소).
 - 전신 갑옷 움직임(v3.48): 새 외부 자료 없음. 갑옷은 위 Medieval Armour(NE14ABJ, CC BY 4.0) 그대로.
+- 숲과 마을 겉모습(v3.52): Stylized Nature MegaKit·Medieval Village MegaKit 무료판(Quaternius, CC0, quaternius.itch.io). tools/natforge가 client/assets/nature/·ter/vk_*로 바꾼다.
 - Quaternius 캐릭터(v3.51): Universal Base Characters·Modular Character Outfits - Fantasy 무료판(Quaternius, CC0, quaternius.itch.io). tools/qforge가 게임 묶음(client/assets/char/qt_*)으로 바꾼다.
 - Blender 소품(v3.50): 외부 자료 없음. tools/propforge/props.py가 Blender(bpy)로 지어 client/assets/props/props.glb로 내보낸다.
 - 건물 불투명(v3.49): 새 외부 자료 없음.

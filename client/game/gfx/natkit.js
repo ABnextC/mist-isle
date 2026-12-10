@@ -1,0 +1,129 @@
+// 자연 키트(v3.52): Quaternius Stylized Nature MegaKit(CC0 무료판)의 나무·덤불·풀·바위를 읽는다.
+// tools/natforge/natforge.py가 만든 client/assets/nature/nature.glb와 질감(webp).
+// glb 맨 위 노드 = 모형 하나, 아래 노드 이름 끝(…__leafCommon) = 재질 열쇠. 색인은 그대로 둔다(인스턴스로 많이 그린다).
+// 못 읽으면(파일 없음·Node 테스트) natReady()가 false이고, flora는 예전 절차 모형을 쓴다.
+
+import * as THREE from 'three';
+import { foliageMaterial, G } from './materials.js';
+
+const MODELS = new Map(); // 이름 → { 열쇠: BufferGeometry }
+let TEX = null;
+let loading = null;
+
+export const natReady = () => MODELS.size > 0 && !!TEX;
+export const natModel = (name) => MODELS.get(name) || null;
+
+const COMP = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
+const NUM = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
+const NORM = { 5120: 127, 5121: 255, 5122: 32767, 5123: 65535 };
+
+export function parseNatGLB(buf) {
+  const dv = new DataView(buf);
+  if (dv.getUint32(0, true) !== 0x46546c67) throw new Error('glb 아님');
+  const jsonLen = dv.getUint32(12, true);
+  const json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jsonLen)));
+  const binOff = 20 + jsonLen + 8;
+  // want: 가져올 성분 수(법선은 넷 중 셋, 색은 넷 중 셋)
+  const acc = (i, want = 0) => {
+    const a = json.accessors[i];
+    const bv = json.bufferViews[a.bufferView];
+    const C = COMP[a.componentType];
+    const n = NUM[a.type];
+    const raw = new C(buf.slice(binOff + (bv.byteOffset || 0), binOff + (bv.byteOffset || 0) + a.count * n * C.BYTES_PER_ELEMENT));
+    const m = want || n;
+    if (!a.normalized && m === n) return raw;
+    const out = new Float32Array(a.count * m);
+    const s = a.normalized ? 1 / NORM[a.componentType] : 1;
+    for (let k = 0; k < a.count; k++) for (let c = 0; c < m; c++) out[k * m + c] = Math.max(-1, raw[k * n + c] * s);
+    return out;
+  };
+  const out = new Map();
+  for (const ri of json.scenes[0].nodes) {
+    const root = json.nodes[ri];
+    const parts = {};
+    for (const ci of root.children || []) {
+      const nd = json.nodes[ci];
+      const key = nd.name.split('__').pop();
+      const pr = json.meshes[nd.mesh].primitives[0];
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(acc(pr.attributes.POSITION), 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(acc(pr.attributes.NORMAL, 3), 3));
+      g.setAttribute('uv', new THREE.BufferAttribute(acc(pr.attributes.TEXCOORD_0), 2));
+      g.setAttribute('color', new THREE.BufferAttribute(acc(pr.attributes.COLOR_0, 3), 3));
+      g.setIndex(new THREE.BufferAttribute(acc(pr.indices), 1));
+      g.computeBoundingSphere();
+      parts[key] = g;
+    }
+    out.set(root.name, parts);
+  }
+  return out;
+}
+
+const TEX_KEYS = ['bark', 'barkN', 'leafCommon', 'leafPine', 'leafBush', 'leaves', 'flowers', 'grass', 'mush', 'pathRocks'];
+
+export function loadNature(base = new URL('../../assets/nature/', import.meta.url).href) {
+  if (loading) return loading;
+  const tl = new THREE.TextureLoader();
+  const tex = (k) => new Promise((res, rej) => tl.load(base + k + '.webp', (t) => {
+    t.flipY = false; // glTF uv 그대로
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = 4;
+    if (!k.endsWith('N')) t.colorSpace = THREE.SRGBColorSpace;
+    t.needsUpdate = true;
+    res(t);
+  }, undefined, rej));
+  loading = Promise.all([
+    fetch(base + 'nature.glb').then((r) => {
+      if (!r.ok) throw new Error(`nature ${r.status}`);
+      return r.arrayBuffer();
+    }),
+    Promise.all(TEX_KEYS.map(tex)),
+  ])
+    .then(([buf, ts]) => {
+      for (const [k, v] of parseNatGLB(buf)) MODELS.set(k, v);
+      TEX = Object.fromEntries(TEX_KEYS.map((k, i) => [k, ts[i]]));
+      return MODELS.size;
+    })
+    .catch((e) => {
+      console.warn('자연 묶음을 못 읽음(예전 모형을 쓴다)', e);
+      MODELS.clear();
+      TEX = null;
+      return 0;
+    });
+  return loading;
+}
+
+// 줄기: 질감 + 법선 지도 + 꼭짓점 색(그늘). 바람에 아주 조금 흔들린다(가지 끝)
+function barkMaterial(map, normalMap) {
+  const m = new THREE.MeshStandardMaterial({ map, normalMap, vertexColors: true, roughness: 0.95, metalness: 0, side: THREE.DoubleSide });
+  m.normalScale.set(0.8, -0.8);
+  return m;
+}
+
+let MATS = null;
+export function natMaterials() {
+  if (!natReady()) return null;
+  if (MATS) return MATS;
+  const T = TEX;
+  MATS = {
+    bark: barkMaterial(T.bark, T.barkN),
+    leafCommon: foliageMaterial({ map: T.leafCommon, sway: 0.01, translucency: 0.45, alphaTest: 0.4, vertexColors: true }),
+    leafPine: foliageMaterial({ map: T.leafPine, sway: 0.008, translucency: 0.3, alphaTest: 0.4, roughness: 0.85, vertexColors: true }),
+    leafBush: foliageMaterial({ map: T.leafBush, sway: 0.1, translucency: 0.4, alphaTest: 0.4, vertexColors: true }),
+    leaves: foliageMaterial({ map: T.leaves, sway: 0.18, translucency: 0.45, alphaTest: 0.42, vertexColors: true }),
+    flowers: foliageMaterial({ map: T.flowers, sway: 0.2, translucency: 0.3, alphaTest: 0.42, vertexColors: true, seasonal: false }),
+    grass: foliageMaterial({ map: T.grass, color: 0x86a04a, sway: 0.35, translucency: 0.4, alphaTest: 0.4, vertexColors: true }),
+    mush: new THREE.MeshStandardMaterial({ map: T.mush, vertexColors: true, roughness: 0.7 }),
+    pathRocks: new THREE.MeshStandardMaterial({ map: T.pathRocks, color: 0xd2c6ac, vertexColors: true, roughness: 0.95 }),
+  };
+  return MATS;
+}
+export const natTextures = () => TEX;
+export { G as natClock };
+
+// 테스트용
+export function setNatureFromBuffer(buf) {
+  MODELS.clear();
+  for (const [k, v] of parseNatGLB(buf)) MODELS.set(k, v);
+  return MODELS.size;
+}

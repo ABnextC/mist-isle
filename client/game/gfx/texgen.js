@@ -21,11 +21,11 @@ const PHOTO = {
   // v3.48: 건물·소품(OBJECTS 이름)
   planks: { tint: [1.35, 1.3, 1.25], nStr: 1.0 },
   driftwood: { tint: [1.2, 1.15, 1.1], nStr: 1.0 },
-  shingle: { tint: [1.5, 1.45, 1.4], nStr: 1.0 },
+  shingle: { src: 'vk_roof', tint: [1.0, 1.0, 1.0], nStr: 1.0 }, // v3.52: Medieval Village MegaKit 둥근 기와
   barkDark: { tint: [1.3, 1.25, 1.1], nStr: 1.0 },
   birch: { tint: [1.15, 1.15, 1.1], nStr: 0.9 },
-  plaster: { tint: [1.0, 1.0, 1.0], nStr: 0.8 },
-  stone: { tint: [1.3, 1.3, 1.25], nStr: 1.0 },
+  plaster: { src: 'vk_plaster', tint: [1.05, 1.05, 1.05], nStr: 0.8 }, // v3.52: 같은 팩 회반죽
+  stone: { src: 'vk_stone', tint: [1.1, 1.1, 1.08], nStr: 1.0 }, // v3.52: 같은 팩 막돌
   boulder: { src: 'rock', tint: [1.5, 1.5, 1.45], nStr: 1.0 },
 };
 const PHOTO_FRAG = `

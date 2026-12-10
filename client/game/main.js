@@ -24,6 +24,7 @@ import { createGrass } from './gfx/grass.js';
 import { createFlora } from './gfx/flora.js';
 import { createDecor } from './gfx/decor.js';
 import { loadProps } from './models/props.js';
+import { loadNature, natMaterials } from './gfx/natkit.js';
 import { makeMaterials, G } from './gfx/materials.js';
 import { createNodesView } from './nodes-view.js';
 import { createTownView } from './town-view.js';
@@ -86,6 +87,7 @@ function restore(data) {
 
 async function boot() {
   const propsP = new URLSearchParams(location.search).has('noprops') ? Promise.resolve(0) : loadProps(); // Blender 소품 묶음(v3.50). ?noprops = 예전 모형(비교용)
+  const natP = new URLSearchParams(location.search).has('nonat') ? Promise.resolve(0) : loadNature(); // 자연 키트(v3.52). ?nonat = 예전 나무·덤불(비교용)
   const data = await loadData();
   // 시험용: ?seed=숫자&fresh 로 정해진 섬을 새로 연다
   const params = new URLSearchParams(window.location.search);
@@ -142,6 +144,7 @@ async function boot() {
   const tex = await bakeMaterials(view.renderer, { terrainSize: tier.texTerrain, objectSize: tier.texObject });
   const mats = makeMaterials(tex, ctex);
   await propsP;
+  await natP;
   await say('🌫️ 섬의 지형을 그리는 중…');
   const ground = createTerrain(view.scene, { terrain: game.terrain, region, tier, tex });
   const water = createWater(view.scene, { hf: ground.hf, tex, tier, still: region.zones?.find((z) => z.id === 'swamp')?.z0 ?? 1e9 });
@@ -161,7 +164,13 @@ async function boot() {
   const lantern = new THREE.PointLight(0xffd59a, 0, 11, 1.4); // 밤에 들고 다니는 등불
   view.scene.add(lantern);
   await say('🌫️ 마을과 숲을 세우는 중…');
-  const nodesView = createNodesView(view.scene, game, ground.hf, { mats, ctex });
+  // 자연 키트 재질·잎 그림자 질감을 nk_ 이름으로 끼운다(v3.52)
+  const nm = natMaterials();
+  if (nm) for (const [k, m] of Object.entries(nm)) {
+    mats['nk_' + k] = m;
+    if (m.map) ctex['nk_' + k] = m.map;
+  }
+  const nodesView = createNodesView(view.scene, game, ground.hf, { mats, ctex, far: tier.rank < 1 }); // 낮은 화질은 줄인 나무
   const townView = createTownView(view.scene, game, ground.hf, { mats, terrain: game.terrain, region, me: () => game.state.actors[PID], camera: view.camera });
   await say('🌫️ 개척자를 준비하는 중…');
   await actorBase;

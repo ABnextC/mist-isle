@@ -5088,5 +5088,38 @@ test('Quaternius 캐릭터(v3.51): qt 묶음의 뼈 19개·무게 합 1·질감 
   }
 });
 
+test('자연 키트(v3.52): nature.glb 모형·먼 판·재질 열쇠·질감 파일, 먼 나무는 원본의 절반 이하, 크기 한도', () => {
+  const dir = new URL('../client/assets/nature/', import.meta.url);
+  const buf = readFileSync(new URL('nature.glb', dir));
+  eq(buf.readUInt32LE(0), 0x46546c67, 'glb 머리');
+  const jl = buf.readUInt32LE(12);
+  const j = JSON.parse(buf.subarray(20, 20 + jl).toString('utf8'));
+  const KEYS = new Set(['bark', 'leafCommon', 'leafPine', 'leafBush', 'leaves', 'flowers', 'grass', 'mush', 'pathRocks']);
+  const tris = {};
+  for (const ri of j.scenes[0].nodes) {
+    const r = j.nodes[ri];
+    let t = 0;
+    for (const ci of r.children) {
+      const nd = j.nodes[ci];
+      const key = nd.name.split('__').pop();
+      ok(KEYS.has(key), `${nd.name} 재질 열쇠`);
+      const pr = j.meshes[nd.mesh].primitives[0];
+      for (const a of ['POSITION', 'NORMAL', 'TEXCOORD_0', 'COLOR_0']) ok(pr.attributes[a] != null, `${nd.name} ${a}`);
+      t += j.accessors[pr.indices].count / 3;
+    }
+    tris[r.name] = t;
+  }
+  // flora·nodes가 부르는 모형이 다 있다
+  const NEED = ['Bush_Common', 'Bush_Common_Flowers', 'Fern_1', 'Plant_1', 'Plant_1_Big', 'Plant_7', 'Plant_7_Big', 'Flower_3_Group', 'Flower_3_Single', 'Flower_4_Single', 'Clover_1',
+    'Pebble_Round_2', 'Pebble_Square_3', 'Mushroom_Common', 'Mushroom_Laetiporus', 'Grass_Wispy_Short', 'Grass_Common_Tall', 'Grass_Common_Short'];
+  for (const fam of ['CommonTree', 'Pine']) for (let i = 1; i <= 5; i++) NEED.push(`${fam}_${i}`, `${fam}_${i}_far`);
+  for (const n of NEED) ok(tris[n] > 0, `모형 ${n}`);
+  for (const n of Object.keys(tris).filter((k) => k.endsWith('_far'))) ok(tris[n] <= tris[n.slice(0, -4)] * 0.5, `${n} ${tris[n]} ≤ 50%`);
+  for (const k of KEYS) ok(existsSync(new URL(k + '.webp', dir)), `질감 ${k}`);
+  for (const k of ['barkN']) ok(existsSync(new URL(k + '.webp', dir)), `법선 ${k}`);
+  for (const k of ['vk_roof', 'vk_stone', 'vk_plaster']) for (const c of 'cno') ok(existsSync(new URL(`../client/assets/ter/${k}_${c}.webp`, import.meta.url)), `마을 질감 ${k}_${c}`);
+  ok(buf.length < 6e6, `파일 ${buf.length}B`);
+});
+
 console.log(`\n${pass}개 통과, ${fail}개 실패`);
 if (fail) process.exit(1);

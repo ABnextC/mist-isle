@@ -1,0 +1,120 @@
+{
+ "version": "3.52",
+ "date": "2026-12-10",
+ "kind": "graphics",
+ "personas": {
+  "seed": 2026,
+  "days": 3,
+  "result": "v3.51과 같음(ms 필드만 다름)",
+  "tool": "tools/personas.js --json"
+ },
+ "render": {
+  "note": "swiftshader, 시드 7, renderer.info 삼각형(k)/호출",
+  "v3.51": {
+   "high": {
+    "town": [
+     2997,
+     3845
+    ],
+    "forest": [
+     2347,
+     3219
+    ],
+    "field": [
+     2604,
+     3725
+    ]
+   },
+   "medium": {
+    "town": [
+     2902,
+     3105
+    ],
+    "forest": [
+     2140,
+     2531
+    ],
+    "field": [
+     2233,
+     2871
+    ]
+   },
+   "low": {
+    "town": [
+     2843,
+     2813
+    ],
+    "forest": [
+     1991,
+     2176
+    ],
+    "field": [
+     2185,
+     2580
+    ]
+   }
+  },
+  "v3.52": {
+   "high": {
+    "town": [
+     3012,
+     5734
+    ],
+    "forest": [
+     2370,
+     5302
+    ],
+    "field": [
+     2629,
+     5572
+    ]
+   },
+   "medium": {
+    "town": [
+     2914,
+     4290
+    ],
+    "forest": [
+     2174,
+     3793
+    ],
+    "field": [
+     2245,
+     4002
+    ]
+   },
+   "low": {
+    "town": [
+     2859,
+     3222
+    ],
+    "forest": [
+     2005,
+     2586
+    ],
+    "field": [
+     2201,
+     2988
+    ]
+   }
+  }
+ },
+ "flora_counts_seed7": {
+  "pines": 225,
+  "bushes": 165,
+  "flowers": 853,
+  "rocks": 35,
+  "crags": 146,
+  "logs": 106,
+  "stumps": 61,
+  "ferns": 931,
+  "mush": 124
+ },
+ "assets": {
+  "nature": "Quaternius Stylized Nature MegaKit [Standard] CC0",
+  "village": "Quaternius Medieval Village MegaKit [Standard] CC0 (textures only)"
+ },
+ "dropped": [
+  "마을 길 디딤돌(흙 위 얼룩처럼 보임)"
+ ]
+}

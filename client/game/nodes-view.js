@@ -8,8 +8,8 @@ import { rand01 } from './geo.js';
 
 const CAP = 96;
 
-export function createNodesView(scene, game, hf, { mats, ctex }) {
-  const models = buildNodeModels();
+export function createNodesView(scene, game, hf, { mats, ctex, far = false }) {
+  const models = buildNodeModels({ far });
   const groups = {}; // type → [variant → [{ part, mesh }]]
   for (const [type, variants] of Object.entries(models)) {
     groups[type] = variants.map((parts) => parts.map((part) => {

@@ -1,0 +1,42 @@
+<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex, nofollow, noarchive"><title>자연 키트 줄 세우기</title>
+<style>body{margin:0;background:#888}canvas{display:block}</style>
+<script type="importmap">{ "imports": { "three": "../../vendor/three/three.module.min.js", "three-addons": "../../vendor/three/addons.min.js" } }</script>
+<canvas id="c" width="1400" height="700"></canvas>
+<script type="module">
+// 사용: look.html?set=trees|small&only=bark (재질 열쇠 하나만)
+import * as THREE from 'three';
+import { loadNature, natModel, natMaterials } from '../../client/game/gfx/natkit.js';
+const q = new URLSearchParams(location.search);
+const set = q.get('set') || 'trees';
+const R = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.shadowMap.enabled = true;
+const S = new THREE.Scene(); S.background = new THREE.Color(0x9fb4c8);
+S.add(new THREE.HemisphereLight(0xdfe8ff, 0x5a4a3a, 1.2));
+const sun = new THREE.DirectionalLight(0xfff2e0, 2.8); sun.position.set(10, 20, 14); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 20, bottom: -10, far: 80 }); S.add(sun);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: 0x5f6b45 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; S.add(ground);
+await loadNature();
+const M = natMaterials();
+const only = q.get('only');
+const L = {
+  trees: [1, 2, 3, 4, 5].map((i) => 'CommonTree_' + i).concat([1, 2, 3, 4, 5].map((i) => 'Pine_' + i), ['DeadTree_1', 'TwistedTree_1']),
+  small: ['Bush_Common', 'Bush_Common_Flowers', 'Fern_1', 'Plant_1', 'Plant_1_Big', 'Plant_7_Big', 'Clover_1', 'Flower_3_Group', 'Flower_4_Group', 'Mushroom_Common', 'Mushroom_Laetiporus', 'Rock_Medium_1', 'Rock_Medium_3', 'Pebble_Round_1', 'RockPath_Round_Wide', 'Grass_Common_Short', 'Grass_Common_Tall', 'Grass_Wispy_Short', 'Grass_Wispy_Tall'],
+}[set];
+const gap = set === 'trees' ? 5 : 1.8;
+L.forEach((name, i) => {
+  const p = natModel(name);
+  if (!p) return;
+  for (const [k, g] of Object.entries(p)) {
+    if (only && k !== only) continue;
+    const m = new THREE.Mesh(g, M[k]);
+    m.position.x = (i - (L.length - 1) / 2) * gap;
+    m.castShadow = true; m.receiveShadow = true;
+    S.add(m);
+  }
+});
+const cam = new THREE.PerspectiveCamera(35, 2, 0.1, 500);
+const w = (L.length * gap) / 2;
+if (set === 'trees') { cam.position.set(0, 9, w * 1.25); cam.lookAt(0, 4, 0); } else { cam.position.set(0, 4, w * 1.4); cam.lookAt(0, 0.6, 0); }
+R.render(S, cam);
+window.done = true;
+</script>

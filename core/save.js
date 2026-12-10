@@ -1192,6 +1192,13 @@ const MIGRATIONS = [
       st.meta.engine = '3.49.0';
     },
   },
+  {
+    from: 84,
+    to: 85,
+    run(st) {
+      st.meta.engine = '3.50.0'; // v3.50 Blender 소품(화면만)
+    },
+  },
 ];
 
 // 마을 건물(여관·술집·상점) 터에 걸린 바위·나무를 중심에서 9.4m 밖으로 비킨다(v3.25~)

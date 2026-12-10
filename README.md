@@ -68,6 +68,7 @@ Node 18 이상. 코어와 도구는 외부 패키지가 없다.
 - 얼굴 현실감(v3.32): 눈썹·입술·비율·눈 색을 사람답게 고쳤다.
 - 건물·소품 사진 질감(v3.47): ambientCG Wood045·Wood059·Wood035·Bark012·Bark007·Plaster003·Bricks008(CC0, zuujis-cc0 거울 저장소).
 - 전신 갑옷 움직임(v3.48): 새 외부 자료 없음. 갑옷은 위 Medieval Armour(NE14ABJ, CC BY 4.0) 그대로.
+- Blender 소품(v3.50): 외부 자료 없음. tools/propforge/props.py가 Blender(bpy)로 지어 client/assets/props/props.glb로 내보낸다.
 - 건물 불투명(v3.49): 새 외부 자료 없음.
 - 사진 지형 질감·전신 중갑(v3.46): 땅·풀·모래·바위·자갈·낙엽층은 ambientCG Grass001·Ground046·Ground048·Ground061·Ground062S·Rock030(CC0, zuujis-cc0 거울 저장소). 중갑은 This work is based on "Medieval Armour" (https://sketchfab.com/3d-models/medieval-armour-4dde0658a7f04d91b92b64a33901ceb5) by NE14ABJ (https://sketchfab.com/NE14ABJ) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). 우리 몸에 맞게 크기·자세를 바꾸고 질감을 줄였다.
 - 두건·경갑 어깨·바지(v3.45): 코드 조정, 외부 자료 없음.

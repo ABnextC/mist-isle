@@ -1,0 +1,13 @@
+{
+  "version": "3.50.0",
+  "kind": "graphics",
+  "props": {"barrel": 1108, "crate": 1940, "sack": 578, "bench": 1284, "cart": 3758, "well": 5540},
+  "props_glb_bytes": 721676,
+  "render_town_view": {
+    "high": {"before": {"calls": 3295, "tris": 4933494}, "after": {"calls": 3317, "tris": 5203538}},
+    "low": {"before": {"calls": 2929, "tris": 3450804}, "after": {"calls": 2966, "tris": 3624194}}
+  },
+  "shot": "tools/prop_shot.py, seed 7, 등대 마을 가장 가까운 소품, SwiftShader 원 렌더(후처리 없음)",
+  "core_changed": false,
+  "note": "화면 전용. 코어·데이터 규칙은 그대로라 같은 시드 페르소나 결과는 v3.49와 같다(결정성)."
+}

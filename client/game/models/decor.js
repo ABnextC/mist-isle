@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { rng, P, xf, merge, taperTube, rockGeo, lathe } from './build.js';
+import { addProp, propsReady } from './props.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const box = (w, h, d, t = {}, c = 0xffffff) => P(new THREE.BoxGeometry(w, h, d), c, t);
@@ -27,6 +28,7 @@ export function bakeParts(model) {
 // 돌 우물: 돌 둘레, 두 기둥과 가로대, 작은 지붕, 두레박
 export function well() {
   const { parts, add } = kit();
+  if (addProp(add, 'well')) return { parts }; // Blender 우물(v3.50)
   add('stone', lathe([[0.62, 0], [0.74, 0.04], [0.76, 0.5], [0.62, 0.52], [0.56, 0.5], [0.56, 0.04]], 14));
   add('painted', P(new THREE.CircleGeometry(0.56, 12), 0x10181a, { rx: -Math.PI / 2, y: 0.3 }));
   for (const s of [-1, 1]) add('barkDark', taperTube([V(s * 0.66, 0.4, 0), V(s * 0.66, 1.75, 0)], [0.06, 0.05], { radial: 6, vScale: 1, cap: true }));
@@ -40,6 +42,7 @@ export function well() {
 // 손수레: 바퀴 하나, 짐칸, 두 손잡이, 자루 둘
 export function cart() {
   const { parts, add } = kit();
+  if (addProp(add, 'cart')) return { parts }; // Blender 손수레(v3.50)
   add('planks', box(1.1, 0.08, 0.7, { y: 0.55 }));
   for (const s of [-1, 1]) add('planksDark', box(1.1, 0.26, 0.05, { y: 0.7, z: s * 0.33 }));
   add('planksDark', box(0.05, 0.26, 0.7, { x: -0.55, y: 0.7 }));
@@ -108,6 +111,16 @@ export function haybale() {
 export function barrels(seed = 1) {
   const { parts, add } = kit();
   const R = rng(seed + 1300);
+  if (propsReady()) {
+    // Blender 통·상자·자루(v3.50): 변형마다 놓임을 바꾼다
+    const lay = [
+      [['barrel', -0.35, 0, 0], ['barrel', 0.3, 0.1, 0], ['barrel', 0, -0.5, 0], ['crate', 0.85, -0.3, 0.55]],
+      [['barrel', -0.3, 0.05, 0], ['crate', 0.45, -0.1, 0.65], ['crate', 0.4, -0.05, 0.45, 0.65], ['sack', -0.4, -0.6, 0]],
+      [['barrel', 0, 0, 0], ['barrel', 0.55, 0.25, 0], ['sack', -0.5, 0.2, 0], ['sack', -0.25, -0.45, 0]],
+    ][(seed - 1) % 3];
+    for (const [k, x, z, s, y = 0] of lay) addProp(add, k, { x, y, z, ry: R() * 6.28, ...(k === 'crate' ? { s } : {}) });
+    return { parts };
+  }
   const barrel = (x, z, h = 0.84) => {
     add('planks', xf(lathe([[0, 0], [0.26, 0], [0.3, 0.2], [0.32, 0.42], [0.3, 0.64], [0.26, h], [0, h]], 12), { x, z }));
     for (const y of [0.12, h - 0.12]) add('iron', P(new THREE.TorusGeometry(0.295, 0.015, 4, 14), 0xffffff, { rx: Math.PI / 2, y, x, z }));
@@ -123,6 +136,7 @@ export function barrels(seed = 1) {
 // 벤치: 판 두 장과 다리 둘
 export function bench() {
   const { parts, add } = kit();
+  if (addProp(add, 'bench')) return { parts }; // Blender 벤치(v3.50)
   add('planks', box(1.5, 0.06, 0.38, { y: 0.45 }));
   add('planks', box(1.5, 0.28, 0.05, { y: 0.78, z: -0.18, rx: -0.12 }));
   for (const s of [-1, 1]) add('planksDark', box(0.07, 0.45, 0.34, { x: s * 0.62, y: 0.225 }));

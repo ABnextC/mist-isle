@@ -1368,7 +1368,7 @@ test('v0.5 세이브(1장 끝)를 불러오면 2장이 이어지고, 옛 등불�
   const g = loadGame({ data, save: old });
   const st = g.state;
   eq(st.meta.dataVersion, cfg.dataVersion);
-  eq(st.meta.engine, '3.49.0');
+  eq(st.meta.engine, '3.50.0');
   const count = (groups, t) => Object.values(groups).filter((x) => x.type === t && !x.site && x.x < 600).length; // 등대섬만(v0.6 본섬 무리 빼고)
   for (const t of ['crab', 'deer', 'boar', 'wolf', 'mist_wolf']) eq(count(st.mobGroups, t), count(before.mobGroups, t), `${t} 무리 수`);
   eq(count(st.mobGroups, 'mist_wraith'), data.creatures.mist_wraith.groups, '밤 망령 무리');
@@ -1560,7 +1560,7 @@ test('v0.5.2 세이브(데이터 9)를 불러오면 본섬이 생기고 AI 개�
   for (const ag of s.econ.agents) ag.home = ag.home === 's_valley' ? 's_forest' : 's_lighthouse';
   const g = loadGame({ data, save: JSON.stringify(obj) });
   const st = g.state;
-  eq(st.meta.engine, '3.49.0');
+  eq(st.meta.engine, '3.50.0');
   eq(st.meta.dataVersion, data.config.dataVersion, '데이터 버전');
   ok(st.settlements.s_port && st.settlements.s_valley, '본섬 두 마을');
   ok(Object.values(st.nodes).filter((n) => onMain(n.x)).length > 150, '본섬 노드');
@@ -3038,7 +3038,7 @@ test('이주 34→35→36: 탈것·길잡이 돌·귀걸이 자리를 만들고,
   obj.state.meta.dataVersion = 34;
   const g2 = loadGame({ data, save: JSON.stringify(obj) });
   const a = g2.state.actors.p1;
-  eq(g2.state.meta.engine, '3.49.0');
+  eq(g2.state.meta.engine, '3.50.0');
   ok(a.mounts && a.mounts.own.length === 0 && a.riding === null);
   ok(a.equip && 'ear' in a.equip, '이주 35→36: 귀걸이 자리');
   ok(a.ways.w_lighthouse != null && a.ways.w_forest != null && a.ways.w_gull != null, '등대섬 마을 돌');
@@ -3845,7 +3845,7 @@ test('저장 이주 40→41: 옛 저장은 달무리 만이 생기고, 있던 �
   ok(n(s2.mobGroups, (m) => m.x > 4000) >= 8, '새 무리');
   ok(n(s2.nodes, (m) => m.x > 4000) >= 60, '새 노드');
   ok(s2.settlements.s_moon && s2.settlements.s_salt, '새 마을');
-  eq(s2.meta.engine, '3.49.0');
+  eq(s2.meta.engine, '3.50.0');
 });
 
 test('사람 플레이 기록: 기록·요약·막힌 의뢰·자르기', () => {
@@ -3884,7 +3884,7 @@ test('저장 이주 42→43: 엔진 표시만 바뀐다', () => {
   const st = JSON.parse(JSON.stringify(g.state));
   st.meta.engine = '3.7.0';
   const out = deserialize(JSON.stringify({ format: 'mist-isle-save', dataVersion: 42, state: st }), data);
-  eq((out.state || out).meta.engine, '3.49.0');
+  eq((out.state || out).meta.engine, '3.50.0');
 });
 
 test('콘텐츠 깊이(v3.9): 새 재료마다 얻는 길과 쓰는 길이 있고, 레시피 재료는 모두 실존한다', () => {
@@ -3956,7 +3956,7 @@ test('저장 이주 43→44: 옛 저장에 새 산지·무리가 생기고, 있�
   ok(Object.keys(s2.veins).length > before.veins, '산지가 늘었다');
   ok(Object.values(s2.mobGroups).some((m) => m.type === 'ash_bear') && Object.values(s2.mobGroups).some((m) => m.type === 'mist_boar'), '새 무리');
   eq(Object.values(s2.mobGroups).filter((m) => !['ash_bear', 'mist_boar', 'frost_bear', 'core_wraith'].includes(m.type)).length, before.groups, '있던 무리 그대로');
-  eq(s2.meta.engine, '3.49.0');
+  eq(s2.meta.engine, '3.50.0');
 });
 
 test('콘텐츠 깊이(v3.9): 노드 자리는 소수 첫째 자리로 맞춘 뒤에도 서식지 안이다(여러 시드)', () => {
@@ -4361,7 +4361,7 @@ test('이주 49→50(v3.15): 굴곡으로 서식지를 벗어난 노드는 새 �
   const g2 = loadGame({ data, save: JSON.stringify(obj) });
   g2.advance(40);
   ok(g2.state.tick > 0, '옮긴 뒤에도 돈다');
-  eq(g2.state.meta.engine, '3.49.0');
+  eq(g2.state.meta.engine, '3.50.0');
 });
 
 test('높은 산(v3.16): 지역마다 밑동에 맞는 산이 솟고, 정착지·터·바닷가는 한 칸도 안 변한다', () => {
@@ -4448,7 +4448,7 @@ test('이주 50→51(v3.16): 산·강이 생긴 자리의 서식지 밖 노드�
   const g2 = loadGame({ data, save: JSON.stringify(obj) });
   g2.advance(40);
   ok(g2.state.tick > 0, '옮긴 뒤에도 돈다');
-  eq(g2.state.meta.engine, '3.49.0');
+  eq(g2.state.meta.engine, '3.50.0');
   // 새 게임도 물길에 노드를 두지 않는다
   const g3 = createGame({ data, seed: 77, actors: [{ id: 'p1', kind: 'player' }] });
   const W3 = makeWorld(rs0, g3.state.meta.worldSeed);
@@ -4462,7 +4462,7 @@ test('이주 51→52(v3.17): 화면 장식만 늘어서 저장은 엔진 표시�
   obj.state.meta.dataVersion = 51;
   obj.state.meta.engine = '3.16.0';
   const st = deserialize(JSON.stringify(obj), data);
-  eq(st.meta.engine, '3.49.0');
+  eq(st.meta.engine, '3.50.0');
   eq(st.meta.dataVersion, data.config.dataVersion);
   eq(JSON.stringify(st.nodes), JSON.stringify(g.state.nodes), '노드는 그대로');
   eq(JSON.stringify(st.mobs), JSON.stringify(g.state.mobs), '짐승은 그대로');
@@ -4475,7 +4475,7 @@ test('이주 52→53(v3.18): 화면 정리만 있어서 저장은 엔진 표시�
   obj.state.meta.dataVersion = 52;
   obj.state.meta.engine = '3.17.0';
   const st = deserialize(JSON.stringify(obj), data);
-  eq(st.meta.engine, '3.49.0');
+  eq(st.meta.engine, '3.50.0');
   eq(st.meta.dataVersion, data.config.dataVersion);
   eq(JSON.stringify(st.nodes), JSON.stringify(g.state.nodes), '노드는 그대로');
   eq(JSON.stringify(st.mobs), JSON.stringify(g.state.mobs), '짐승은 그대로');
@@ -4488,7 +4488,7 @@ test('이주 53→54(v3.19): 풀 모양만 바뀌어서 저장은 엔진 표시�
   obj.state.meta.dataVersion = 53;
   obj.state.meta.engine = '3.18.0';
   const st = deserialize(JSON.stringify(obj), data);
-  eq(st.meta.engine, '3.49.0');
+  eq(st.meta.engine, '3.50.0');
   eq(st.meta.dataVersion, data.config.dataVersion);
   eq(JSON.stringify(st.nodes), JSON.stringify(g.state.nodes), '노드는 그대로');
   eq(JSON.stringify(st.mobs), JSON.stringify(g.state.mobs), '짐승은 그대로');
@@ -4501,7 +4501,7 @@ test('이주 54→55(v3.20): 퀘스트 자동 진행만 더해져서 저장은 �
   obj.state.meta.dataVersion = 54;
   obj.state.meta.engine = '3.19.0';
   const st = deserialize(JSON.stringify(obj), data);
-  eq(st.meta.engine, '3.49.0');
+  eq(st.meta.engine, '3.50.0');
   eq(st.meta.dataVersion, data.config.dataVersion);
   eq(JSON.stringify(st.nodes), JSON.stringify(g.state.nodes), '노드는 그대로');
 });
@@ -4549,7 +4549,7 @@ test('이주 55→56(v3.21): 화면만 바뀌어서 저장은 엔진 표시만 �
   obj.state.meta.dataVersion = 55;
   obj.state.meta.engine = '3.20.0';
   const st = deserialize(JSON.stringify(obj), data);
-  eq(st.meta.engine, '3.49.0');
+  eq(st.meta.engine, '3.50.0');
   eq(st.meta.dataVersion, data.config.dataVersion);
   eq(JSON.stringify(st.nodes), JSON.stringify(g.state.nodes), '노드는 그대로');
 });
@@ -4561,7 +4561,7 @@ test('이주 56→57(v3.22): 화면만 바뀌어서 저장은 엔진 표시만 �
   obj.state.meta.dataVersion = 56;
   obj.state.meta.engine = '3.21.0';
   const st = deserialize(JSON.stringify(obj), data);
-  eq(st.meta.engine, '3.49.0');
+  eq(st.meta.engine, '3.50.0');
   eq(st.meta.dataVersion, data.config.dataVersion);
   eq(JSON.stringify(st.nodes), JSON.stringify(g.state.nodes), '노드는 그대로');
 });
@@ -4686,7 +4686,7 @@ test('이주 57→58(v3.23): 행위자에 층 0이 생긴다', () => {
   obj.state.meta.engine = '3.22.0';
   delete obj.state.actors.p1.floor;
   const st = deserialize(JSON.stringify(obj), data);
-  eq(st.meta.engine, '3.49.0');
+  eq(st.meta.engine, '3.50.0');
   eq(st.actors.p1.floor, 0);
 });
 
@@ -4771,7 +4771,7 @@ test('이주 58→59(v3.24): 엔진 표시만 바뀌고 집·가구는 그대로
   obj.state.meta.dataVersion = 58;
   obj.state.meta.engine = '3.23.0';
   const st = deserialize(JSON.stringify(obj), data);
-  eq(st.meta.engine, '3.49.0');
+  eq(st.meta.engine, '3.50.0');
   eq(JSON.stringify(st.houses), JSON.stringify(g.state.houses));
 });
 
@@ -4964,7 +4964,7 @@ test('이주 60→61(v3.26): 술집·상점 자리의 바위·나무도 바깥�
   obj.state.meta.dataVersion = 60;
   obj.state.meta.engine = '3.25.0';
   const st = deserialize(JSON.stringify(obj), data);
-  eq(st.meta.engine, '3.49.0');
+  eq(st.meta.engine, '3.50.0');
   ok(Math.hypot(st.nodes[n.id].x - (t.x + p.dx), st.nodes[n.id].z - (t.z + p.dz)) > 8.5, '바깥으로 나갔다');
   const bs = data.housing.buildings;
   for (const a of bs) for (const b of bs) {
@@ -4985,7 +4985,7 @@ test('이주 59→60(v3.25): 여관 자리에 있던 바위·나무는 바깥으
   obj.state.meta.dataVersion = 59;
   obj.state.meta.engine = '3.24.0';
   const st = deserialize(JSON.stringify(obj), data);
-  eq(st.meta.engine, '3.49.0');
+  eq(st.meta.engine, '3.50.0');
   ok(Math.hypot(st.nodes[n.id].x - (t.x + p.dx), st.nodes[n.id].z - (t.z + p.dz)) > 8.5, '바깥으로 나갔다');
 });
 
@@ -5015,6 +5015,49 @@ test('NPC 소품(v3.28): 앞치마·가방·망토·두건이 직업에 맞게 �
   const HAIRS = ['crop', 'buzz', 'swept', 'mlong', 'mtail', 'bob', 'flong', 'ftail', 'fbun', 'pixie'];
   ok(npcs.every((n) => !n.look?.hair || HAIRS.includes(n.look.hair)), '머리 모양 이름');
   ok(cnt.apron >= 5 && cnt.satchel >= 10 && cnt.cape >= 5 && cnt.wrap >= 5, `소품 수 ${JSON.stringify(cnt)}`);
+});
+
+test('Blender 소품(v3.50): props.glb에 소품 여섯, 재질 이름은 게임 재질, 꼭짓점 그늘 색, 크기·삼각형 한도', () => {
+  const buf = readFileSync(new URL('../client/assets/props/props.glb', import.meta.url));
+  eq(buf.readUInt32LE(0), 0x46546c67, 'glb 머리');
+  const jl = buf.readUInt32LE(12);
+  const j = JSON.parse(buf.subarray(20, 20 + jl).toString('utf8'));
+  const bin = buf.subarray(20 + jl + 8);
+  const MATS = new Set(['planks', 'planksDark', 'iron', 'rope', 'sack', 'stone', 'shingle', 'painted']);
+  const roots = j.scenes[0].nodes.map((i) => j.nodes[i]);
+  const names = roots.map((n) => n.name).sort();
+  eq(names.join(','), 'barrel,bench,cart,crate,sack,well', '소품 목록');
+  const SIZE = { barrel: [0.6, 0.84], crate: [1.0, 1.0], sack: [0.4, 0.5], bench: [1.5, 0.95], cart: [2.0, 1.1], well: [1.9, 2.3] }; // [가로 최대, 높이] 대략
+  const TRI = { barrel: 1500, crate: 2500, sack: 800, bench: 1600, cart: 4500, well: 6500 };
+  for (const r of roots) {
+    let tri = 0, minY = 1e9, maxY = -1e9, maxX = 0;
+    for (const ci of r.children) {
+      const nd = j.nodes[ci];
+      const mat = nd.name.split('_').pop();
+      ok(MATS.has(mat), `${nd.name} 재질 이름`);
+      for (const pr of j.meshes[nd.mesh].primitives) {
+        ok(pr.attributes.COLOR_0 != null && pr.attributes.NORMAL != null, `${nd.name} 색·노멀`);
+        tri += j.accessors[pr.indices].count / 3;
+        const pa = j.accessors[pr.attributes.POSITION];
+        minY = Math.min(minY, pa.min[1]); maxY = Math.max(maxY, pa.max[1]);
+        maxX = Math.max(maxX, pa.max[0] - pa.min[0], pa.max[2] - pa.min[2]);
+        // 그늘 색: 0.5~1 사이(너무 까맣지 않다). painted(물낯)는 바탕색 그대로
+        const ca = j.accessors[pr.attributes.COLOR_0];
+        if (mat !== 'painted' && ca.componentType === 5123) {
+          const bv = j.bufferViews[ca.bufferView];
+          const arr = new Uint16Array(bin.buffer.slice(bin.byteOffset + (bv.byteOffset || 0), bin.byteOffset + (bv.byteOffset || 0) + ca.count * 8));
+          let lo = 1;
+          for (let k = 0; k < arr.length; k += 4) lo = Math.min(lo, arr[k] / 65535);
+          ok(lo >= 0.5, `${nd.name} 그늘 최소 ${lo.toFixed(2)}`);
+        }
+      }
+    }
+    ok(tri <= TRI[r.name], `${r.name} 삼각형 ${tri} ≤ ${TRI[r.name]}`);
+    ok(Math.abs(minY) < 0.03, `${r.name} 바닥이 원점(${minY.toFixed(3)})`);
+    ok(Math.abs(maxY - SIZE[r.name][1]) < 0.2, `${r.name} 높이 ${maxY.toFixed(2)}`);
+    ok(maxX <= SIZE[r.name][0] + 0.25, `${r.name} 폭 ${maxX.toFixed(2)}`);
+  }
+  ok(buf.length < 1.2e6, `파일 ${buf.length}B`);
 });
 
 console.log(`\n${pass}개 통과, ${fail}개 실패`);

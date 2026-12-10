@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { rng, P, xf, merge, taperTube, bentPath, rockGeo, lathe, prep } from './build.js';
+import { addProp } from './props.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const box = (w, h, d, t = {}, c = 0xffffff) => P(new THREE.BoxGeometry(w, h, d), c, t);
@@ -19,14 +20,24 @@ function kit() {
 }
 
 function barrel(add, t, R) {
+  // Blender 통(v3.50). 원점 바닥 가운데, 높이 0.84
+  if (addProp(add, 'barrel', { ...t, ry: (t.ry || 0) + ((t.x || 0) * 5.1 + (t.z || 0) * 2.3) })) return; // 난수를 쓰지 않는다(뒤 배치가 안 바뀌게)
   const g = lathe([[0, 0], [0.26, 0], [0.3, 0.2], [0.32, 0.42], [0.3, 0.64], [0.26, 0.84], [0, 0.84]], 14);
   add('planks', xf(g, t));
   for (const y of [0.12, 0.72]) add('iron', xf(P(new THREE.TorusGeometry(0.295, 0.015, 4, 18), 0xffffff, { rx: Math.PI / 2, y }), t));
 }
 
 function crate(add, s, t) {
+  // Blender 상자(v3.50)는 한 변 1m·바닥 원점이다. 예전 상자는 가운데 원점이라 높이를 s/2 내린다
+  if (addProp(add, 'crate', { ...t, y: (t.y || 0) - s / 2, s })) return;
   add('planks', box(s, s, s, t));
   for (const dx of [-1, 1]) add('planksDark', box(0.06, s + 0.02, s + 0.02, { ...t, x: (t.x || 0) + dx * (s / 2 - 0.02) }));
+}
+
+// 자루: Blender 자루(v3.50), 없으면 예전 회전체
+function sack(add, x, y, z, ry = (x * 7.3 + z * 3.1) % 6.28) {
+  if (addProp(add, 'sack', { x, y, z, ry })) return;
+  add('sack', lathe([[0, 0], [0.2, 0.02], [0.24, 0.2], [0.2, 0.42], [0.08, 0.52], [0.0, 0.53]], 10).translate(x, y, z));
 }
 
 function woodpile(add, R, t) {
@@ -279,7 +290,7 @@ export function market() {
   crate(add, 0.6, { x: -0.85, y: 0.3, z: -0.45 });
   crate(add, 0.45, { x: -0.8, y: 0.83, z: -0.45, ry: 0.4 });
   barrel(add, { x: 0.25, z: -0.5 }, R);
-  for (let i = 0; i < 2; i++) add('sack', lathe([[0, 0], [0.2, 0.02], [0.24, 0.2], [0.2, 0.42], [0.08, 0.52], [0.0, 0.53]], 10).translate(0.95, 0, -0.4 + i * 0.42));
+  for (let i = 0; i < 2; i++) sack(add, 0.95, 0, -0.4 + i * 0.42);
   // 앞에 세운 작은 간판
   add('planksDark', box(0.06, 1.1, 0.06, { x: 1.75, y: 0.55, z: 1.05 }));
   add('planks', box(0.62, 0.42, 0.05, { x: 1.75, y: 1.0, z: 1.08 }));
@@ -417,7 +428,7 @@ function storage() {
   barrel(add, { x: 0.95, z: 0.25, ry: 1 }, R);
   add('planks', box(0.9, 0.5, 0.55, { x: -0.1, y: 0.25, z: 0.45 }));
   add('iron', box(0.92, 0.05, 0.57, { x: -0.1, y: 0.4, z: 0.45 }));
-  for (let i = 0; i < 3; i++) add('sack', lathe([[0, 0], [0.2, 0.02], [0.24, 0.2], [0.2, 0.42], [0.08, 0.52], [0.0, 0.53]], 10).translate(-1.0 + i * 0.32, 0, 0.55 + (i % 2) * 0.12));
+  for (let i = 0; i < 3; i++) sack(add, -1.0 + i * 0.32, 0, 0.55 + (i % 2) * 0.12);
   return { parts, fx };
 }
 
@@ -626,7 +637,7 @@ export function tent(seed, cloth = null) {
     }
   }
   // 둘레 살림: 자루·통·장작 몇 개
-  add('sack', lathe([[0, 0], [0.2, 0.02], [0.24, 0.2], [0.2, 0.42], [0.08, 0.52], [0.0, 0.53]], 10).translate(hw + 0.45, 0, 0.6));
+  sack(add, hw + 0.45, 0, 0.6);
   if (R() < 0.6) barrel(add, { x: -hw - 0.5, z: 0.4 }, R);
   else woodpile(add, R, { x: -hw - 0.55, z: 0, ry: Math.PI / 2 });
   return { parts, fx };
@@ -778,7 +789,7 @@ export function crates(seed = 1) {
   crate(add, 0.6, { x: 0.35, y: 0.3, z: 0.15, ry: -R() * 0.4 });
   crate(add, 0.5, { x: -0.3, y: 0.95, z: 0.05, ry: R() * 0.6 });
   barrel(add, { x: 0.45, z: -0.6 }, R);
-  add('sack', lathe([[0, 0], [0.2, 0.02], [0.24, 0.2], [0.2, 0.42], [0.08, 0.52], [0.0, 0.53]], 10).translate(-0.9, 0, -0.4));
+  sack(add, -0.9, 0, -0.4);
   return { parts, fx };
 }
 

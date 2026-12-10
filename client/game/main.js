@@ -23,6 +23,7 @@ import { createRivers } from './gfx/rivers.js';
 import { createGrass } from './gfx/grass.js';
 import { createFlora } from './gfx/flora.js';
 import { createDecor } from './gfx/decor.js';
+import { loadProps } from './models/props.js';
 import { makeMaterials, G } from './gfx/materials.js';
 import { createNodesView } from './nodes-view.js';
 import { createTownView } from './town-view.js';
@@ -84,6 +85,7 @@ function restore(data) {
 }
 
 async function boot() {
+  const propsP = new URLSearchParams(location.search).has('noprops') ? Promise.resolve(0) : loadProps(); // Blender 소품 묶음(v3.50). ?noprops = 예전 모형(비교용)
   const data = await loadData();
   // 시험용: ?seed=숫자&fresh 로 정해진 섬을 새로 연다
   const params = new URLSearchParams(window.location.search);
@@ -139,6 +141,7 @@ async function boot() {
   await say('🌫️ 땅과 돌의 결을 굽는 중…');
   const tex = await bakeMaterials(view.renderer, { terrainSize: tier.texTerrain, objectSize: tier.texObject });
   const mats = makeMaterials(tex, ctex);
+  await propsP;
   await say('🌫️ 섬의 지형을 그리는 중…');
   const ground = createTerrain(view.scene, { terrain: game.terrain, region, tier, tex });
   const water = createWater(view.scene, { hf: ground.hf, tex, tier, still: region.zones?.find((z) => z.id === 'swamp')?.z0 ?? 1e9 });

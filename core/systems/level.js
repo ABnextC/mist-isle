@@ -77,7 +77,7 @@ export function gainLevelXp(ctx, a, amt, why) {
 export function spendError(ctx, a, attr, n) {
   if (!ATTRS.includes(attr)) return 'bad_args';
   if (!(n >= 1 && Number.isInteger(n))) return 'bad_args';
-  if (freePoints(ctx, a) < n) return 'no_points';
+  if (freePoints(ctx, a) < n) return 'no_stat_points';
   return null;
 }
 export function spend(ctx, a, attr, n) {

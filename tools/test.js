@@ -2085,7 +2085,7 @@ test('호감도: 인사·선물은 하루 한 번, 좋아하는 걸 주면 정�
   Object.assign(a, { x: p.x + 1, z: p.z });
   eq(g.dispatch({ type: 'GREET', actor: 'p1', npc: 'gangdu' }).error, 'no_bond', '이야기 사람은 정을 쌓지 않는다');
   ok(g.dispatch({ type: 'GREET', actor: 'p1', npc: 'seondeok' }).ok, '인사');
-  eq(g.dispatch({ type: 'GREET', actor: 'p1', npc: 'seondeok' }).error, 'already', '하루 한 번');
+  eq(g.dispatch({ type: 'GREET', actor: 'p1', npc: 'seondeok' }).error, 'greeted', '하루 한 번');
   eq(bondPts(a, 'seondeok'), 1);
   a.bag.push({ item: 'food_soup', lot: null, bonus: null, stats: { buff: 0.1 }, qty: 2 });
   a.bag.push({ item: 'hide_raw', lot: null, bonus: null, qty: 2 });
@@ -2288,7 +2288,7 @@ test('전투 레벨: 짐승을 잡고 의뢰를 끝내면 오르고, 점수를 �
   gainLevelXp(C, a, 5000, 'test');
   ok(a.clevel.lvl >= 10, `레벨 ${a.clevel.lvl}`);
   const pts = a.clevel.lvl - 1;
-  eq(g.dispatch({ type: 'ATTR_SPEND', actor: 'p1', attr: 'str', n: pts + 1 }).error, 'no_points');
+  eq(g.dispatch({ type: 'ATTR_SPEND', actor: 'p1', attr: 'str', n: pts + 1 }).error, 'no_stat_points');
   const P0 = passivesNow(C, a);
   ok(g.dispatch({ type: 'ATTR_SPEND', actor: 'p1', attr: 'con', n: 3 }).ok);
   near(passivesNow(C, a).maxHp - P0.maxHp, 9, 1e-9, '체질 3 → 체력 9');

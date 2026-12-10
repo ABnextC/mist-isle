@@ -1523,7 +1523,7 @@ const GREET = {
   validate(ctx, a, c) {
     if (!bondable(ctx, c.npc)) return 'no_bond';
     if (!nearNpc(ctx, a, c.npc, TALK_RANGE + 0.8) || !npcShown(ctx, a, c.npc)) return 'too_far';
-    if (!greetDue(ctx, a, c.npc)) return 'already';
+    if (!greetDue(ctx, a, c.npc)) return 'greeted';
     return {};
   },
   execute(ctx, a, c) {

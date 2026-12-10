@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { rng, P, xf, merge, taperTube, bentPath, rockGeo, lathe, prep } from './build.js';
 import { addProp } from './props.js';
+import { addVk, vkReady } from './vkit.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const box = (w, h, d, t = {}, c = 0xffffff) => P(new THREE.BoxGeometry(w, h, d), c, t);
@@ -46,6 +47,47 @@ function woodpile(add, R, t) {
       const g = taperTube([V(-0.55, 0, 0), V(0.55, 0, 0)], [0.09, 0.09], { radial: 7, vScale: 1, cap: true });
       add('barkDark', xf(g, { ...t, x: (t.x || 0), y: (t.y || 0) + 0.09 + r * 0.16, z: (t.z || 0) + (i - (3 - r) / 2) * 0.19, ry: t.ry || 0 }));
     }
+  }
+}
+
+// 천 차양(v3.53): 줄무늬 천이 기둥 사이에서 처지고, 앞뒤 자락은 물결 모양으로 늘어진다.
+// w×d, 가운데 높이 y, 앞(+z)이 rise만큼 높다. mats = 번갈아 쓸 두 천
+function canopy(add, w, d, { y = 2.4, rise = 0, mats = ['cloth', 'clothRed'], n = 7, sag = 0.12, drop = 0.26, back = true } = {}) {
+  const sw = w / n;
+  const SEG = 6;
+  const yAt = (x, z) => y + (rise * z) / d - sag * (1 - ((2 * x) / w) ** 2) * 0.7 - sag * (1 - ((2 * z) / d) ** 2) * 0.5;
+  for (let i = 0; i < n; i++) {
+    const x0 = -w / 2 + i * sw;
+    const mat = mats[i % mats.length];
+    const pos = [];
+    for (let k = 0; k < SEG; k++) {
+      const z0 = -d / 2 + (k / SEG) * d;
+      const z1 = -d / 2 + ((k + 1) / SEG) * d;
+      const q = [[x0, z0], [x0 + sw, z0], [x0 + sw, z1], [x0, z1]].map(([x, z]) => [x, yAt(x, z), z]);
+      pos.push(...q[0], ...q[2], ...q[1], ...q[0], ...q[3], ...q[2]);
+    }
+    // 자락: 앞(+z)과 뒤(-z). 아래 끝은 반원 물결
+    for (const sz of back ? [1, -1] : [1]) {
+      const z = (sz * d) / 2;
+      const STEP = 4;
+      for (let k = 0; k < STEP; k++) {
+        const xa = x0 + (k / STEP) * sw;
+        const xb = x0 + ((k + 1) / STEP) * sw;
+        const wave = (x) => drop * (0.75 + 0.25 * Math.sin(((x - x0) / sw) * Math.PI));
+        const ta = yAt(xa, z);
+        const tb = yAt(xb, z);
+        const a = [xa, ta, z];
+        const b = [xb, tb, z];
+        const c = [xb, tb - wave(xb), z];
+        const e = [xa, ta - wave(xa), z];
+        if (sz > 0) pos.push(...a, ...e, ...c, ...a, ...c, ...b);
+        else pos.push(...a, ...c, ...e, ...a, ...b, ...c);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.computeVertexNormals();
+    add(mat, prep(g));
   }
 }
 
@@ -124,12 +166,17 @@ export function house(seed) {
   add('stone', box(0.5, 0.12, 0.5, { x: cx, y: top + 2.45, z: -0.85 }));
   add('iron', box(0.46, 0.04, 0.46, { x: cx, y: top + 2.53, z: -0.85 }));
   fx.smokes.push(V(cx, top + 2.45, -0.85));
-  // 문: 틀·들보·쇠 경첩·돌 문턱
-  add('planks', box(0.96, 1.95, 0.08, { x: -0.9, y: base + 0.98, z: D / 2 + 0.03 }));
-  beam(1.16, 0.14, 0.14, { x: -0.9, y: base + 2.0, z: D / 2 + 0.06 });
-  for (const dx of [-0.54, 0.54]) beam(0.1, 2.05, 0.12, { x: -0.9 + dx, y: base + 1.02, z: D / 2 + 0.05 });
-  for (const y of [0.45, 1.5]) add('iron', box(0.8, 0.07, 0.03, { x: -0.9, y: base + y, z: D / 2 + 0.09 }));
-  add('iron', box(0.05, 0.05, 0.08, { x: -0.55, y: base + 1.0, z: D / 2 + 0.09 }));
+  // 문: 틀·들보·쇠 경첩·돌 문턱. 마을 키트가 있으면(v3.53) 나무 문틀과 쇠 장식 문 모듈
+  if (vkReady()) {
+    addVk(add, 'DoorFrame_Round_WoodDark', { x: -0.9, y: base - 0.02, z: D / 2 + 0.04, s: 0.82 });
+    addVk(add, 'Door_8_Round', { x: -0.9 - 0.515 * 0.82, y: base, z: D / 2 + 0.03, s: 0.82 });
+  } else {
+    add('planks', box(0.96, 1.95, 0.08, { x: -0.9, y: base + 0.98, z: D / 2 + 0.03 }));
+    beam(1.16, 0.14, 0.14, { x: -0.9, y: base + 2.0, z: D / 2 + 0.06 });
+    for (const dx of [-0.54, 0.54]) beam(0.1, 2.05, 0.12, { x: -0.9 + dx, y: base + 1.02, z: D / 2 + 0.05 });
+    for (const y of [0.45, 1.5]) add('iron', box(0.8, 0.07, 0.03, { x: -0.9, y: base + y, z: D / 2 + 0.09 }));
+    add('iron', box(0.05, 0.05, 0.08, { x: -0.55, y: base + 1.0, z: D / 2 + 0.09 }));
+  }
   add('stone', box(1.3, 0.22, 0.7, { x: -0.9, y: 0.05, z: D / 2 + 0.4 }));
   add('stone', box(0.9, 0.14, 0.4, { x: -0.9, y: -0.04, z: D / 2 + 0.9 }));
   // 문 위 작은 차양(어떤 집엔 있고 어떤 집엔 없다)
@@ -138,6 +185,23 @@ export function house(seed) {
     for (const dx of [-0.6, 0.6]) beam(0.06, 0.5, 0.06, { x: -0.9 + dx, y: base + 2.15, z: D / 2 + 0.2, rz: dx > 0 ? -0.5 : 0.5 });
   }
   const win = (x, z, ry, shut) => {
+    if (vkReady()) {
+      // 마을 키트 창틀(v3.53): 유리 가운데를 창 자리에, 바깥을 향하게
+      const out = ry ? Math.PI / 2 : z > 0 ? 0 : Math.PI;
+      const t = { x, y: base + 1.45 - 1.73 * 0.55, z, ry: out, s: 0.55 };
+      addVk(add, 'Window_Wide_Flat1', t);
+      fx.glows.push(V(x, base + 1.45, z));
+      if (shut && !ry) addVk(add, 'WindowShutters_Wide_Flat_Open', t);
+      if (shut && !ry) {
+        add('woodBox', box(0.92, 0.18, 0.2, { x, y: base + 0.93, z: z + Math.sign(z) * 0.3 }));
+        for (let i = 0; i < 6; i++) {
+          const c = [0xc9433a, 0xe3b53c, 0xd9d4c8, 0x8b5fa8][Math.floor(R() * 4)];
+          add('painted', P(new THREE.SphereGeometry(0.075, 6, 5), c, { x: x - 0.38 + i * 0.152, y: base + 1.08 + R() * 0.05, z: z + Math.sign(z) * 0.32 }));
+        }
+        add('painted', box(0.88, 0.06, 0.16, { x, y: base + 1.03, z: z + Math.sign(z) * 0.31 }, 0x3f6a2a));
+      }
+      return;
+    }
     add('window', box(0.78, 0.8, 0.06, { x, y: base + 1.45, z, ry }));
     const fz = 0.05;
     const along = (dx) => (ry ? { x: x + (ry > 0 ? fz : -fz), z: z + dx } : { x: x + dx, z: z + fz * Math.sign(z) });
@@ -166,7 +230,7 @@ export function house(seed) {
     const sw = 1.7;
     for (const dz of [-0.8, 0.8]) add('planksDark', box(0.12, 1.7, 0.12, { x: sx * (W / 2 + sw), y: 0.85, z: dz }));
     add('planksDark', box(sw + 0.5, 0.1, 2.3, { x: sx * (W / 2 + sw / 2 - 0.1), y: 1.78, z: 0, rz: -sx * 0.22 }));
-    add('shingle', box(sw + 0.6, 0.07, 2.4, { x: sx * (W / 2 + sw / 2 - 0.1), y: 1.86, z: 0, rz: -sx * 0.22 }));
+    add('shingleWood', box(sw + 0.6, 0.07, 2.4, { x: sx * (W / 2 + sw / 2 - 0.1), y: 1.86, z: 0, rz: -sx * 0.22 }));
     woodpile(add, R, { x: sx * (W / 2 + 0.75), z: 0, ry: Math.PI / 2 });
   } else {
     woodpile(add, R, { x: -W / 2 - 0.45, z: -0.6, ry: Math.PI / 2 });
@@ -221,7 +285,7 @@ export function board() {
   for (const x of [-0.75, 0.75]) add('barkDark', taperTube([V(x, -0.3, 0), V(x, 2.25, 0)], [0.07, 0.06], { radial: 7, vScale: 1.2 }));
   add('planks', box(1.7, 1.05, 0.07, { y: 1.45 }));
   add('planksDark', box(1.9, 0.08, 0.12, { y: 2.0 }));
-  add('shingle', box(2.0, 0.07, 0.55, { y: 2.18, z: 0.05, rx: 0.35 }));
+  add('shingleWood', box(2.0, 0.07, 0.55, { y: 2.18, z: 0.05, rx: 0.35 }));
   const R = rng(5);
   for (let i = 0; i < 6; i++) {
     const w = 0.28 + R() * 0.12;
@@ -256,14 +320,8 @@ export function market() {
   for (const [x, z, h] of [[-1.35, 0.85, 2.6], [1.35, 0.85, 2.6], [-1.35, -0.85, 2.2], [1.35, -0.85, 2.2]]) {
     add('barkDark', taperTube([V(x, -0.2, z), V(x, h, z)], [0.08, 0.07], { radial: 7, vScale: 1.2 }));
   }
-  // 차양: 앞이 높게 기운 줄무늬 천, 앞자락은 짧게 늘어뜨린다
-  const slope = Math.atan2(0.4, 1.7);
-  for (let i = 0; i < 7; i++) {
-    const x = -1.35 + 0.2 + i * 0.383;
-    const mat = i % 2 ? 'cloth' : 'clothDyed';
-    add(mat, box(0.385, 0.025, 2.05, { x, y: 2.44, rx: -slope }));
-    add(mat, box(0.37, 0.24, 0.012, { x, y: 2.5, z: 1.03 }));
-  }
+  // 차양: 앞이 높게 기운 줄무늬 천이 기둥 사이에서 처진다(v3.53)
+  canopy(add, 3.0, 2.05, { y: 2.45, rise: 0.4, mats: ['cloth', 'clothDyed'], n: 7, sag: 0.1 });
   add('planksDark', box(2.85, 0.1, 0.1, { y: 2.6, z: 0.85 }));
   add('planksDark', box(2.85, 0.1, 0.1, { y: 2.2, z: -0.85 }));
   // 계산대
@@ -417,7 +475,7 @@ function kitchen() {
 function storage() {
   const { parts, fx, add } = kit();
   for (const [x, z, h] of [[-1.3, -0.9, 2.5], [1.3, -0.9, 2.5], [-1.3, 0.9, 2.0], [1.3, 0.9, 2.0]]) add('barkDark', taperTube([V(x, -0.2, z), V(x, h, z)], [0.09, 0.08], { radial: 7, vScale: 1.2 }));
-  add('shingle', box(3.2, 0.12, 2.5, { y: 2.32, rx: 0.2 }));
+  canopy(add, 3.2, 2.4, { y: 2.28, rise: -0.5, mats: ['cloth', 'clothRed'], n: 8, sag: 0.13 }); // v3.53: 기와 판 → 천 차양
   add('planksDark', box(3.0, 0.14, 0.14, { y: 2.45, z: -0.9 }));
   add('planksDark', box(3.0, 0.14, 0.14, { y: 1.98, z: 0.9 }));
   const R = rng(23);
@@ -677,7 +735,7 @@ export function cabin(seed) {
   }
   const ang = Math.atan2(roofH, D / 2);
   const slope = Math.hypot(D / 2, roofH) + 0.5;
-  for (const sz of [-1, 1]) add('shingle', box(W + 1.1, 0.12, slope, { y: top + roofH / 2 + 0.04, z: sz * (D / 4 + 0.18), rx: sz * ang }));
+  for (const sz of [-1, 1]) add('shingleWood', box(W + 1.1, 0.12, slope, { y: top + roofH / 2 + 0.04, z: sz * (D / 4 + 0.18), rx: sz * ang }));
   add('barkDark', taperTube([V(-W / 2 - 0.6, top + roofH + 0.1, 0), V(W / 2 + 0.6, top + roofH + 0.1, 0)], [0.12, 0.11], { radial: 7, vScale: 1.3, cap: true }));
   // 문·창
   add('planks', box(0.9, 1.8, 0.08, { x: -0.7, y: 1.05, z: D / 2 + 0.16 }));

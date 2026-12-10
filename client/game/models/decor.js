@@ -33,7 +33,7 @@ export function well() {
   add('painted', P(new THREE.CircleGeometry(0.56, 12), 0x10181a, { rx: -Math.PI / 2, y: 0.3 }));
   for (const s of [-1, 1]) add('barkDark', taperTube([V(s * 0.66, 0.4, 0), V(s * 0.66, 1.75, 0)], [0.06, 0.05], { radial: 6, vScale: 1, cap: true }));
   add('barkDark', taperTube([V(-0.78, 1.55, 0), V(0.78, 1.55, 0)], [0.05, 0.05], { radial: 6, vScale: 1, cap: true }));
-  for (const s of [-1, 1]) add('shingle', box(0.95, 0.06, 1.1, { x: s * 0.42, y: 1.96 - Math.abs(s) * 0.0, rz: -s * 0.42 }));
+  for (const s of [-1, 1]) add('shingleWood', box(0.95, 0.06, 1.1, { x: s * 0.42, y: 1.96 - Math.abs(s) * 0.0, rz: -s * 0.42 }));
   add('rope', cyl(0.012, 0.012, 0.7, 4, { y: 1.2 }));
   add('planksDark', cyl(0.12, 0.1, 0.16, 8, { y: 0.8 }));
   return { parts };

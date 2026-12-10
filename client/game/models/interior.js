@@ -2,6 +2,7 @@
 // 값은 data/housing.json interiors 하나에서 온다(코어 충돌과 같은 선분). 지역 좌표: 원점은 마루 가운데, 문은 +z.
 import * as THREE from 'three';
 import { P, xf, prep } from './build.js';
+import { addVk, vkReady } from './vkit.js';
 
 const box = (w, h, d, t = {}, c = 0xffffff) => P(new THREE.BoxGeometry(w, h, d), c, t);
 const cyl = (rt, rb, h, seg, t = {}, c = 0xffffff) => P(new THREE.CylinderGeometry(rt, rb, h, seg), c, t);
@@ -10,6 +11,20 @@ const PUBLIC = new Set(['inn', 'tavern', 'shop']); // 마을 공용 건물
 const TH = 0.24; // 벽 두께
 const LOW = 1.1; // 가려진 벽 높이
 const WALL = { hut: 0xe3cfa4, house: 0xece2cb, manor: 0xdcd9bd, inn: 0xe2cfa8, tavern: 0xd8c29a, shop: 0xe6dcc0 };
+// 창 모듈(v3.53): 등급마다 [1층, 2층] 모듈과 줄임 비율. gc = 유리 가운데 높이(모형 좌표)
+const WIN = {
+  hut: [['Window_Thin_Flat1', 'Window_Thin_Flat1'], 0.66],
+  house: [['Window_Wide_Flat1', 'Window_Wide_Flat1'], 0.62],
+  manor: [['Window_Wide_Round1', 'Window_Wide_Round1'], 0.6],
+  inn: [['Window_Wide_Flat1', 'Window_Thin_Round1'], 0.62],
+  tavern: [['Window_Wide_Flat1', 'Window_Thin_Round1'], 0.62],
+  shop: [['Window_Wide_Flat1', 'Window_Thin_Round1'], 0.62],
+};
+const GC = { Window_Thin_Flat1: 1.76, Window_Wide_Flat1: 1.73, Window_Wide_Round1: 1.84, Window_Thin_Round1: 1.785 };
+const HALFW = { Window_Thin_Flat1: 0.41, Window_Wide_Flat1: 0.8, Window_Wide_Round1: 0.68, Window_Thin_Round1: 0.44 };
+const SHUTW = { Window_Thin_Flat1: 0.69, Window_Wide_Flat1: 1.24, Window_Thin_Round1: 0.82 }; // 덧문을 연 너비의 반
+const SHUT = { Window_Thin_Flat1: 'WindowShutters_Thin_Flat_Open', Window_Wide_Flat1: 'WindowShutters_Wide_Flat_Open', Window_Thin_Round1: 'WindowShutters_Thin_Round_Open' };
+const SIDES = ['front', 'right', 'back', 'left'];
 const RIDGE = { hut: 1.7, house: 2.4, manor: 2.9, inn: 2.7, tavern: 2.7, shop: 2.7 };
 
 function kit() {
@@ -67,13 +82,21 @@ function wall(tier, def, side, level, low) {
   if (side === 'front' && level === 0) {
     const top = low ? LOW : fh;
     const dh = Math.min(2.2, top);
-    for (const s of [-1, 1]) add('planksDark', box(0.14, dh, TH + 0.1, { x: s * dg, y: dh / 2, z: at }));
+    const vkDoor = vkReady() && !low; // 마을 키트 문틀이 대신한다(v3.53)
+    if (!vkDoor) for (const s of [-1, 1]) add('planksDark', box(0.14, dh, TH + 0.1, { x: s * dg, y: dh / 2, z: at }));
     if (!low) {
-      add('planksDark', box(def.doorW + 0.3, 0.16, TH + 0.12, { y: dh + 0.08, z: at }));
+      if (!vkDoor) add('planksDark', box(def.doorW + 0.3, 0.16, TH + 0.12, { y: dh + 0.08, z: at }));
       add('plaster', box(def.doorW, fh - dh - 0.16, TH, { y: dh + 0.16 + (fh - dh - 0.16) / 2, z: at }, col));
     }
   }
-  // 창: 한 층에 둘~셋. 안팎 모두 보이도록 얇은 판을 양쪽에 붙인다
+  // 창: 한 층에 둘~셋. 안팎 모두 보이도록 얇은 판을 양쪽에 붙인다.
+  // 마을 키트가 있으면(v3.53) 바깥쪽은 나무 창틀 모듈(유리·창턱·덧문)로 바꾼다
+  const vk = vkReady();
+  const out = side === 'front' || side === 'right' ? 1 : -1; // 바깥 방향(벽의 법선 부호)
+  const ry = side === 'front' ? 0 : side === 'back' ? Math.PI : side === 'right' ? Math.PI / 2 : -Math.PI / 2;
+  const [wmods, ws] = WIN[tier] || WIN.house;
+  const wm = wmods[level];
+  const cols = [];
   if (!low) {
     const n = Math.max(1, Math.round(len / 3.2));
     for (let i = 0; i < n; i++) {
@@ -82,12 +105,50 @@ function wall(tier, def, side, level, low) {
       if (side === 'left' && level === 0 && Math.abs(c - def.stair.z0) < 3) continue;
       const wy = y0 + (level === 0 ? 1.45 : 1.25);
       if (wy + 0.5 > y1) continue;
+      cols.push(c);
       for (const s of [-1, 1]) {
         const o = at + s * (TH / 2 + 0.01);
+        if (vk && s === out) {
+          const o2 = at + out * (TH / 2 + 0.004);
+          const p = alongX ? { x: c, z: o2 } : { x: o2, z: c };
+          addVk(add, wm, { ...p, y: wy - GC[wm] * ws, ry, s: ws });
+          // 덧문: 1층 창 가운데 몇 개(등급·변·자리로 정해진다 — 난수를 안 쓴다)
+          const sh = SHUT[wm];
+          if (sh && (i + level * 2 + SIDES.indexOf(side) + tier.length) % 3 !== 1) addVk(add, sh, { ...p, y: wy - GC[wm] * ws, ry, s: ws });
+          continue;
+        }
         add('window', alongX ? box(0.8, 0.95, 0.04, { x: c, y: wy, z: o }) : box(0.04, 0.95, 0.8, { x: o, y: wy, z: c }));
         add('planksDark', alongX ? box(1.0, 0.1, 0.1, { x: c, y: wy - 0.52, z: o + s * 0.03 }) : box(0.1, 0.1, 1.0, { x: o + s * 0.03, y: wy - 0.52, z: c }));
       }
     }
+  }
+  // 바깥 목조 뼈대(v3.53): 2층 바깥 면에 창 옆 샛기둥과 모서리 버팀대. 1층은 회벽·아랫돌 그대로
+  if (vk && !low && level === 1) {
+    const o = at + out * (TH / 2 + 0.025);
+    const beam = (a, yc, w, hh, rz) => add('planksDark', alongX
+      ? box(w, hh, 0.05, { x: a, y: yc, z: o, rz })
+      : box(0.05, hh, w, { x: o, y: yc, z: a, rx: -rz }));
+    const hw2 = Math.max(HALFW[wm], SHUTW[wm] || 0) * ws - 0.04; // 샛기둥은 덧문 바깥에
+    for (const c of cols) for (const sgn of [-1, 1]) beam(c + sgn * (hw2 + 0.1), y0 + h / 2, 0.13, h, 0);
+    const bh = Math.min(h, 2.3) - 0.2;
+    const run = 0.62;
+    const L = Math.hypot(run, bh);
+    for (const sgn of [-1, 1]) {
+      const near = Math.min(...cols.map((c) => Math.abs(sgn * len / 2 - c)), 9);
+      if (near < hw2 + 0.35 + run) continue; // 창에 걸리면 버팀대를 뺀다
+      beam(sgn * (len / 2 - 0.1 - run / 2), y0 + 0.1 + bh / 2, 0.12, L, sgn * Math.atan2(run, bh));
+    }
+  }
+  // 문틀(v3.53): 앞벽 1층 문에 나무 문틀 모듈
+  if (vk && !low && side === 'front' && level === 0) {
+    const dh = Math.min(2.2, fh);
+    addVk(add, 'DoorFrame_Flat_WoodDark', { z: at + 0.04, sx: (dg + 0.16) / 0.79, sy: (dh + 0.14) / 2.3, sz: 1 });
+  }
+  // 덩굴(v3.53): 몇 집만 1층 앞벽 문 옆에 늘어진 덩굴
+  if (vk && !low && level === 0 && ((side === 'front' && tier !== 'shop') || (side === 'right' && tier === 'manor'))) {
+    const c = side === 'front' ? dg + 0.75 : -len / 2 + 0.9;
+    const o = at + out * (TH / 2 + 0.03);
+    addVk(add, tier === 'manor' ? 'Prop_Vine2' : 'Prop_Vine1', { ...(alongX ? { x: c, z: o } : { x: o, z: c }), y: fh - 0.05, ry, s: 0.9 });
   }
   // 박공(양옆 벽의 맨 위 세모)
   if (level === 1 && !low && (side === 'left' || side === 'right')) {

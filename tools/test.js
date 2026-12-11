@@ -5222,5 +5222,20 @@ test('절벽·땅 섞임(v3.57): 절벽 사진 질감, 바깥 땅 전용 재질,
   for (const k of [0, 1, 2, 3, 4]) ok(sc.some((s) => Math.floor(s.x / 1000) === k), `섬 ${k}의 장면`);
 });
 
+test('본섬 밖 꾸밈(v3.58): 구역별 꾸밈 표, 바위 열쇠, 맨땅에 초록 풀 없음', () => {
+  const fl = readFileSync(new URL('../client/game/gfx/flora.js', import.meta.url), 'utf8');
+  const blk = (name) => fl.slice(fl.indexOf(`const ${name} = {`), fl.indexOf('};', fl.indexOf(`const ${name} = {`)));
+  const dress = Object.fromEntries([...blk('DRESS').matchAll(/^ {2}(\w+): \{([^}]*)\}/gm)].map((m) => [m[1], m[2]]));
+  for (const z of ['swamp', 'ash', 'snow', 'storm', 'core', 'moonlit']) ok(dress[z], `꾸밈 ${z}`);
+  for (const z of ['ash', 'snow', 'core']) ok(!/bush|tall/.test(dress[z]), `${z}엔 초록 덤불·풀 없음`);
+  const rk = readFileSync(new URL('../client/game/models/rockkit.js', import.meta.url), 'utf8');
+  const keys = rk.match(/ROCKS = \[([^\]]*)\]/)[1];
+  const rocks = fl.match(/const DRESS_ROCK = \{([^\n]*)\};/)[1];
+  for (const k of rocks.match(/'([a-z_]+)'/g)) ok(keys.includes(k), `바위 열쇠 ${k}`);
+  ok(!/face_/.test(rocks), '꾸밈 바위에 바위 벽(face) 없음');
+  ok(/snag: \[\[DEAD, 1\]\]/.test(fl), '선 채 마른 나무 조합');
+  ok(/0\.45 \+ RD\(\) \* 0\.6/.test(fl), '꾸밈 바위는 허리 높이까지');
+});
+
 console.log(`\n${pass}개 통과, ${fail}개 실패`);
 if (fail) process.exit(1);

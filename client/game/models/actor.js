@@ -22,7 +22,7 @@ export const HAIR_COLORS = [[0.05, 0.034, 0.024], [0.13, 0.07, 0.035], [0.022, 0
 // 머리 모양: 짧은 쪽이 더 흔하다. 시드로 정하고 look.hair로 덮어쓴다
 export const HAIR_STYLES = { m: ['crop', 'crop', 'buzz', 'swept', 'swept', 'mtail', 'mlong'], f: ['bob', 'bob', 'flong', 'flong', 'ftail', 'fbun', 'pixie'] };
 // Quaternius 머리 모양(v3.51): 묶음 이름은 소문자. 수염은 남자 몇에게 따로 붙인다
-export const QT_HAIR_STYLES = { m: ['simpleparted', 'simpleparted', 'buzzed', 'simpleparted', 'buzzed', 'long', 'simpleparted'], f: ['long', 'long', 'buns', 'long', 'buns', 'simpleparted', 'buzzedfemale'] };
+export const QT_HAIR_STYLES = { m: ['simpleparted', 'simpleparted', 'buzzed', 'simpleparted', 'buzzed', 'long', 'simpleparted'], f: ['long', 'long', 'buns', 'long', 'buns', 'long', 'buzzedfemale'] }; // v3.61: 여자 simpleparted는 뒤통수가 비어(원본 모양) 무작위에서 뺐다
 export const IRIS_COLORS = [[0.27, 0.14, 0.07], [0.2, 0.11, 0.06], [0.33, 0.19, 0.08], [0.15, 0.09, 0.05], [0.25, 0.14, 0.07], [0.29, 0.2, 0.08], [0.15, 0.2, 0.26], [0.17, 0.22, 0.12]];
 const SCARVES = [0xa8432e, 0xc08a2a, 0x3e6a8a, 0x6a3a6a, 0x8a3a3a];
 
@@ -71,10 +71,11 @@ export function prepareActorBase() {
         console.warn('캐릭터 묶음을 못 읽음', id, e);
         return;
       }
-      const T = pk.meta.textures;
+      let T = pk.meta.textures;
       if (pk.meta.extra?.qt) {
+        T = { ...T, peasantM: 'qt_peasantM.webp', rangerM: 'qt_rangerM.webp' }; // 옷 물들일 칸 지도(v3.61, tools/qforge/regions.py)
         const ks = Object.keys(T);
-        const srgb = (k) => !/N$|ORM$/.test(k);
+        const srgb = (k) => !/N$|M$/.test(k);
         const ts = await Promise.all(ks.map((k) => (qtTex[T[k]] ||= loadTex(BASE_URL + T[k], srgb(k))).catch(() => null)));
         out.bodies[k] = { pk, qt: Object.fromEntries(ks.map((k2, i) => [k2, ts[i]])) };
         return;
@@ -131,11 +132,121 @@ const ROBES = [0x1f4fa6, 0xa3202e, 0x1f7a4d, 0x6a2fa8, 0x127f8c, 0xb5541c, 0x7a1
 const SASHES = [0xe0b04a, 0xd9d2b0, 0xb52a3a, 0x2c5ea8, 0xe2c26a];
 const ROBE_THREADS = [0xf0c860, 0xdfe3ee, 0xf0c860, 0xe8b04a];
 const HIDDEN = new THREE.MeshBasicMaterial({ visible: false });
+// 로브 자락(v3.61): 무료판에 로브 옷이 없어 레인저 윗옷 밑에 긴 자락을 붙인다.
+// 다리(기본 바지) 둘레를 높이마다 재어 그보다 조금 넓게, 아래로 갈수록 퍼지는 통을 만든다.
+// 뼈 무게: 허리는 엉덩이, 아래로 갈수록 그쪽 허벅지를 따라간다(걸을 때 자락이 다리와 함께 흔들린다).
+// 무늬: 레인저 질감의 통짜 초록 천 칸(u 0.735~0.808, v 0.265~0.455)을 빌려 와 같은 천·같은 물감으로 보인다.
+// 모자 밑 머리 자르기(v3.61): 모자 속(챙 밑단 위·모자 둘레 안)에 든 머리카락 조각을 그리지 않는다.
+// 묶은 머리·풍성한 머리가 모자 꼭대기를 뚫고 나오던 것을 막는다. 머리는 머리 뼈에 붙은 일반 메시라 위치가 곧 머리 기준 좌표다.
+function hairClipMaterial(src) {
+  const m = src.clone();
+  const u = { uClip: { value: new THREE.Vector4(0, 0, 1, 1) }, uClipY: { value: new THREE.Vector2(99, 0) } }; // y: 자르는 높이, 기울기: 뒤로 갈수록 낮춘다
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHL;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHL = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vHL;\nuniform vec4 uClip;\nuniform vec2 uClipY;')
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vHL.y > uClipY.x + uClipY.y * (vHL.z - uClip.y)) { vec2 q = (vHL.xz - uClip.xy) / uClip.zw; if (dot(q, q) < 1.0) discard; }');
+  };
+  m.customProgramCacheKey = () => 'hairclip';
+  m.userData.clip = u;
+  return m;
+}
+const skirtCache = {};
+// Quaternius 로브 색: 예전 몸의 선명한 ROBES를 질감 위에 칠하면 플라스틱처럼 떠서, 염료 빛으로 누른 짝을 쓴다
+const ROBES_QT = [0x2e4470, 0x6e2a32, 0x2e5c44, 0x4e3a6a, 0x2a5a62, 0x7a4a2c, 0x5c2e48];
+const SKIRT_UV = [0.738, 0.805, 0.27, 0.45];
+function skirtGeometry(kind, legsGeo, bones) {
+  if (skirtCache[kind]) return skirtCache[kind];
+  const bi = (n) => bones.findIndex((b) => b.name === n);
+  const hips = bones[bi('hips')].pos;
+  const iH = bi('hips'), iL = bi('thL'), iR = bi('thR'), iKL = bi('knL'), iKR = bi('knR');
+  const y0 = hips[1] + 0.05, y1 = 0.3; // 윗옷 가죽 자락 속 ~ 정강이 중간
+  const cz = hips[2] + 0.005;
+  const RINGS = 14, SEG = 40;
+  // 높이마다 다리 둘레(x 반지름, z 반지름)를 잰다
+  const pos = legsGeo.attributes.position;
+  const rx = new Float32Array(RINGS + 1).fill(0.08), rz = new Float32Array(RINGS + 1).fill(0.07);
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i);
+    const t = (y0 - y) / (y0 - y1);
+    if (t < -0.05 || t > 1.05) continue;
+    const r = Math.min(RINGS, Math.max(0, Math.round(t * RINGS)));
+    rx[r] = Math.max(rx[r], Math.abs(pos.getX(i)));
+    rz[r] = Math.max(rz[r], Math.abs(pos.getZ(i) - cz));
+  }
+  // 아래로 갈수록 줄지 않게(A자), 여유를 더한다
+  for (let r = 1; r <= RINGS; r++) { rx[r] = Math.max(rx[r], rx[r - 1]); rz[r] = Math.max(rz[r], rz[r - 1]); }
+  const P = [], N = [], U = [], SI = [], SW = [], I = [];
+  for (let r = 0; r <= RINGS; r++) {
+    const t = r / RINGS;
+    const y = y0 + (y1 - y0) * t;
+    const fl = 1 + t * 0.12; // 밑단으로 조금 퍼짐
+    const ax = (rx[r] + 0.03) * fl, az = (rz[r] + 0.03) * fl + t * 0.02; // 바지 주머니·허리띠가 옆구리로 비치지 않을 만큼
+    for (let k = 0; k <= SEG; k++) {
+      const a = (k / SEG) * Math.PI * 2;
+      const sx = Math.sin(a), sz = Math.cos(a);
+      // 잔주름: 밑으로 갈수록 깊은 세로 물결
+      const wv = 1 + Math.sin(a * 9) * 0.035 * t;
+      P.push(sx * ax * wv, y, cz + sz * az * wv);
+      N.push(sx / ax, 0.15, sz / az);
+      const uu = 1 - Math.abs((k / SEG) * 2 - 1); // 둘레 절반씩 거울로(늘어짐을 줄인다)
+      U.push(SKIRT_UV[0] + (SKIRT_UV[1] - SKIRT_UV[0]) * uu, SKIRT_UV[3] - (SKIRT_UV[3] - SKIRT_UV[2]) * t);
+      const sL = Math.min(1, Math.max(0, (sx + 0.35) / 1.1)), sR = Math.min(1, Math.max(0, (-sx + 0.35) / 1.1));
+      const leg = Math.min(0.8, t * 0.95);
+      const knee = Math.max(0, t - 0.75) * 0.6; // 밑단은 무릎도 조금 따른다
+      const wL = leg * sL / (sL + sR || 1), wR = leg * sR / (sL + sR || 1);
+      SI.push(iH, iL, iR, sx > 0 ? iKL : iKR);
+      SW.push(1 - wL - wR, wL * (1 - knee), wR * (1 - knee), (wL + wR) * knee);
+    }
+  }
+  for (let r = 0; r < RINGS; r++) for (let k = 0; k < SEG; k++) {
+    const a = r * (SEG + 1) + k, b = a + SEG + 1;
+    I.push(a, b, a + 1, a + 1, b, b + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  g.attributes.normal.normalized = false;
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4));
+  g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4));
+  g.setIndex(I);
+  g.computeVertexNormals();
+  return (skirtCache[kind] = g);
+}
 
 function applyMakeup(u, mk) {
   u.uLip.value.set(mk.lip); u.uBlush.value.set(mk.blush); u.uShadow.value.set(mk.shadow);
   u.uMkAmt.value.set(mk.amt[0], mk.amt[1], mk.amt[2], mk.amt[3]);
 }
+
+// 옷 물들이기(v3.61): Quaternius 옷 질감은 색이 한 벌로 박혀 있어 모두 같은 옷으로 보였다.
+// 칸 지도(R 밝은 천·G 주 천·B 둘째 천)를 따라 그 칸만 다른 색으로 바꾼다. 질감의 밝기 무늬(주름·얼룩)는 그대로 둔다.
+// REF: 칸마다 원래 질감의 평균 밝기(선형). 목표 색 × (그 자리 밝기 / 평균 밝기)로 칠한다.
+const DYE_REF = { qpeasant: [0.222, 0.0182, 1], qranger: [1, 0.097, 0.0147] };
+const DYE_HEAD = 'uniform sampler2D uDyeM;\nuniform vec3 uDyeA, uDyeB, uDyeC, uDyeW, uDyeRef;\n';
+const DYE_BODY = `
+  {
+    vec3 dm = texture2D(uDyeM, vMapUv).rgb * uDyeW;
+    float L = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+    diffuseColor.rgb = mix(diffuseColor.rgb, uDyeA * min(L / uDyeRef.x, 1.8), dm.r);
+    diffuseColor.rgb = mix(diffuseColor.rgb, uDyeB * min(L / uDyeRef.y, 1.8), dm.g);
+    diffuseColor.rgb = mix(diffuseColor.rgb, uDyeC * min(L / uDyeRef.z, 1.8), dm.b);
+  }`;
+function makeDyeable(mat, mask, ref) {
+  if (!mask) return null;
+  const u = { uDyeM: { value: mask }, uDyeA: { value: new THREE.Color(1, 1, 1) }, uDyeB: { value: new THREE.Color(1, 1, 1) }, uDyeC: { value: new THREE.Color(1, 1, 1) },
+    uDyeW: { value: new THREE.Vector3() }, uDyeRef: { value: new THREE.Vector3(...ref) } };
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + DYE_HEAD).replace('#include <map_fragment>', '#include <map_fragment>' + DYE_BODY);
+  };
+  mat.customProgramCacheKey = () => 'qtdye';
+  return u;
+}
+// 마을 사람 셔츠 천(설계 밝기, 칠할 때 DYE_GAIN을 곱한다): 생성·귀리·푸른 잿빛·황토·바랜 분홍·쑥·바랜 쪽
+const LINENS = [0xd8cfb8, 0xcfc4a6, 0xb6c0c6, 0xd2b98a, 0xc9aaa0, 0xb9c2a0, 0xa9b4cc];
+const DYE_GAIN = { a: 0.45, pB: 0.45, rG: 1.3, rB: 0.45 };
 
 export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1, body = null, hat: hatOpt, acc = null, build = null, face = null, hairStyle = null, age, hairColor } = {}) {
   if (!BASE) throw new Error('prepareActorBase()를 먼저 기다려야 한다');
@@ -182,6 +293,9 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
     skinM.userData.u.uHair.value.copy(hairC);
   }
   const qtM = {};
+  let npcTint = null; // NPC가 정해 둔 칸 색(setTints)
+  let skirt = null;
+  let robeOn = false; // 로브 몸통(v3.61: 레인저 옷을 로브 색으로 칠하고 긴 자락을 단다)
   if (QT) {
     qtM.qskin = skinM;
     qtM.qhand = qmat(Q.hand, null, null, { roughness: 0.62 });
@@ -192,10 +306,24 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
     qtM.qhair1 = qmat(Q.hair1, null, null, { roughness: 0.55, color: hc });
     qtM.qhair2 = qmat(Q.hair2, null, null, { roughness: 0.55, color: hc });
     qtM.qeye = qmat(Q.eye, null, null, { roughness: 0.15 });
-    // 겉옷 색 섞기: 질감 색에 사람마다 다른 기운만 살짝(전부 같은 옷으로 보이지 않게)
+    // 옷 물들이기(v3.61): 셔츠는 천 색 + 겉옷 기운, 조끼·바지는 바지 색. 레인저 초록은 경갑 그대로 두고 로브·NPC 색만 바꾼다
+    qtM.dye = { qpeasant: makeDyeable(qtM.qpeasant, Q.peasantM, DYE_REF.qpeasant), qranger: makeDyeable(qtM.qranger, Q.rangerM, DYE_REF.qranger) };
     const tc = new THREE.Color(tunic);
-    for (const k of ['qpeasant', 'qranger']) qtM[k].color.setRGB(1, 1, 1).lerp(tc.clone().multiplyScalar(2.2), 0.22);
+    if (!qtM.dye.qpeasant) for (const k of ['qpeasant', 'qranger']) qtM[k].color.setRGB(1, 1, 1).lerp(tc.clone().multiplyScalar(2.2), 0.22);
   }
+  // 칸 색 정하기: hex 하나나 null(원래 질감 색)
+  const dyeSet = (key, a, b, c) => {
+    const u = qtM.dye?.[key];
+    if (!u) return;
+    const g = key === 'qpeasant' ? [DYE_GAIN.a, DYE_GAIN.pB, 1] : [1, DYE_GAIN.rG, DYE_GAIN.rB];
+    [a, b, c].forEach((hex, i) => {
+      const cu = [u.uDyeA, u.uDyeB, u.uDyeC][i].value;
+      if (hex == null) u.uDyeW.value.setComponent(i, 0);
+      else { cu.set(hex).multiplyScalar(g[i]); u.uDyeW.value.setComponent(i, 1); }
+    });
+  };
+  const baseShirt = () => new THREE.Color(LINENS[(seed * 3 + 2) % LINENS.length]).lerp(new THREE.Color(tunic), 0.3).getHex();
+  if (QT) dyeSet('qpeasant', baseShirt(), trousers, null);
   const qtMatOf = (name) => qtM[name] || skinM;
   const clothM = clothMaterial(BASE.tex.detail, BASE.tex.detail2, BASE.tex.fabs);
   const tints = clothM.userData.u.uTint.value;
@@ -384,16 +512,24 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
         if (pz < sz0) sz0 = pz; if (pz > sz1) sz1 = pz;
         if (py > sy1) sy1 = py;
       }
-      const rw = Math.max(0.085, (sx1 - sx0) / 2) * 1.03;
-      const rd = Math.max(0.095, (sz1 - sz0) / 2) * 1.03;
+      let rw = Math.max(0.085, (sx1 - sx0) / 2) * 1.03;
+      let rd = Math.max(0.095, (sz1 - sz0) / 2) * 1.03;
       const y0 = eyeY + (QT ? 0.035 : 0.05); // 챙 밑단: 눈 위 5cm(Quaternius 몸은 이마가 낮아 3.5cm)
-      const top = Math.max(sy1, y0 + 0.07) - 0.026; // 꼭대기가 머리 위로 1cm 남짓만 뜨게
+      let top = Math.max(sy1, y0 + 0.07) - 0.026; // 꼭대기가 머리 위로 1cm 남짓만 뜨게
+      if (QT && kindH === 'wrap') {
+        // v3.61: 두건 속 머리는 잘라 내므로 머리 부피를 다 따라가지 않는다(높이·폭 상한). 예전엔 곧은 통이 머리 위에 떠 보라 덩어리처럼 보였다
+        rw = Math.min(rw, 0.112);
+        rd = Math.min(rd, 0.125);
+        top = Math.min(top + 0.012, eyeY + 0.14);
+      }
       cx = (sx0 + sx1) / 2;
       cz = (sz0 + sz1) / 2;
       const prof = [];
       const add = (r, y) => prof.push(new THREE.Vector2(r, y));
       let col = 0x4a3a2a;
       let tilt = 0;
+      let tiltY = 0; // 기울일 때 도는 높이
+      let wrapDrop = null; // 두건 자락: 뒤·옆 아랫단을 늘어뜨린다(v3.61)
       if (kindH === 'brim') {
         col = [0x3a2f26, 0x4b3b2c, 0x2e3438, 0x52402a][seed % 4];
         tilt = -0.11;
@@ -410,16 +546,40 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
         // 두건: 머리에 붙는 얕은 둥근 천. 뒤에 매듭 꼬리가 달린다.
         col = WRAP_COLORS[seed % WRAP_COLORS.length];
         const yw = eyeY + 0.05;
-        add(rw * 1.0, yw - 0.004); add(rw * 1.03, yw + 0.012); add(rw * 1.02, yw + 0.04); add(rw * 1.0, top - 0.03);
-        add(rw * 0.84, top + 0.006); add(rw * 0.5, top + 0.02); add(0.001, top + 0.024);
+        if (QT) {
+          // v3.61: 둥근 머릿수건. 이마 위 말린 단 + 두개골을 따라 덮는 반구, 뒤로 기울여 뒤통수까지 덮는다(예전엔 곧은 통이라 모자처럼 떴다)
+          const R0 = rw * 1.02;
+          add(rw * 0.98, yw - 0.006); add(rw * 1.07, yw + 0.004); add(rw * 1.075, yw + 0.016); add(R0, yw + 0.024);
+          for (let i = 1; i <= 7; i++) {
+            const a = (i / 7) * Math.PI / 2;
+            add(Math.max(0.001, R0 * Math.pow(Math.cos(a), 0.8)), yw + 0.024 + (top + 0.014 - yw - 0.024) * Math.pow(Math.sin(a), 1.5));
+          }
+          wrapDrop = { yw, top };
+        } else {
+          add(rw * 1.0, yw - 0.004); add(rw * 1.03, yw + 0.012); add(rw * 1.02, yw + 0.04); add(rw * 1.0, top - 0.03);
+          add(rw * 0.84, top + 0.006); add(rw * 0.5, top + 0.02); add(0.001, top + 0.024);
+        }
       } else {
         col = [0x5b5a50, 0x3a4a52, 0x6a5a44][seed % 3];
         add(0.001, top + 0.03); add(rw * 0.7, top + 0.025); add(rw * 1.0, top - 0.02); add(rw * 1.05, y0 + 0.01);
         add(rw * 1.0, y0 - 0.005); add(rw * 0.93, top - 0.02); add(rw * 0.65, top + 0.012); add(0.001, top + 0.018);
       }
+      // 모자 속 머리를 자를 자리: 두건은 천 선 위를 다, 다른 모자는 챙 밑단 조금 위부터(둘레는 모자보다 살짝 좁게)
+      hatClip = kindH === 'wrap' && QT ? { y: eyeY + 0.07, slope: 0.6, cx, cz, rx: rw * 1.02, rz: rd * 1.1 } : kindH === 'wrap' ? { y: eyeY + 0.07, cx, cz, rx: rw * 1.02, rz: rd * 1.02 } : { y: y0 + 0.012, cx, cz, rx: rw * 0.97, rz: rd * 0.97 };
       const geo = new THREE.LatheGeometry(prof, 28);
       geo.scale(1, 1, rd / rw);
-      if (tilt) geo.rotateX(tilt); // 앞챙을 들어 올려 눈 앞을 비운다
+      if (tilt) { geo.translate(0, -tiltY, 0); geo.rotateX(tilt); geo.translate(0, tiltY, 0); } // 앞챙을 들어 올려 눈 앞을 비운다
+      if (wrapDrop) {
+        // 이마는 그대로, 옆은 조금, 뒤통수는 목덜미 쪽까지 내린다(아래 단일수록 많이)
+        const gp = geo.attributes.position;
+        for (let i = 0; i < gp.count; i++) {
+          const x = gp.getX(i), y = gp.getY(i), z = gp.getZ(i);
+          const w = Math.pow(Math.min(1, Math.max(0, (wrapDrop.top - y) / (wrapDrop.top - wrapDrop.yw))), 1.4);
+          const back = Math.max(0, -z / rd), side = Math.abs(x) / rw;
+          gp.setY(i, y - w * (back * 0.085 + side * 0.025));
+          gp.setZ(i, z - w * back * 0.012);
+        }
+      }
       geo.translate(cx, 0, cz);
       geo.computeVertexNormals();
       const hm = new THREE.MeshStandardMaterial({ color: col, roughness: 0.95, metalness: 0, side: THREE.DoubleSide });
@@ -438,14 +598,24 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
         const yw = eyeY + 0.05;
         for (const [dx, len, rz] of [[-0.012, 0.11, 0.12], [0.014, 0.085, -0.1]]) {
           const tail = new THREE.Mesh(new THREE.BoxGeometry(0.024, len, 0.006), hm);
-          tail.position.set(cx + dx, yw + 0.03 - len / 2, cz - rd * 1.15 - 0.01);
+          tail.position.set(cx + dx, yw + (QT ? -0.005 : 0.03) - len / 2, cz - rd * (QT ? 1.08 : 1.15) - 0.01);
           tail.rotation.z = rz;
           hat.add(tail);
         }
       }
       by.head.add(hat);
     }
+    applyHairClip();
   };
+  let hatClip = null;
+  function applyHairClip() {
+    if (!QT || !hair) return;
+    const c = hat ? hatClip : null;
+    if (c && !hair.material.userData.clip) hair.material = hairClipMaterial(hair.material);
+    const u = hair.material.userData.clip;
+    if (!u) return;
+    if (c) { u.uClip.value.set(c.cx, c.cz, c.rx, c.rz); u.uClipY.value.set(c.y, c.slope || 0); } else u.uClipY.value.set(99, 0);
+  }
   buildHat();
   // 소품(v3.28): 앞치마·가죽 가방·망토. 몸에 붙인 채 그대로 따라 움직인다.
   const accObjs = [];
@@ -533,6 +703,9 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
     if (kn) for (const o of Object.values(pieces)) o.visible = false;
     hairOn = !w.head && !kn;
     if (hat) hat.visible = !w.head && !kn;
+    dyeOuter();
+    if (robeOn && !kn && !skirt && pk.meshes.legs_base) skirt = bindSkinned(skirtGeometry(kind, pk.meshes.legs_base.geometry, meta.bones), qtM.qranger);
+    if (skirt) skirt.visible = robeOn && !kn;
     if (hair) {
       hair.visible = hairOn && hairReady;
       if (hair.userData.soft) hair.userData.soft.visible = hairOn && near && hairReady;
@@ -541,7 +714,20 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
   }
   // Quaternius 무료판에는 옷이 농부·레인저 둘뿐이다: 로브·경갑·중갑 머리·다리 → 레인저, 마을 겉옷 → 농부(기본), 중갑 몸통 → 전신 갑옷
   const qc = (c, slot) => (!QT || !c ? c || null : c === 'smock' ? null : c === 'heavy' && slot === 'chest' ? 'heavy' : 'light');
+  // 레인저 옷 칠하기: 로브면 로브 색, NPC면 정해 둔 색, 아니면 원래 초록
+  function dyeOuter() {
+    if (!QT) return;
+    const t = npcTint || {};
+    if (robeOn) {
+      const rc = t.robe || ROBES_QT[seed % ROBES_QT.length];
+      dyeSet('qranger', null, rc, t.hood || rc);
+    } else if (npcTint) {
+      const g = t.hood || t.linen || t.pad || t.vest || t.robe || null;
+      dyeSet('qranger', null, g, t.trousers || t.pad || g);
+    } else dyeSet('qranger', null, null, null);
+  }
   function setOutfit(o = {}) {
+    robeOn = QT && o.chest === 'robe';
     want = { head: qc(o.head, 'head'), chest: qc(o.chest, 'chest'), legs: qc(o.legs, 'legs') };
     const ver = ++outfitVer;
     const wantKn = want.chest === 'heavy' && !knightBad;
@@ -882,8 +1068,16 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
   function setTints(map) {
     if (QT) {
       // 약탈단·NPC 색: 조끼·겉옷 색을 옷 질감에 더 짙게 섞는다
-      const hex = map?.vest || map?.shirt || map?.robe;
-      if (hex) for (const k of ['qpeasant', 'qranger']) qtM[k].color.setRGB(1, 1, 1).lerp(new THREE.Color(hex).multiplyScalar(2.2), 0.45);
+      // 약탈단·NPC 색(v3.61): 정해 둔 칸 색을 칸 지도대로 칠한다(예전엔 옷 전체에 한 색을 섞었다)
+      const m = map || {};
+      if (!qtM.dye?.qpeasant) {
+        const hex = m.vest || m.shirt || m.robe;
+        if (hex) for (const k of ['qpeasant', 'qranger']) qtM[k].color.setRGB(1, 1, 1).lerp(new THREE.Color(hex).multiplyScalar(2.2), 0.45);
+        return;
+      }
+      npcTint = m;
+      dyeSet('qpeasant', m.shirt || m.linen || baseShirt(), m.vest || m.trousers || m.robe || trousers, null); // 바지·장화 칸은 로브 색보다 바지 색을 먼저
+      dyeOuter();
       return;
     }
     for (const [name, hex] of Object.entries(map || {})) {

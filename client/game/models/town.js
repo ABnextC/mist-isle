@@ -110,6 +110,13 @@ export function house(seed) {
     add('stone', box(W / 9 - 0.03, 0.17, 0.12, { x, y: base + 0.08, z: D / 2 + 0.17 + (R() - 0.5) * 0.03 }));
   }
   add('plaster', box(W, wallH, D, { y: base + wallH / 2 }, WALL));
+  // 모퉁잇돌(v3.65): 네 모서리에 엇갈린 돌(큰 집과 같은 결)
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (let i = 0; i < 6; i++) {
+    const a = i % 2 ? 0.3 : 0.5;
+    const y = base + 0.2 + i * 0.4;
+    add('stone', box(a, 0.34, 0.07, { x: sx * (W / 2 - a / 2 + 0.04), y, z: sz * (D / 2 + 0.04) }));
+    add('stone', box(0.07, 0.34, i % 2 ? 0.5 : 0.3, { x: sx * (W / 2 + 0.04), y, z: sz * (D / 2 - (i % 2 ? 0.25 : 0.15) + 0.04) }));
+  }
   // 박공벽(양 끝 세모)
   const tri = new THREE.Shape();
   tri.moveTo(-D / 2, 0);
@@ -154,6 +161,8 @@ export function house(seed) {
       add('shingle', box(W + 0.9, 0.07, rowD * 1.35, { y, z: sz * (D / 4 + 0.2 - along * Math.cos(ang)), rx: sz * ang }, new THREE.Color(c, c * 0.98, c * 0.95).getHex()));
     }
   }
+  // 처마널(v3.65): 처마 끝에 두꺼운 널을 대어 지붕에 두께가 보이게
+  for (const sz of [-1, 1]) add('planksDark', box(W + 0.95, 0.22, 0.1, { y: top - 0.38 * Math.sin(ang) - 0.1, z: sz * (D / 2 + 0.38 * Math.cos(ang) + 0.12) }));
   // 용마루 덮개와 박공널(지붕 끝 비스듬한 판)
   add('planksDark', box(W + 1.05, 0.16, 0.32, { y: top + roofH + 0.08 }));
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {

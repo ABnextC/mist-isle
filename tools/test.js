@@ -5366,5 +5366,13 @@ test('최종 점검(v3.64): 건물 가림 카메라, 먼 절벽 결 깨기, 머�
   ok(/float fdR = smoothstep\(45\.0, 200\.0, distance\(vWPos, cameraPosition\)\)/.test(ter) && /float rt2 = rt \* 3\.7/.test(ter), '먼 절벽은 큰 결을 섞는다');
 });
 
+
+test('건물 몸통·처마(v3.65): 기와 줄 지붕, 두꺼운 처마널·박공널, 내민 들보, 모퉁잇돌', () => {
+  const src = readFileSync(new URL('../client/game/models/interior.js', import.meta.url), 'utf8');
+  ok(/const ROWS = Math\.max\(6, Math\.round\(L \/ 0\.55\)\)/.test(src) && /const kick = r === 0 \? 0\.07 : 0/.test(src), '지붕이 기와 줄로, 처마 끝 휨');
+  ok(/box\(W \+ 0\.04, 0\.26, 0\.12/.test(src) && /박공널/.test(src), '두꺼운 처마널·박공널');
+  ok(/층 사이 들보를 바깥으로 내밀고/.test(src) && /모퉁잇돌/.test(src), '내민 들보·모퉁잇돌');
+});
+
 console.log(`\n${pass}개 통과, ${fail}개 실패`);
 if (fail) process.exit(1);

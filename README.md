@@ -76,6 +76,7 @@ Node 18 이상. 코어와 도구는 외부 패키지가 없다.
 - 하늘(v3.62): 하늘이 카메라를 따라오고, 입체 구름(gfx/clouds.js)이 땅에 그림자를 드리운다. 해 질 녘·새벽엔 노을.
 - 창 아이콘(v3.63): 창 글의 이모지는 그릴 때 선 아이콘으로 바뀐다(icons.js emo, 표는 tools/icons/emoji_map.py → emoji_icons.py로 다시 생성).
 - 카메라(v3.64): 사람과 카메라 사이를 건물이 막으면 카메라가 앞으로 당겨진다(main.js SOLID_H 높이).
+- 건물(v3.65): 큰 집 지붕은 기와 줄·처마널·박공널, 2층 집은 내민 들보, 모서리는 모퉁잇돌(models/interior.js·town.js).
 - 짐승(v3.60): Quaternius Ultimate Animated Animal Pack(CC0, quaternius.com)의 Deer·Stag·Wolf. tools/beastforge/beastforge.py가 client/assets/beasts/로 바꾼다.
 - PC 화질(v3.59): 새 외부 자료 없음. cliff_side·cobblestone_floor_01을 2K 원본에서 다시 굽고(phtex.py 다섯째 인자), 바위·나무 질감 크기를 두 배로 올렸다.
 - 지역 숲(v3.56): 같은 Nature MegaKit의 TwistedTree_1·3·5, DeadTree_1·2·4(CC0). natforge.py가 줄기를 묶어 nature.glb에 더한다.

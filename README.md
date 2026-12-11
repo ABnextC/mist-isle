@@ -73,6 +73,7 @@ Node 18 이상. 코어와 도구는 외부 패키지가 없다.
 - 바위 스캔(v3.55): Poly Haven boulder_01·rock_07·rock_09·stone_01·rock_moss_set_01·rock_face_01·rock_face_02·namaqualand_boulder_04·coast_rocks_05(CC0, polyhaven.com). tools/rockforge/rockforge.py가 client/assets/rocks/로 줄여 굽는다.
 - 절벽 질감(v3.57): Poly Haven cliff_side(CC0). tools/natforge/phtex.py가 client/assets/ter/cliff_*로 바꾼다.
 - 캐릭터 옷 색(v3.61): tools/qforge/regions.py가 Quaternius 옷 질감을 칸 지도로 굽고, 화면이 그 칸만 사람마다 다른 색으로 칠한다. 로브는 레인저 윗옷 + 긴 자락.
+- 하늘(v3.62): 하늘이 카메라를 따라오고, 입체 구름(gfx/clouds.js)이 땅에 그림자를 드리운다. 해 질 녘·새벽엔 노을.
 - 짐승(v3.60): Quaternius Ultimate Animated Animal Pack(CC0, quaternius.com)의 Deer·Stag·Wolf. tools/beastforge/beastforge.py가 client/assets/beasts/로 바꾼다.
 - PC 화질(v3.59): 새 외부 자료 없음. cliff_side·cobblestone_floor_01을 2K 원본에서 다시 굽고(phtex.py 다섯째 인자), 바위·나무 질감 크기를 두 배로 올렸다.
 - 지역 숲(v3.56): 같은 Nature MegaKit의 TwistedTree_1·3·5, DeadTree_1·2·4(CC0). natforge.py가 줄기를 묶어 nature.glb에 더한다.

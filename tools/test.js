@@ -5312,5 +5312,20 @@ test('캐릭터 마무리(v3.61): 옷 칸 지도·물들이기, 로브 자락, �
   ok(/set === 'village'/.test(readFileSync(new URL('./qforge/look.html', import.meta.url), 'utf8')), '줄 세우기 마을·NPC·로브');
 });
 
+test('빛·하늘(v3.62): 하늘 상자 카메라 따라가기, 입체 구름 층, 구름 그림자', () => {
+  const sky = readFileSync(new URL('../client/game/gfx/sky.js', import.meta.url), 'utf8');
+  ok(/sky\.position\.copy\(camera\.position\)/.test(sky), '하늘 상자가 카메라를 따라간다(먼 섬 검은 네모)');
+  ok(/createClouds\(scene, envScene\)/.test(sky) && /sky\.material\.uniforms\.cloudCoverage\.value = 0;/.test(sky), '보이는 하늘은 구름 층이 맡는다');
+  ok(/clouds\.update\(camera, sunDir, sunColor, fogColor, state, t\)/.test(sky), '구름이 해·안개 빛을 따른다');
+  const cl = readFileSync(new URL('../client/game/gfx/clouds.js', import.meta.url), 'utf8');
+  ok(/export const CLOUD_GLSL/.test(cl) && /float cloudDensity\(vec2 q, int oct\)/.test(cl), '구름 밀도 함수 하나를 구름·그림자가 같이 쓴다');
+  ok(/cloudDensity\(q \+ toSun \* 120\.0, 3\)/.test(cl) && /silver/.test(cl), '자기 그늘·은빛 테두리');
+  ok(/renderOrder = -8/.test(cl) && /moon\.renderOrder = -9/.test(sky), '달은 구름 뒤');
+  const post = readFileSync(new URL('../client/game/gfx/post.js', import.meta.url), 'utf8');
+  ok(/import \{ CLOUD_GLSL \} from '\.\/clouds\.js'/.test(post) && /const setClouds/.test(post), '후처리 구름 그림자');
+  ok(/uProjInv\.value\.copy\(camera\.projectionMatrixInverse\)/.test(post), '깊이로 세계 자리 되살리기');
+  ok(/post\.setClouds\(sky\.clouds\.u, 0\.\d+\)/.test(readFileSync(new URL('../client/game/scene.js', import.meta.url), 'utf8')), '장면이 구름 그림자를 켠다');
+});
+
 console.log(`\n${pass}개 통과, ${fail}개 실패`);
 if (fail) process.exit(1);

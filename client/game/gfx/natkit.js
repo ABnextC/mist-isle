@@ -4,7 +4,7 @@
 // 못 읽으면(파일 없음·Node 테스트) natReady()가 false이고, flora는 예전 절차 모형을 쓴다.
 
 import * as THREE from 'three';
-import { foliageMaterial, G } from './materials.js';
+import { foliageMaterial, addNearFade, G } from './materials.js';
 
 const MODELS = new Map(); // 이름 → { 열쇠: BufferGeometry }
 let TEX = null;
@@ -97,7 +97,7 @@ export function loadNature(base = new URL('../../assets/nature/', import.meta.ur
 function barkMaterial(map, normalMap) {
   const m = new THREE.MeshStandardMaterial({ map, normalMap, vertexColors: true, roughness: 0.95, metalness: 0, side: THREE.DoubleSide });
   m.normalScale.set(0.8, -0.8);
-  return m;
+  return addNearFade(m); // v3.66: 카메라 가까운 줄기·가지도 잎과 함께 비운다
 }
 
 let MATS = null;
@@ -109,10 +109,10 @@ export function natMaterials() {
     bark: barkMaterial(T.bark, T.barkN),
     barkTwisted: barkMaterial(T.barkTwisted, T.barkN), // 지역별 숲(v3.56)
     barkDead: barkMaterial(T.barkDead, T.barkN),
-    leafCommon: foliageMaterial({ map: T.leafCommon, sway: 0.01, translucency: 0.45, alphaTest: 0.4, vertexColors: true }),
-    leafPine: foliageMaterial({ map: T.leafPine, sway: 0.008, translucency: 0.3, alphaTest: 0.4, roughness: 0.85, vertexColors: true }),
+    leafCommon: foliageMaterial({ map: T.leafCommon, nearFade: true, sway: 0.01, translucency: 0.45, alphaTest: 0.4, vertexColors: true }),
+    leafPine: foliageMaterial({ map: T.leafPine, nearFade: true, sway: 0.008, translucency: 0.3, alphaTest: 0.4, roughness: 0.85, vertexColors: true }),
     leafBush: foliageMaterial({ map: T.leafBush, sway: 0.1, translucency: 0.4, alphaTest: 0.4, vertexColors: true }),
-    leafTwisted: foliageMaterial({ map: T.leafBush, color: 0x8c9b78, sway: 0.03, translucency: 0.35, alphaTest: 0.4, vertexColors: true }), // 굽은 나무(v3.56)
+    leafTwisted: foliageMaterial({ map: T.leafBush, color: 0x8c9b78, nearFade: true, sway: 0.03, translucency: 0.35, alphaTest: 0.4, vertexColors: true }), // 굽은 나무(v3.56)
     leaves: foliageMaterial({ map: T.leaves, sway: 0.18, translucency: 0.45, alphaTest: 0.42, vertexColors: true }),
     flowers: foliageMaterial({ map: T.flowers, sway: 0.2, translucency: 0.3, alphaTest: 0.42, vertexColors: true, seasonal: false }),
     grass: foliageMaterial({ map: T.grass, color: 0x86a04a, sway: 0.35, translucency: 0.4, alphaTest: 0.4, vertexColors: true }),

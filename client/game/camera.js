@@ -2,7 +2,7 @@
 
 import * as THREE from 'three';
 
-export function createCamera(camera, terrain, blocked = null) {
+export function createCamera(camera, terrain, blocked = null, occluded = null) {
   const st = { yaw: 0, pitch: 0.38, dist: 9 };
   const target = new THREE.Vector3();
   let first = true;
@@ -68,6 +68,21 @@ export function createCamera(camera, terrain, blocked = null) {
         x = tg.x + (x - tg.x) * k;
         z = tg.z + (z - tg.z) * k;
         y = tg.y + (y - tg.y) * k;
+      }
+      // 가림(v3.64): 카메라와 사람 사이를 건물이 막으면(지붕·벽이 화면을 덮음) 막힌 곳 앞까지 당긴다
+      if (occluded) {
+        const L = Math.hypot(x - tg.x, y - tg.y, z - tg.z);
+        const n = Math.ceil(L / 0.5);
+        for (let i = 2; i <= n; i++) {
+          const t = i / n;
+          if (occluded(tg.x + (x - tg.x) * t, tg.y + (y - tg.y) * t, tg.z + (z - tg.z) * t, tg.x, tg.z)) {
+            const k = Math.max(0.12, (i - 1.6) / n);
+            x = tg.x + (x - tg.x) * k;
+            y = tg.y + (y - tg.y) * k;
+            z = tg.z + (z - tg.z) * k;
+            break;
+          }
+        }
       }
       const ground = Math.max(terrain.height(x, z), 0) + 0.7;
       if (y < ground) y = ground;

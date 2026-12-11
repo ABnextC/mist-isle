@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { Sky } from 'three-addons';
+import { createClouds } from './clouds.js';
 
 const MAX_ELEV = 0.95; // 정오 고도(라디안, 약 54°)
 const C = (r, g, b) => new THREE.Color(r, g, b);
@@ -43,26 +44,43 @@ export function createSky(renderer, scene, { tier, textures }) {
 
   const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: textures.moon, transparent: true, fog: false, depthWrite: false }));
   moon.scale.setScalar(110);
-  moon.renderOrder = -8;
+  moon.renderOrder = -9; // 구름(-8) 뒤
   scene.add(moon);
 
-  // 구름은 하늘 셰이더(three r187 Sky)의 구름을 쓴다. 반사광 하늘에도 같은 구름이 들어간다.
+  // 구름(v3.62): 하늘 셰이더의 납작한 구름은 끄고 입체 구름 층(clouds.js)을 본 하늘과 반사광 하늘에 같이 그린다.
   const skies = [];
 
   // 반사광용 장면: 하늘 + 아래쪽 땅빛
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envScene = new THREE.Scene();
+  const clouds = createClouds(scene, envScene);
   const envSky = new Sky();
   envSky.scale.setScalar(200);
   envScene.add(envSky);
   skies.push(sky, envSky);
   // 하늘 밝기를 장면 빛과 맞추는 배율(물리식 하늘은 한낮에 너무 밝다)
   const skyScale = { value: 0.3 };
+  // 박명(v3.62): 물리식 하늘은 해가 지평선 바로 밑에 있으면 거의 까맣다. 그 사이 빛을 더한다
+  // (해 쪽 지평선은 주황, 반대쪽·천정은 짙은 쪽빛). 반사광도 이 하늘로 구워져 해 질 녘 땅이 새까매지지 않는다.
+  const twi = { value: 0 };
+  const TWI = `
+    float tw = uTwi;
+    if (tw > 0.001) {
+      vec3 dd = normalize( vWorldPosition - cameraPosition );
+      float hy = max( dd.y, 0.0 );
+      float hw = pow( 1.0 - hy, 4.0 );
+      float sa = max( dot( normalize( dd.xz + 1e-5 ), normalize( vSunDirection.xz + 1e-5 ) ), 0.0 );
+      vec3 zen = vec3( 0.05, 0.08, 0.17 );
+      vec3 hor = vec3( 0.16, 0.17, 0.24 );
+      vec3 warm = vec3( 0.62, 0.3, 0.14 );
+      texColor += tw * ( mix( zen, hor, hw ) + warm * hw * sa * sa ) * 0.6 / max( uSkyScale, 1e-3 );
+    }`;
   for (const s2 of skies) {
     s2.material.uniforms.uSkyScale = skyScale;
+    s2.material.uniforms.uTwi = twi;
     s2.material.fragmentShader = s2.material.fragmentShader
-      .replace('uniform float time;', 'uniform float time;\nuniform float uSkyScale;')
-      .replace('gl_FragColor = vec4( texColor, 1.0 );', 'gl_FragColor = vec4( texColor * uSkyScale, 1.0 );');
+      .replace('uniform float time;', 'uniform float time;\nuniform float uSkyScale;\nuniform float uTwi;')
+      .replace('gl_FragColor = vec4( texColor, 1.0 );', TWI + '\n gl_FragColor = vec4( texColor * uSkyScale, 1.0 );');
     s2.material.needsUpdate = true;
     const u = s2.material.uniforms;
     u.cloudCoverage.value = 0.38;
@@ -71,6 +89,8 @@ export function createSky(renderer, scene, { tier, textures }) {
     u.cloudSpeed.value = 0.00003;
     u.cloudElevation.value = 0.45;
   }
+  sky.material.uniforms.cloudCoverage.value = 0;
+  envSky.material.uniforms.cloudCoverage.value = 0; // 반사광 하늘도 구름 층(clouds.js)을 쓴다
   const groundMat = new THREE.MeshBasicMaterial({ color: 0x3c4a2a, side: THREE.BackSide });
   const ground = new THREE.Mesh(new THREE.SphereGeometry(90, 32, 12, 0, Math.PI * 2, Math.PI / 2 + 0.04, Math.PI / 2 - 0.04), groundMat);
   envScene.add(ground);
@@ -155,7 +175,7 @@ export function createSky(renderer, scene, { tier, textures }) {
   const fogColor = new THREE.Color(0, 0, 0);
   const sunColor = new THREE.Color();
   const tmp = new THREE.Color();
-  const state = { day: 1, night: 0, gold: 0, sunElev: 0 };
+  const state = { day: 1, night: 0, gold: 0, sunElev: 0, twi: 0 };
 
   function sunPath(f, dayFrac) {
     let A;
@@ -191,6 +211,9 @@ export function createSky(renderer, scene, { tier, textures }) {
       s2.material.uniforms.sunPosition.value.copy(sunDir);
       s2.material.uniforms.time.value = t;
     }
+    // 박명 세기: 해가 지평선 위 0.1~아래 0.3(라디안 사인) 사이에서 가장 세다
+    twi.value = THREE.MathUtils.smoothstep(elev, -0.3, -0.04) * (1 - THREE.MathUtils.smoothstep(elev, 0.02, 0.14));
+    state.twi = twi.value;
     sky.material.uniforms.rayleigh.value = 1.4 + gold * 1.2;
     envSky.material.uniforms.rayleigh.value = sky.material.uniforms.rayleigh.value;
     sunColor.copy(SUN.high).lerp(SUN.low, gold);
@@ -207,6 +230,10 @@ export function createSky(renderer, scene, { tier, textures }) {
     groundMat.color.copy(tmp.set(0x3a4628).multiplyScalar(0.25 + 0.75 * day));
     stars.material.opacity = state.night * 0.95;
     stars.position.copy(camera.position);
+    // v3.62: 하늘 상자를 카메라에 붙인다. 원점에 두면 원점에서 2.2km 넘게 떨어진 섬(심장부·달무리 만)에서
+    // 카메라가 상자 밖으로 나가 하늘 일부가 비고, 그 자리에 검은 네모가 보였다.
+    sky.position.copy(camera.position);
+    clouds.update(camera, sunDir, sunColor, fogColor, state, t);
     moon.material.opacity = Math.max(0, Math.min(1, moonDir.y * 6)) * (0.35 + 0.65 * state.night);
     moon.position.copy(camera.position).addScaledVector(moonDir, 1500);
 
@@ -225,5 +252,5 @@ export function createSky(renderer, scene, { tier, textures }) {
     return state;
   }
 
-  return { update, sunDir, moonDir, fogColor, sunColor, state, sky, skyScale };
+  return { update, sunDir, moonDir, fogColor, sunColor, state, sky, skyScale, clouds };
 }

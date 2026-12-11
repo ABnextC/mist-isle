@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { GTAOPass, UnrealBloomPass, OutputPass, SMAAPass, FXAAPass } from 'three-addons';
+import { CLOUD_GLSL } from './clouds.js';
 
 export function createPost(renderer, scene, camera) {
   const size = new THREE.Vector2();
@@ -21,11 +22,16 @@ export function createPost(renderer, scene, camera) {
   // 색 보정(v1.0): 톤 매핑 뒤 화면색에서 대비를 살짝 세우고, 그늘은 푸르게·밝은 곳은 따뜻하게 나눈다
   const gradeRT = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
   const grade = new THREE.ShaderMaterial({
-    uniforms: { tIn: { value: null }, uNight: { value: 0 }, uStrength: { value: 1 }, tDepth: { value: null }, uSun: { value: new THREE.Vector2(0.5, 0.5) }, uRays: { value: 0 }, uSunCol: { value: new THREE.Color(1, 0.85, 0.6) }, uNF: { value: new THREE.Vector2(0.12, 6000) }, uTime: { value: 0 }, uGrain: { value: 0.012 } },
+    uniforms: { tIn: { value: null }, uNight: { value: 0 }, uStrength: { value: 1 }, tDepth: { value: null }, uSun: { value: new THREE.Vector2(0.5, 0.5) }, uRays: { value: 0 }, uSunCol: { value: new THREE.Color(1, 0.85, 0.6) }, uNF: { value: new THREE.Vector2(0.12, 6000) }, uTime: { value: 0 }, uGrain: { value: 0.012 },
+      // 구름 그림자(v3.62): 깊이로 세계 자리를 되살려 해 쪽 구름 밀도를 잰다. 구름 값은 setClouds가 sky의 구름과 같은 값으로 묶는다
+      uProjInv: { value: new THREE.Matrix4() }, uCamWorld: { value: new THREE.Matrix4() }, uCloudShadow: { value: 0 },
+      uCloudScale: { value: 0 }, uCloudCov: { value: 1 }, uCloudWind: { value: new THREE.Vector2() }, uCloudH: { value: 900 }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uCloudDay: { value: 0 } },
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: `
       uniform sampler2D tIn; uniform float uNight; uniform float uStrength; varying vec2 vUv;
       uniform sampler2D tDepth; uniform vec2 uSun; uniform float uRays; uniform vec3 uSunCol; uniform vec2 uNF; uniform float uTime; uniform float uGrain;
+      uniform mat4 uProjInv; uniform mat4 uCamWorld; uniform float uCloudShadow; uniform vec3 uSunDir; uniform float uCloudDay;
+      ${CLOUD_GLSL}
       // 하늘인가: 깊이를 거리로 펴서 아주 먼 것만 하늘로 본다
       float skyAt(vec2 uv) {
         float d = texture2D(tDepth, uv).r;
@@ -35,6 +41,19 @@ export function createPost(renderer, scene, camera) {
       float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main() {
         vec3 c = texture2D(tIn, vUv).rgb;
+        // 구름 그림자: 땅(하늘 아닌 곳)만, 해가 떠 있을 때만. 멀수록 옅게(먼 땅은 안개가 덮는다)
+        if (uCloudShadow > 0.001 && uCloudDay > 0.01 && uSunDir.y > 0.05) {
+          float dz = texture2D(tDepth, vUv).r;
+          if (dz < 0.99999) {
+            vec4 vp = uProjInv * vec4(vUv * 2.0 - 1.0, dz * 2.0 - 1.0, 1.0);
+            vp /= vp.w;
+            vec3 wp = (uCamWorld * vp).xyz;
+            vec2 q = wp.xz + uSunDir.xz * ((uCloudH - wp.y) / uSunDir.y);
+            float sh = cloudDensity(q, 3);
+            float far = 1.0 - smoothstep(220.0, 900.0, length(vp.xyz)); // 먼 땅은 안개빛이라 그림자를 빼야 산줄기가 어둡게 뜨지 않는다
+            c *= 1.0 - uCloudShadow * uCloudDay * sh * far;
+          }
+        }
         vec3 o = c;
         float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
         // 채도: 어두운 곳은 덜, 중간 밝기는 조금 더
@@ -135,6 +154,8 @@ export function createPost(renderer, scene, camera) {
     grade.uniforms.tIn.value = ldrRT.texture;
     grade.uniforms.tDepth.value = depth;
     grade.uniforms.uNF.value.set(camera.near, camera.far);
+    grade.uniforms.uProjInv.value.copy(camera.projectionMatrixInverse);
+    grade.uniforms.uCamWorld.value.copy(camera.matrixWorld);
     renderer.setRenderTarget(aa ? gradeRT : null);
     renderer.render(quadScene, quadCam);
     if (aa) {
@@ -197,5 +218,10 @@ export function createPost(renderer, scene, camera) {
     if (col) grade.uniforms.uSunCol.value.copy(col);
     grade.uniforms.uTime.value = t;
   };
-  return { configure, setSize, render, target, setNight, setGrade, setRays, snapshot, get bloomPass() { return bloom; } };
+  // 구름 그림자(v3.62): 구름 층과 같은 값(같은 객체)을 쓴다. k = 그림자 세기
+  const setClouds = (cu, k) => {
+    for (const n of ['uCloudScale', 'uCloudCov', 'uCloudWind', 'uCloudH', 'uSunDir', 'uCloudDay']) grade.uniforms[n] = cu[n];
+    grade.uniforms.uCloudShadow.value = k;
+  };
+  return { configure, setSize, render, target, setNight, setGrade, setRays, snapshot, setClouds, get bloomPass() { return bloom; } };
 }

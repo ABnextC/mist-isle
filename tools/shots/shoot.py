@@ -14,8 +14,8 @@ groups = {}
 for s in SPOTS: groups.setdefault(int(s['x'] // 1000), []).append(s)
 # 짐승 장면(v3.60): mob(종류)이 있으면 (x,z)에서 가장 가까운 그 짐승 뒤 back m(기본 5)에 서서 yaw 쪽으로 본다.
 # NPC 장면(v3.61): npc(아이디)가 있으면 그 NPC가 보는 쪽 back m(기본 3), 옆 side m에 서서 NPC를 마주 본다(yaw는 자동).
-# 하루 때를 고정한다(v3.59): 화질이 높을수록 느리게 그려져 게임 시계가 덜 간다. 환경 변수 SHOT_T(게임 초, 기본 120)로 맞춘다
-SET = """(s)=>{const m=window.__mist,a=m.game.state.actors.p1;m.game.state.t=s.t;let X=s.x,Z=s.z;if(s.npc){const n=m.game.statics.find(o=>o.npc===s.npc);if(n){const b=s.back||3,sd=s.side||1.1,r=n.rot;s.yaw=r+Math.PI;X=n.x+Math.sin(r)*b+Math.cos(r)*sd;Z=n.z+Math.cos(r)*b-Math.sin(r)*sd;}}if(s.mob){let b=null,bd=1e9;for(const o of Object.values(m.game.state.mobs)){if(o.type!==s.mob||o.mode==='dead'||o.mode==='away')continue;const d=Math.hypot(o.x-s.x,o.z-s.z);if(d<bd){bd=d;b=o;}}if(b){X=b.x-Math.sin(s.yaw)*(s.back||5);Z=b.z-Math.cos(s.yaw)*(s.back||5);}}a.x=X;a.z=Z;if(a.tx!==undefined){a.tx=X;a.tz=Z;}a.path=null;a.target=null;
+# 하루 때를 고정한다(v3.59, v3.62에서 tick도 맞춤 — t는 매 틱 tick/hz로 다시 계산된다): 화질이 높을수록 느리게 그려져 게임 시계가 덜 간다. 환경 변수 SHOT_T(게임 초, 기본 120)로 맞춘다
+SET = """(s)=>{const m=window.__mist,a=m.game.state.actors.p1;m.game.state.tick=Math.round(s.t*m.game.data.config.time.hz);m.game.state.t=s.t;let X=s.x,Z=s.z;if(s.npc){const n=m.game.statics.find(o=>o.npc===s.npc);if(n){const b=s.back||3,sd=s.side||1.1,r=n.rot;s.yaw=r+Math.PI;X=n.x+Math.sin(r)*b+Math.cos(r)*sd;Z=n.z+Math.cos(r)*b-Math.sin(r)*sd;}}if(s.mob){let b=null,bd=1e9;for(const o of Object.values(m.game.state.mobs)){if(o.type!==s.mob||o.mode==='dead'||o.mode==='away')continue;const d=Math.hypot(o.x-s.x,o.z-s.z);if(d<bd){bd=d;b=o;}}if(b){X=b.x-Math.sin(s.yaw)*(s.back||5);Z=b.z-Math.cos(s.yaw)*(s.back||5);}}a.x=X;a.z=Z;if(a.tx!==undefined){a.tx=X;a.tz=Z;}a.path=null;a.target=null;
  if(m.cam){m.cam.st.yaw=s.yaw;m.cam.st.pitch=s.pitch;m.cam.st.dist=s.dist;}}"""
 async def main():
     async with async_playwright() as p:

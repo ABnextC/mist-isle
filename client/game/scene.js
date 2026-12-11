@@ -38,6 +38,7 @@ export function createScene(canvas, { tier, textures }) {
 
   const sky = createSky(renderer, scene, { tier, textures });
   const post = createPost(renderer, scene, camera);
+  post.setClouds(sky.clouds.u, 0.42); // 구름 그림자(v3.62)
   let current = tier;
 
   function applyTier(t) {

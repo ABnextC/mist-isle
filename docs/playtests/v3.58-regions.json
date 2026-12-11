@@ -1,0 +1,37 @@
+{
+ "version": "3.58",
+ "date": "2026-12-11",
+ "kind": "graphics",
+ "personas": {
+  "seeds": [
+   2026
+  ],
+  "days": 3,
+  "result": "v3.57과 같음(ms만 다름)"
+ },
+ "render": {
+  "note": "swiftshader, 시드 7, 높음, 본섬만",
+  "v3.58": {
+   "town": [
+    3178,
+    "6093k"
+   ],
+   "forest": [
+    2510,
+    "5640k"
+   ],
+   "field": [
+    2723,
+    "5889k"
+   ]
+  }
+ },
+ "scenes": {
+  "tool": "tools/shots/shoot.py",
+  "count": 34
+ },
+ "tests": {
+  "new": "본섬 밖 꾸밈(v3.58)",
+  "full": "안 돌림"
+ }
+}

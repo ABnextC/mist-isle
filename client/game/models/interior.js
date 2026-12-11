@@ -61,7 +61,25 @@ function wall(tier, def, side, level, low) {
   }
   // 아랫돌·허리띠(층 사이 가로대)·모서리 기둥
   if (level === 0) add('stone', alongX ? box(len + TH, 0.5, TH + 0.08, { y: 0.25, z: at }) : box(TH + 0.08, 0.5, len + TH, { x: at, y: 0.25 }));
-  if (level === 1 && !low) add('planksDark', alongX ? box(len + TH, 0.16, TH + 0.06, { y: fh + 0.08, z: at }) : box(TH + 0.06, 0.16, len + TH, { x: at, y: fh + 0.08 }));
+  if (level === 1 && !low) {
+    // v3.65: 층 사이 들보를 바깥으로 내밀고(두께 0.26) 앞·뒤엔 장선 끝을 줄지어 보인다
+    const out1 = side === 'front' || side === 'right' ? 1 : -1;
+    add('planksDark', alongX ? box(len + TH + 0.2, 0.26, TH + 0.2, { y: fh + 0.1, z: at + out1 * 0.06 }) : box(TH + 0.2, 0.26, len + TH + 0.2, { x: at + out1 * 0.06, y: fh + 0.1 }));
+    if (alongX) {
+      const n = Math.round(len / 0.6);
+      for (let i = 0; i <= n; i++) add('planksDark', box(0.14, 0.14, 0.2, { x: -len / 2 + (i * len) / n, y: fh - 0.08, z: at + out1 * (TH / 2 + 0.1) }));
+    }
+  }
+  // v3.65: 1층 모서리에 엇갈린 모퉁잇돌(회벽 상자 모서리가 밋밋하지 않게)
+  if (level === 0 && !low) {
+    const out0 = side === 'front' || side === 'right' ? 1 : -1;
+    for (const sgn of [-1, 1]) for (let i = 0; i < Math.floor((fh - 0.5) / 0.38); i++) {
+      const wq = i % 2 ? 0.34 : 0.56;
+      const yq = 0.5 + 0.19 + i * 0.38;
+      const cq = sgn * (len / 2 + TH / 2 - wq / 2 + 0.03);
+      add('stone', alongX ? box(wq, 0.32, 0.08, { x: cq, y: yq, z: at + out0 * (TH / 2 + 0.02) }) : box(0.08, 0.32, wq, { x: at + out0 * (TH / 2 + 0.02), y: yq, z: cq }));
+    }
+  }
   for (const s of [-1, 1]) {
     const c = s * len / 2;
     add('planksDark', alongX ? box(0.2, h, 0.2, { x: c, y: y0 + h / 2, z: at }) : box(0.2, h, 0.2, { x: at, y: y0 + h / 2, z: c }));
@@ -164,21 +182,47 @@ function wall(tier, def, side, level, low) {
 }
 
 // 지붕: 박공 두 쪽 + 용마루 + 처마
+// v3.65: 한 장 판이던 지붕을 기와 줄(층마다 빛깔·기울기 조금씩 다름)로 얹고, 두꺼운 처마널·박공널·용마루 기와를 단다.
+// 박공 쪽 처마도 0.45→0.7m로 내밀어 멀리서 상자에 판을 얹은 것처럼 보이지 않게 했다.
 function roof(tier, def) {
   const { add, parts, fx } = kit();
   const hd = def.d / 2;
   const top = topOf(def, tier);
   const rh = RIDGE[tier];
-  const over = 0.5;
+  const over = 0.6;
   const run = hd + over;
   const rise = (rh * run) / hd;
   const L = Math.hypot(run, rise);
   const ang = Math.atan2(rise, run);
+  const W = def.w + 1.4; // 박공 쪽 내밈 0.7m씩
+  let seed = (def.w * 13.7 + def.d * 7.1 + rh * 3.3) % 1;
+  const R = () => (seed = (seed * 9301 + 0.4927) % 1);
+  const ROWS = Math.max(6, Math.round(L / 0.55));
+  const rowL = L / ROWS;
   for (const s of [-1, 1]) {
-    add('shingle', box(def.w + 0.9, 0.18, L + 0.05, { x: 0, y: top + rh - rise / 2 + 0.06, z: (s * run) / 2, rx: s * ang }));
-    add('planksDark', box(def.w + 0.95, 0.12, 0.14, { y: top - (rh * over) / hd - 0.02, z: s * (run - 0.02) }));
+    // 밑판(지붕 두께)
+    add('planksDark', box(W - 0.06, 0.14, L + 0.05, { x: 0, y: top + rh - rise / 2 - 0.02, z: (s * run) / 2, rx: s * ang }));
+    for (let r = 0; r < ROWS; r++) {
+      const k = (r + 0.5) / ROWS - 0.5; // 처마(-0.5) → 용마루(+0.5)
+      const along = -k * L; // 비탈을 따라 가운데에서 잰 거리(+ = 처마 쪽)
+      const kick = r === 0 ? 0.07 : 0; // 맨 아랫줄은 살짝 들린다(처마 끝 휨)
+      const a = s * (ang - kick);
+      const c = 0.84 + R() * 0.26;
+      const cy = top + rh - rise / 2 + 0.07 - along * Math.sin(ang) + (ROWS - r) * 0.006;
+      const cz = (s * run) / 2 + s * along * Math.cos(ang);
+      add('shingle', box(W, 0.09, rowL * 1.32, { x: (R() - 0.5) * 0.04, y: cy, z: cz, rx: a }, new THREE.Color(c, c * 0.97, c * 0.93).getHex()));
+    }
+    // 처마널(두껍게)과 그 밑 서까래 끝
+    const ey = top - (rh * over) / hd - 0.06;
+    add('planksDark', box(W + 0.04, 0.26, 0.12, { y: ey, z: s * (run + 0.02) }));
+    const nR = Math.round(def.w / 0.7);
+    for (let i = 0; i <= nR; i++) add('planksDark', box(0.1, 0.12, 0.5, { x: -def.w / 2 + (i * def.w) / nR, y: ey + 0.06 + 0.2, z: s * (run - 0.3), rx: s * ang }));
+    // 박공널: 박공 끝 비탈을 따라 두꺼운 널
+    for (const sx of [-1, 1]) add('planksDark', box(0.12, 0.3, L + 0.1, { x: sx * (W / 2 + 0.02), y: top + rh - rise / 2 + 0.02, z: (s * run) / 2, rx: s * ang }));
   }
-  add('planksDark', box(def.w + 0.95, 0.14, 0.3, { y: top + rh + 0.12 }));
+  // 용마루: 뒤집은 V로 덮은 기와 + 끝 장식
+  for (const s of [-1, 1]) add('shingle', box(W + 0.08, 0.1, 0.42, { y: top + rh + 0.13, z: s * 0.13, rx: s * 0.55 }, 0xb8b0a6));
+  add('planksDark', box(W + 0.1, 0.12, 0.16, { y: top + rh + 0.06 }));
   return { parts, fx };
 }
 

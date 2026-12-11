@@ -5346,9 +5346,24 @@ await atest('UI 2차(v3.63): 창 글자 속 이모지를 선 아이콘으로, PC
   eq([...miss].join(''), '', '표에 없는 이모지');
   const hud = readFileSync(new URL('../client/game/hud.js', import.meta.url), 'utf8');
   ok(/node\.innerHTML = emo\(html\)/.test(hud) && /hasEmo\(text\)\) node\.innerHTML = emo\(esc\(text\)\)/.test(hud), '창·알림이 모두 emo를 거친다');
-  ok(/const CLIENT_VERSION = '3\.63'/.test(hud), '메뉴에 패치 판 번호');
+  ok(/const CLIENT_VERSION = '3\.6\d'/.test(hud), '메뉴에 패치 판 번호');
   const css = readFileSync(new URL('../client/game/game.css', import.meta.url), 'utf8');
   ok(/--fs: 1\.16/.test(css) && (css.match(/var\(--fs, 1\)/g) || []).length > 80, '작은 글자가 PC 배율을 탄다');
+});
+
+
+test('최종 점검(v3.64): 건물 가림 카메라, 먼 절벽 결 깨기, 머리 위 글자 아이콘', () => {
+  const cam = readFileSync(new URL('../client/game/camera.js', import.meta.url), 'utf8');
+  ok(/createCamera\(camera, terrain, blocked = null, occluded = null\)/.test(cam) && /if \(occluded\(tg\.x \+ \(x - tg\.x\) \* t/.test(cam), '카메라가 사이를 막는 건물 앞까지 당긴다');
+  const main = readFileSync(new URL('../client/game/main.js', import.meta.url), 'utf8');
+  ok(/const SOLID_H = \{/.test(main) && /y < ground\.hf\.height\(s\.x, s\.z\) \+ \(SOLID_H\[s\.kind\] \|\| 6\)/.test(main), '건물 높이까지 본다');
+  ok(/el\.innerHTML = emo\(/.test(main), '머리 위 글자도 선 아이콘');
+  ok(/innerHTML = emo\(/.test(readFileSync(new URL('../client/game/mobs-view.js', import.meta.url), 'utf8')) && /innerHTML = emo\(/.test(readFileSync(new URL('../client/game/npc-labels.js', import.meta.url), 'utf8')), '짐승·NPC 이름표도');
+  const ter = readFileSync(new URL('../client/game/gfx/terrain.js', import.meta.url), 'utf8');
+  const skyJs = readFileSync(new URL('../client/game/gfx/sky.js', import.meta.url), 'utf8');
+  ok(/uHazeK = s2 === sky \? hazeK : zeroK/.test(skyJs) && /0\.92 \* \(1 - 0\.42 \* state\.night\)/.test(skyJs), '밤 지평선 안개빛 하늘, 밤 안개 어둡게');
+  ok(/col = mix\(col, uFogC, smoothstep\(2500\.0, 14000\.0, t\)/.test(readFileSync(new URL('../client/game/gfx/clouds.js', import.meta.url), 'utf8')), '먼 구름은 안개빛');
+  ok(/float fdR = smoothstep\(45\.0, 200\.0, distance\(vWPos, cameraPosition\)\)/.test(ter) && /float rt2 = rt \* 3\.7/.test(ter), '먼 절벽은 큰 결을 섞는다');
 });
 
 console.log(`\n${pass}개 통과, ${fail}개 실패`);

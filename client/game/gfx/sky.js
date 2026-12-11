@@ -75,12 +75,23 @@ export function createSky(renderer, scene, { tier, textures }) {
       vec3 warm = vec3( 0.62, 0.3, 0.14 );
       texColor += tw * ( mix( zen, hor, hw ) + warm * hw * sa * sa ) * 0.6 / max( uSkyScale, 1e-3 );
     }`;
+  // 지평선 안개(v3.64): 밤에는 물리식 하늘이 지평선까지 까매서, 안개에 덮인 먼 숲·산이 검은 하늘 앞에 하얗게 떴다.
+  // 보이는 하늘의 아래쪽을 안개빛으로 녹인다(반사용 하늘은 안개빛을 재는 곳이라 그대로 둔다)
+  const haze = { value: new THREE.Color(0, 0, 0) };
+  const hazeK = { value: 0 };
+  const zeroK = { value: 0 };
+  const HAZE = `
+    vec3 hd = normalize( vWorldPosition - cameraPosition );
+    float hz = uHazeK * pow( 1.0 - clamp( hd.y, 0.0, 1.0 ), 7.0 );
+    gl_FragColor.rgb = mix( gl_FragColor.rgb, uHaze, hz );`;
   for (const s2 of skies) {
+    s2.material.uniforms.uHaze = haze;
+    s2.material.uniforms.uHazeK = s2 === sky ? hazeK : zeroK;
     s2.material.uniforms.uSkyScale = skyScale;
     s2.material.uniforms.uTwi = twi;
     s2.material.fragmentShader = s2.material.fragmentShader
-      .replace('uniform float time;', 'uniform float time;\nuniform float uSkyScale;\nuniform float uTwi;')
-      .replace('gl_FragColor = vec4( texColor, 1.0 );', TWI + '\n gl_FragColor = vec4( texColor * uSkyScale, 1.0 );');
+      .replace('uniform float time;', 'uniform float time;\nuniform float uSkyScale;\nuniform float uTwi;\nuniform vec3 uHaze;\nuniform float uHazeK;')
+      .replace('gl_FragColor = vec4( texColor, 1.0 );', TWI + '\n gl_FragColor = vec4( texColor * uSkyScale, 1.0 );' + HAZE);
     s2.material.needsUpdate = true;
     const u = s2.material.uniforms;
     u.cloudCoverage.value = 0.38;
@@ -223,10 +234,13 @@ export function createSky(renderer, scene, { tier, textures }) {
       lastProbe = nowMs;
     }
     // 하늘빛보다 조금 어둡고 덜 푸르게(땅에서 올라온 습기 느낌)
-    tmp.copy(fogTarget).multiplyScalar(0.92);
+    // v3.64: 밤 안개는 더 어둡게(달빛 안개가 먼 숲을 하얗게 띄우던 것). 지평선 하늘(haze)도 이 빛을 따른다
+    tmp.copy(fogTarget).multiplyScalar(0.92 * (1 - 0.42 * state.night));
     tmp.lerp(tmp.clone().setScalar((tmp.r + tmp.g + tmp.b) / 3), 0.18);
     if (fogColor.r + fogColor.g + fogColor.b === 0) fogColor.copy(tmp);
     else fogColor.lerp(tmp, 0.08);
+    haze.value.copy(fogColor);
+    hazeK.value = Math.min(0.92, state.night * 0.92 + (state.twi || 0) * 0.35);
     groundMat.color.copy(tmp.set(0x3a4628).multiplyScalar(0.25 + 0.75 * day));
     stars.material.opacity = state.night * 0.95;
     stars.position.copy(camera.position);

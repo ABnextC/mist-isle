@@ -35,7 +35,7 @@ void main() {
 
 const FRAG = `
 ${CLOUD_GLSL}
-uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uAmb; uniform float uOpacity; uniform vec3 uCamOff;
+uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uAmb; uniform vec3 uFogC; uniform float uOpacity; uniform vec3 uCamOff;
 varying vec3 vW;
 void main() {
   vec3 d = normalize(vW - cameraPosition);
@@ -57,6 +57,8 @@ void main() {
   float mu = max(dot(d, uSunDir), 0.0);
   float silver = pow(mu, 10.0) * (1.0 - den) * 2.2 + pow(mu, 3.0) * 0.25;
   vec3 col = uAmb * (0.75 + 0.25 * (1.0 - den)) + uSunCol * (lit * 0.85 + silver);
+  // v3.64: 먼 구름은 지평선 안개빛으로 녹인다(밤에 지평선 위 검은 띠가 지던 것)
+  col = mix(col, uFogC, smoothstep(2500.0, 14000.0, t) * 0.9);
   gl_FragColor = vec4(col, min(1.0, den * 1.15) * uOpacity);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -71,6 +73,7 @@ export function createClouds(scene, envScene) {
     uSunDir: { value: new THREE.Vector3(0, 1, 0) },
     uSunCol: { value: new THREE.Color(1, 1, 1) },
     uAmb: { value: new THREE.Color(0.5, 0.55, 0.6) },
+    uFogC: { value: new THREE.Color(0.6, 0.69, 0.78) },
     uOpacity: { value: 1 },
     uCloudDay: { value: 1 }, // 후처리 그림자 세기(밤엔 0)
     uCamOff: { value: new THREE.Vector3() },
@@ -106,6 +109,7 @@ export function createClouds(scene, envScene) {
     u.uAmb.value.copy(tmp).multiplyScalar(0.3 + 0.85 * st.day + 0.35 * (st.twi || 0));
     // 박명: 해가 지평선 밑이어도 구름 아랫면은 노을빛을 받는다
     if (st.twi > 0) u.uSunCol.value.add(tmp.setRGB(0.55, 0.26, 0.14).multiplyScalar(st.twi * 0.8 * (1 - st.day)));
+    u.uFogC.value.copy(fogColor);
     u.uCloudDay.value = st.day;
   }
   return { mesh, u, update };

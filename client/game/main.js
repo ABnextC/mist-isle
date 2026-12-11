@@ -202,7 +202,8 @@ async function boot() {
   function floatText(x, y, z, text, cls) {
     const el = document.createElement('div');
     el.className = `float ${cls}`;
-    el.textContent = text;
+    // v3.64: 머리 위 글자의 이모지도 선 아이콘으로(icons.js emo)
+    el.innerHTML = emo(String(text).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])));
     floaters.appendChild(el);
     floats.push({ el, x, y, z, t: 0, dx: (Math.random() - 0.5) * 30 });
   }
@@ -321,7 +322,8 @@ async function boot() {
   let questNow = null;
   let lastQuest = -1e9;
   // 카메라가 남의 건물 벽 속에 들어가지 않게: 내가 그 건물 안에 있을 때만 안에 둔다
-  const SOLID = { house: 1, cabin: 1, lighthouse: 1, watchtower: 1, tower_old: 1, tent: 0.85, tent_black: 0.85, tent_red: 0.85, tent_white: 0.85 };
+  const SOLID = { house: 1, cabin: 1, stable: 1, lighthouse: 1, watchtower: 1, tower_old: 1, tent: 0.85, tent_black: 0.85, tent_red: 0.85, tent_white: 0.85 };
+  const SOLID_H = { house: 8, cabin: 5.5, stable: 4.5, lighthouse: 22, watchtower: 12, tower_old: 12, tent: 3 }; // 가림 높이(v3.64, 어림)
   let solids = null;
   let solidsN = -1;
   const inSolid = (s, x, z) => Math.hypot(x - s.x, z - s.z) < s.r * SOLID[s.kind];
@@ -333,6 +335,16 @@ async function boot() {
       solids = game.statics.filter((s) => SOLID[s.kind] && s.r);
     }
     for (const s of solids) if (Math.abs(x - s.x) < 5 && Math.abs(z - s.z) < 5 && inSolid(s, x, z) && !inSolid(s, tx, tz)) return true;
+    return false;
+  }, (x, y, z, tx, tz) => {
+    // v3.64: 사람과 카메라 사이의 건물(높이까지 본다). 사람이 그 건물 안이면 막지 않는다
+    const b = game.interiorAt(x, z);
+    if (b && b !== game.interiorAt(tx, tz) && y < ground.hf.height(x, z) + 7.5) return true;
+    if (!solids) return false;
+    for (const s of solids) {
+      if (Math.abs(x - s.x) > 8 || Math.abs(z - s.z) > 8 || !inSolid(s, x, z) || inSolid(s, tx, tz)) continue;
+      if (y < ground.hf.height(s.x, s.z) + (SOLID_H[s.kind] || 6)) return true;
+    }
     return false;
   });
   window.__mist.cam = cam;

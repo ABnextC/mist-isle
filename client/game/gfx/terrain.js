@@ -404,7 +404,22 @@ function terrainMaterial(tex, paths, canopy, tier, zone = [1e9, 10], zone2 = nul
           rNx = textureGrad(tTerN, vec3(vWPos.zy / rt, 4.0), dPx.zy / rt, dPy.zy / rt);
           rNz = textureGrad(tTerN, vec3(vWPos.xy / rt, 4.0), dPx.xy / rt, dPy.xy / rt);
           rNy = textureGrad(tTopN, xz / 6.0, gDX / 6.0, gDY / 6.0);
+          // 먼 절벽 결 깨기(v3.64): 멀리서 벽돌처럼 고르게 반복되던 지층 무늬에 3.7배 큰 결을 섞는다
+          float fdR = smoothstep(45.0, 200.0, distance(vWPos, cameraPosition));
+          if (fdR > 0.01) {
+            float rt2 = rt * 3.7;
+            vec4 ax2 = textureGrad(tTerA, vec3(vWPos.zy / rt2 + vec2(0.37, 0.11), 4.0), dPx.zy / rt2, dPy.zy / rt2);
+            vec4 az2 = textureGrad(tTerA, vec3(vWPos.xy / rt2 + vec2(0.71, 0.23), 4.0), dPx.xy / rt2, dPy.xy / rt2);
+            float k = fdR * 0.62;
+            ax = mix(ax, ax2, k);
+            az = mix(az, az2, k);
+          }
           rA = ax * bw.x + ay * bw.y + az * bw.z;
+          // 먼 절벽 빛 얼룩(v3.64): 세로로 흐르는 큰 얼룩·띠로 평평한 벽 느낌을 줄인다
+          if (fdR > 0.01) {
+            float vb = fbm3(vec2(dot(vWPos.xz, vec2(0.021, 0.017)), vWPos.y * 0.035) + 13.0);
+            rA.rgb *= mix(1.0, mix(0.72, 1.18, vb), fdR);
+          }
           // 바위빛 얼룩(v3.57): 넓은 절벽이 한 빛깔로 이어지지 않게 밝기·빛깔을 크게 흔든다
           float rm = fbm3(xz * 0.008 + vec2(0.0, vWPos.y * 0.01) + 61.0);
           rA.rgb *= mix(vec3(0.82, 0.84, 0.86), vec3(1.12, 1.06, 0.98), rm);

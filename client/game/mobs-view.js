@@ -5,6 +5,7 @@ import { levelTone } from './level-color.js';
 import * as THREE from 'three';
 import { tickLerp } from './interp.js';
 import { makeCreature } from './models/creatures.js';
+import { emo } from './icons.js';
 
 const ZERO3 = [0, 0, 0];
 const lerpAngle = (a, b, k) => {
@@ -532,7 +533,7 @@ export function createMobsView(scene, game, hf, overlay, { posOf = null, wakeHin
     el.firstChild.style.width = `${Math.max(0, (m.hp / type.hp) * 100)}%`;
     const lv = type.level || 1;
     const txt = `Lv ${lv} ${type.name}${m.mode === 'guard' ? ' 🛡️' : ''}`;
-    if (el.lastChild._t !== txt) el.lastChild.textContent = el.lastChild._t = txt;
+    if (el.lastChild._t !== txt) { el.lastChild.innerHTML = emo(txt.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))); el.lastChild._t = txt; }
     // 레벨 색(v3.1)
     const tone = levelTone(game.state.actors[game.pid || 'p1']?.clevel?.lvl || 1, lv).cls;
     if (el._tone !== tone) {

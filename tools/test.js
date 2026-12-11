@@ -5260,5 +5260,24 @@ test('PC 화질(v3.59): PC는 최고에서 시작, 최고 단계 한도, 고해�
   ok(/SHOT_T/.test(readFileSync(new URL('./shots/shoot.py', import.meta.url), 'utf8')), '촬영 도구가 하루 때를 고정');
 });
 
+test('짐승 키트(v3.60): 사슴·수사슴·늑대 묶음, 뼈·동작, 종류 연결, 예전 몸으로 되돌림', () => {
+  for (const n of ['deer', 'stag', 'wolf']) {
+    const meta = JSON.parse(readFileSync(new URL(`../client/assets/beasts/${n}.json`, import.meta.url), 'utf8'));
+    const bin = statSync(new URL(`../client/assets/beasts/${n}.bin`, import.meta.url)).size;
+    ok(meta.bones.length > 30 && meta.bones.every((b) => /^[A-Za-z0-9_-]+$/.test(b.name)), `${n} 뼈 이름`);
+    for (const c of ['Walk', 'Gallop', 'Idle', 'Death', 'Idle_HitReact1']) ok(meta.clips[c]?.tracks.length > 0, `${n} 동작 ${c}`);
+    ok(meta.clips.Attack || meta.clips.Attack_Headbutt, `${n} 공격 동작`);
+    const last = Object.values(meta.attr).reduce((m, a) => Math.max(m, a.offset + a.count * 4), 0);
+    ok(last <= bin + 4 && meta.attr.position.count / 3 > 3000, `${n} 묶음 크기`);
+  }
+  const cr = readFileSync(new URL('../client/game/models/creatures.js', import.meta.url), 'utf8');
+  for (const k of ['deer', 'wolf', 'mist_wolf', 'ash_wolf', 'frost_wolf', 'storm_wolf', 'tide_wolf', 'moon_stag']) ok(new RegExp(`\\b${k}: \\['(deer|stag|wolf)'`).test(cr), `${k} → 키트`);
+  ok(/\(KIT\[type\] && kitCreature\(type, seed\)\) \|\| MAKERS\[type\]\(seed\)/.test(cr), '키트가 없으면 손으로 짠 몸');
+  const mv = readFileSync(new URL('../client/game/mobs-view.js', import.meta.url), 'utf8');
+  ok(/function kitPose/.test(mv) && /!q\.kit\) \{/.test(mv), '키트 짐승 동작 고르기, 옆으로 눕히기는 건너뜀');
+  ok(/nobeast/.test(readFileSync(new URL('../client/game/main.js', import.meta.url), 'utf8')), '?nobeast 비교');
+  ok(/s\.mob/.test(readFileSync(new URL('./shots/shoot.py', import.meta.url), 'utf8')), '촬영 도구 짐승 장면');
+});
+
 console.log(`\n${pass}개 통과, ${fail}개 실패`);
 if (fail) process.exit(1);

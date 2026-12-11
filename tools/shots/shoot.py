@@ -12,8 +12,9 @@ for s in SPOTS: s.setdefault('t', float(os.environ.get('SHOT_T', 120)))
 if len(sys.argv) > 4: SPOTS = [s for s in SPOTS if s['name'] in sys.argv[4].split(',')]
 groups = {}
 for s in SPOTS: groups.setdefault(int(s['x'] // 1000), []).append(s)
+# 짐승 장면(v3.60): mob(종류)이 있으면 (x,z)에서 가장 가까운 그 짐승 뒤 back m(기본 5)에 서서 yaw 쪽으로 본다.
 # 하루 때를 고정한다(v3.59): 화질이 높을수록 느리게 그려져 게임 시계가 덜 간다. 환경 변수 SHOT_T(게임 초, 기본 120)로 맞춘다
-SET = """(s)=>{const m=window.__mist,a=m.game.state.actors.p1;m.game.state.t=s.t;a.x=s.x;a.z=s.z;if(a.tx!==undefined){a.tx=s.x;a.tz=s.z;}a.path=null;a.target=null;
+SET = """(s)=>{const m=window.__mist,a=m.game.state.actors.p1;m.game.state.t=s.t;let X=s.x,Z=s.z;if(s.mob){let b=null,bd=1e9;for(const o of Object.values(m.game.state.mobs)){if(o.type!==s.mob||o.mode==='dead'||o.mode==='away')continue;const d=Math.hypot(o.x-s.x,o.z-s.z);if(d<bd){bd=d;b=o;}}if(b){X=b.x-Math.sin(s.yaw)*(s.back||5);Z=b.z-Math.cos(s.yaw)*(s.back||5);}}a.x=X;a.z=Z;if(a.tx!==undefined){a.tx=X;a.tz=Z;}a.path=null;a.target=null;
  if(m.cam){m.cam.st.yaw=s.yaw;m.cam.st.pitch=s.pitch;m.cam.st.dist=s.dist;}}"""
 async def main():
     async with async_playwright() as p:

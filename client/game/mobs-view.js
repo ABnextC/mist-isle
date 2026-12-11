@@ -146,7 +146,8 @@ export function createMobsView(scene, game, hf, overlay, { posOf = null, wakeHin
       const hurtK = Math.sin(Math.min(1, v.hurt) * Math.PI * 0.5);
       v.breathe += dt * (m.mode === 'chase' || m.mode === 'flee' ? 5 : 1.6);
       const walk = Math.min(1, v.speed / 0.6);
-      if (q.float) floatPose(v, q, m, dt, t, { dead, winding, charging, left, atk, walk, lungeK, hurtK });
+      if (q.kit) kitPose(v, q, m, dt, type, { dead, winding, charging, left, walk });
+      else if (q.float) floatPose(v, q, m, dt, t, { dead, winding, charging, left, atk, walk, lungeK, hurtK });
       else if (q.serpent) serpentPose(v, q, dt, { dead, winding, charging, left, atk, walk, lungeK, hurtK });
       else if (q.legs[0]?.kn && (!dead || q.statue)) {
         // 네발짐승: 걸음새를 골라 발이 땅을 디디게(딛는 동안 발이 뒤로 곧게, 드는 동안 앞으로 호를 그리며)
@@ -219,7 +220,7 @@ export function createMobsView(scene, game, hf, overlay, { posOf = null, wakeHin
         }
       }
       // 풀 뜯기(사슴·멧돼지, v0.4.9): 가만히 있을 때 이따금 고개를 땅으로 숙이고 씹는다
-      const grazer = m.type === 'deer' || m.type === 'boar';
+      const grazer = m.type === 'deer' || m.type === 'boar' || m.type === 'moon_stag';
       if (grazer && m.mode === 'idle' && walk < 0.1 && !dead) {
         v.grazeIn = (v.grazeIn ?? Math.random() * 3) - dt;
         if (v.grazeIn <= 0) {
@@ -268,13 +269,14 @@ export function createMobsView(scene, game, hf, overlay, { posOf = null, wakeHin
       }
       // 쓰러짐: 옆으로 눕는다. 망령은 흩어지고(floatPose), 석상은 앉은 채 고개를 떨군다
       if (dead) v.fall = Math.min(1, v.fall + dt * (q.float ? 0.8 : 3));
-      if (!q.float && !q.statue) {
+      if (!q.float && !q.statue && !q.kit) {
         q.root.rotation.z = (m.type === 'crab' ? Math.PI : Math.PI / 2) * v.fall;
         q.root.position.y = v.pos.y + (m.type === 'crab' ? 0.15 : type.r * 0.6) * v.fall;
       }
       // 번쩍임: 맞으면 흰빛, 준비 동작이면 붉은빛이 깜빡인다
       v.flash = Math.max(0, v.flash - dt * 7);
-      const tele = winding ? 0.35 + 0.35 * Math.sin(t * 40) : 0;
+      // 키트 짐승은 밝은 털이라 붉은빛이 몸 전체를 분홍으로 덮는다(v3.60): 절반 세기로
+      const tele = (winding ? 0.35 + 0.35 * Math.sin(t * 40) : 0) * (q.kit ? 0.5 : 1);
       const e0 = q.emis || ZERO3;
       q.m.emissive.setRGB(e0[0] + v.flash * 0.9 + tele * 0.9, e0[1] + v.flash * 0.9 + tele * 0.12, e0[2] + v.flash * 0.9 + tele * 0.08);
       const op = (q.alpha ?? 1) * v.fade * (q.float ? 1 - v.fall : 1);
@@ -312,6 +314,63 @@ export function createMobsView(scene, game, hf, overlay, { posOf = null, wakeHin
       el.remove();
       bars.delete(id);
     }
+  }
+
+  // 짐승 키트(v3.60): 만든 동작을 고른다. 걷기·질주는 빠르기에 맞춰 재생 속도를 바꾸고, 준비 동작은 공격의 앞부분을
+  // 남은 시간에 맞춰 천천히 넘기다가(웅크림), 덤비는 순간 나머지를 빠르게 튼다. 쓰러지면 쓰러짐을 한 번 틀고 멈춘다
+  function kitPose(v, q, m, dt, type, { dead, winding, charging, left, walk }) {
+    const A = q.acts;
+    const atkName = A.Attack ? 'Attack' : 'Attack_Headbutt';
+    const sc = q.root.scale.x;
+    let want = 'Idle';
+    let rate = 1;
+    if (dead) want = 'Death';
+    else if (winding) want = atkName;
+    else if (v.lunge > 0) want = atkName;
+    else if (charging || (walk > 0.15 && v.speed >= Math.max(0.6, type.walk * 1.35))) {
+      want = 'Gallop';
+      rate = Math.min(1.6, Math.max(0.7, v.speed / (12 * sc)));
+    } else if (walk > 0.15) {
+      want = 'Walk';
+      rate = Math.min(1.8, Math.max(0.55, v.speed / (3.2 * sc)));
+    } else if (v.hurt > 0.6 && A.Idle_HitReact1) want = 'Idle_HitReact1';
+    else if (v.grazing && A.Eating) want = 'Eating';
+    else if (v.idle2) want = 'Idle_2';
+    // 서 있을 땐 이따금 다른 쉬는 동작
+    if (want === 'Idle' || want === 'Idle_2') {
+      v.idleIn = (v.idleIn ?? 4 + Math.random() * 6) - dt;
+      if (v.idleIn <= 0) {
+        v.idle2 = !v.idle2;
+        v.idleIn = v.idle2 ? A.Idle_2.getClip().duration : 5 + Math.random() * 8;
+      }
+    }
+    if (want !== v.kitCur) {
+      const prev = v.kitCur && A[v.kitCur];
+      const a = A[want];
+      a.reset();
+      a.enabled = true;
+      a.setEffectiveWeight(1);
+      const once = want === 'Death' || want === 'Idle_HitReact1' || want === atkName;
+      a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
+      a.clampWhenFinished = once;
+      a.play();
+      if (prev) prev.crossFadeTo(a, want === atkName ? 0.12 : 0.25, false);
+      v.kitCur = want;
+    }
+    const a = A[want];
+    if (want === atkName) {
+      const dur = a.getClip().duration;
+      // 준비 동작: 앞 40%를 남은 시간에 맞춰 넘긴다. 덤비기: 그 뒤를 0.35초 안에
+      if (winding) {
+        a.paused = false;
+        a.timeScale = 0;
+        a.time = (1 - left) * 0.4 * dur;
+      } else {
+        a.timeScale = (0.6 * dur) / 0.35;
+        if (a.time < 0.4 * dur) a.time = 0.4 * dur;
+      }
+    } else a.timeScale = rate;
+    q.mixer.update(dt);
   }
 
   // 떠다니는 망령(v0.5.1): 땅 위에 떠서 출렁이고, 쫓을 땐 몸을 앞으로 숙여 두 팔을 뻗는다.

@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { P, merge, rng } from './build.js';
+import { beastReady, makeBeast } from './beastkit.js';
 
 const C = (h) => new THREE.Color(h);
 
@@ -482,8 +483,29 @@ function tint(q, color, emissive, scale) {
   return q;
 }
 
+// 짐승 키트(v3.60): 뼈대·동작이 든 Quaternius 몸. [키트 이름, 머리끝 높이 m, 색, 빛]. 색·빛은 손으로 짠 몸의 tint와 같다
+const KIT = {
+  deer: ['deer', 1.6], wolf: ['wolf', 0.95, 0xc4b8a6, 0x000000],
+  mist_wolf: ['wolf', 1.05, 0x9aa4b0, 0x000000],
+  ash_wolf: ['wolf', 1.03, 0x6a625c, 0x3a1206], frost_wolf: ['wolf', 1.1, 0xdfeaf6, 0x0a1622],
+  storm_wolf: ['wolf', 1.15, 0x7a7ca0, 0x101a3a], tide_wolf: ['wolf', 1.13, 0x9fb6c8, 0x0c2a3a],
+  moon_stag: ['stag', 2.15, 0xd8e4f0, 0x1a3a5a],
+};
+function kitCreature(type, seed) {
+  let [name, h, color, emis] = KIT[type];
+  // 사슴 다섯에 둘은 뿔 달린 수사슴(조금 크다)
+  if (type === 'deer' && seed % 5 < 2 && beastReady('stag')) {
+    name = 'stag';
+    h = 1.85;
+  }
+  if (!beastReady(name)) return null;
+  const q = makeBeast(name, h * (0.95 + (seed % 7) * 0.016));
+  if (color != null) tint(q, color, emis, 1);
+  return q;
+}
+
 export function makeCreature(type, seed) {
-  const q = MAKERS[type](seed);
+  const q = (KIT[type] && kitCreature(type, seed)) || MAKERS[type](seed);
   q.type = type;
   return q;
 }

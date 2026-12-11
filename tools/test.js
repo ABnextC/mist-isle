@@ -5327,5 +5327,29 @@ test('빛·하늘(v3.62): 하늘 상자 카메라 따라가기, 입체 구름 �
   ok(/post\.setClouds\(sky\.clouds\.u, 0\.\d+\)/.test(readFileSync(new URL('../client/game/scene.js', import.meta.url), 'utf8')), '장면이 구름 그림자를 켠다');
 });
 
+
+await atest('UI 2차(v3.63): 창 글자 속 이모지를 선 아이콘으로, PC 글자 배율', async () => {
+  const I = await import('../client/game/icons.js');
+  const { EMO, EP } = await import('../client/game/emoji-icons.js');
+  const h = I.emo('🏠 내 집 · 🪙12');
+  ok(h.includes('<svg class="ico emo') && !h.includes('🏠') && !h.includes('🪙'), '이모지가 svg로 바뀐다');
+  ok(I.emo('<b title="🏠">⚔️ 싸움</b>').includes('title="🏠"'), '속성 값은 그대로');
+  ok(!I.emo('⚔️ 싸움').includes('️'), '변형 선택자도 함께 먹는다');
+  eq(I.emo('글자만'), '글자만');
+  for (const [ch, e] of Object.entries(EMO)) ok(EP[e.n], `${ch} → ${e.n} 경로`);
+  // 창에 쓰는 이모지는 모두 표에 있다(화면 코드 + 데이터 icon 칸)
+  const RE = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}]/gu;
+  const miss = new Set();
+  for (const f of ['../client/game/hud.js', '../client/game/main.js']) for (const m of readFileSync(new URL(f, import.meta.url), 'utf8').matchAll(RE)) if (!EMO[m[0]]) miss.add(m[0]);
+  const walk = (o) => { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') { if (typeof o.icon === 'string' && o.icon.length < 5) for (const m of o.icon.matchAll(RE)) if (!EMO[m[0]]) miss.add(m[0]); Object.values(o).forEach(walk); } };
+  for (const f of ['stations', 'skills', 'weapons', 'regions', 'expeditions', 'territory', 'factions', 'unlocks', 'config', 'creatures']) walk(JSON.parse(readFileSync(new URL(`../data/${f}.json`, import.meta.url), 'utf8')));
+  eq([...miss].join(''), '', '표에 없는 이모지');
+  const hud = readFileSync(new URL('../client/game/hud.js', import.meta.url), 'utf8');
+  ok(/node\.innerHTML = emo\(html\)/.test(hud) && /hasEmo\(text\)\) node\.innerHTML = emo\(esc\(text\)\)/.test(hud), '창·알림이 모두 emo를 거친다');
+  ok(/const CLIENT_VERSION = '3\.63'/.test(hud), '메뉴에 패치 판 번호');
+  const css = readFileSync(new URL('../client/game/game.css', import.meta.url), 'utf8');
+  ok(/--fs: 1\.16/.test(css) && (css.match(/var\(--fs, 1\)/g) || []).length > 80, '작은 글자가 PC 배율을 탄다');
+});
+
 console.log(`\n${pass}개 통과, ${fail}개 실패`);
 if (fail) process.exit(1);

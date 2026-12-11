@@ -1,0 +1,25 @@
+# 이모지 → Lucide 이름(v3.63). emoji_icons.py가 읽는다
+M.update({
+'🪙':'coins','💰':'coins','📘':'book','📜':'scroll-text','💍':'gem','⚔':'swords','🛡':'shield','🪨':'mountain','🐎':'paw-print','🏠':'house','🔥':'flame','🔒':'lock','🔓':'lock-open',
+'🏹':'bow-arrow','🌟':'star','⭐':'star','✨':'sparkles','✦':'sparkle','🌫':'cloud-fog','🪓':'axe','🪵':'logs','🤝':'handshake','📦':'package','🏮':'lamp','🎯':'crosshair','🎂':'cake',
+'🔨':'hammer','🧪':'flask-conical','📿':'circle-dot','🏰':'castle','⛵':'sailboat','🌐':'globe','📋':'clipboard-list','☠':'skull','💀':'skull','🧭':'compass','✅':'circle-check','✔':'check','✓':'check',
+'⚓':'anchor','🗡':'sword','🌾':'wheat','🔸':'diamond','🔹':'diamond','🔷':'diamond','💠':'diamond','🐺':'dog','🌋':'mountain-snow','🌱':'sprout','🟫':'layers','🟤':'layers','🟠':'circle','🪄':'wand-sparkles',
+'❄':'snowflake','🧊':'snowflake','❤':'heart','♥':'heart','💖':'heart','💗':'heart-pulse','♡':'heart','🐟':'fish','🐠':'fish','🏴':'flag','🚩':'flag','🏳':'flag-off','🚚':'truck','😊':'smile','🙂':'smile',
+'🏆':'trophy','🧱':'brick-wall','🔱':'shield-half','⏱':'timer','⏳':'hourglass','🦺':'shirt','🌪':'tornado','⛏':'pickaxe','🗺':'map','🍺':'beer','🍻':'beer','🛏':'bed','💥':'zap','⚡':'zap','⚠':'triangle-alert',
+'🤖':'bot','⚖':'scale','⚙':'settings','🩸':'droplet','🪑':'armchair','🔪':'slice','🌬':'wind','💨':'wind','💪':'biceps-flexed','🍖':'drumstick','🍗':'drumstick','🐌':'snail','🧈':'cuboid','🧶':'spool',
+'🍲':'soup','🍵':'coffee','👖':'shirt','🎣':'fish-symbol','🌀':'refresh-cw','🧺':'shopping-basket','🎁':'gift','🏗':'construction','🗿':'landmark','☰':'menu','😣':'frown','😵':'frown','😤':'angry','😡':'angry',
+'🏁':'flag','💬':'message-circle','🎒':'backpack','🌙':'moon','🐗':'paw-print','🦌':'paw-print','🐻':'paw-print','🦁':'paw-print','🐂':'paw-print','🦘':'paw-print','📏':'ruler','➶':'arrow-up-right','➹':'arrow-up-right',
+'💧':'droplet','🌿':'leaf','🍂':'leaf','💎':'gem','⛑':'hard-hat','🏘':'house','🏚':'house','🌲':'trees','📍':'map-pin','📌':'map-pin','🔁':'repeat','🔗':'link','📄':'file-text','📈':'trending-up',
+'📖':'book-open','📔':'notebook','📒':'notebook','📚':'library','⛔':'ban','🪧':'signpost','👻':'ghost','✋':'hand','🪚':'ruler-dimension-line','🧵':'spool','⚒':'hammer','⚗':'flask-round','🫁':'activity','🪶':'feather',
+'🌊':'waves','🔮':'orbit','🍓':'cherry','🥻':'shirt','🦿':'footprints','🗄':'archive','🎋':'leaf','🧲':'magnet','🦀':'shell','🦪':'shell','🛒':'shopping-cart','🎉':'party-popper','🔧':'wrench','➜':'arrow-right',
+'📊':'chart-bar','🎬':'clapperboard','💾':'save','💫':'sparkles','🏋':'dumbbell','🍳':'cooking-pot','🏛':'landmark','🔔':'bell','🤺':'swords','🏕':'tent','👁':'eye','📣':'megaphone','⛰':'mountain',
+'🪝':'anchor','👃':'wind','⚰':'cross','🧹':'brush','🔭':'telescope','🌅':'sunrise','🌧':'cloud-rain','🕸':'bug','☄':'flame','🍄':'leaf','🥩':'beef','🏏':'gavel','🧢':'hard-hat','🧕':'user-round',
+'🍱':'utensils','🥓':'ham','🦉':'bird','🍯':'cookie','📯':'megaphone','🥣':'soup','🌼':'flower','🌸':'flower-2','🍢':'utensils','🖼':'image','🪴':'flower','🎐':'bell','🧂':'salad','☀':'sun','🧘':'brain',
+'🐍':'worm','🦉':'bird','🔍':'search','🍞':'croissant','🍎':'apple','🥕':'carrot','🥚':'egg','🧀':'cuboid','🌽':'wheat','🍷':'wine','🥛':'milk','🐑':'paw-print','🐇':'rabbit','🐦':'bird','🦅':'bird',
+'🐝':'bug','🦇':'bird','🧙':'wand','👑':'crown','🛶':'sailboat','🚢':'ship','⚜':'shield-half','🎨':'palette','🎵':'music','🎶':'music','🕯':'flame-kindling','💡':'lightbulb','🔑':'key','🗝':'key-round',
+'🪤':'grid-2x2','🧤':'hand','🥾':'footprints','👢':'footprints','🧥':'shirt','👕':'shirt','🎖':'medal','🏅':'medal','🥇':'medal','🌡':'thermometer','🌕':'moon','🌑':'moon','🌍':'globe','🏞':'mountain',
+'🛖':'tent','🌳':'tree-deciduous','🌴':'tree-palm','🪷':'flower','🍃':'leaf','🧿':'eye','🐾':'paw-print','🦴':'bone','🦷':'bone','🪦':'cross','🕳':'circle-dashed','⛓':'link-2','🎲':'dices','🧩':'puzzle',
+'🔆':'sun','🌤':'cloud-sun','⛅':'cloud-sun','☁':'cloud','🌩':'cloud-lightning','🌈':'rainbow','💤':'moon','👣':'footprints','🗒':'notebook-pen','✏':'pencil','📝':'notebook-pen','🔺':'triangle','🔻':'triangle',
+'🟢':'circle','🔴':'circle','🔵':'circle','🟡':'circle','🟣':'circle','⚪':'circle','⚫':'circle','🟥':'square','🟦':'square','🟩':'square','🟨':'square','🟪':'square','⬛':'square','⬜':'square',
+})
+M.update({'⬆':'circle-arrow-up','⬇':'circle-arrow-down','🔼':'circle-arrow-up'})

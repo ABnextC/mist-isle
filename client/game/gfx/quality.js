@@ -1,4 +1,4 @@
-// 화질 단계. PC는 높음, 휴대폰은 중간에서 시작하고 fps가 모자라면 스스로 한 단계씩 내린다.
+// 화질 단계. PC는 최고(v3.59), 휴대폰은 중간에서 시작하고 fps가 모자라면 스스로 한 단계씩 내린다.
 // 고른 단계는 브라우저에 기억한다(설정 창에서 바꿀 수 있다).
 
 const KEY = 'mist-isle:gfx';
@@ -7,14 +7,16 @@ const AUTO_KEY = 'mist-isle:gfx-auto';
 // rank: 높을수록 무겁다. maxPx: 그리는 픽셀 수 상한(창 크기·배율과 무관하게 GPU 일을 묶는다). ssaa: 이 배율보다는 크게 그린다(최고).
 export const TIERS = {
   ultra: {
-    id: 'ultra', rank: 3, label: '최고', maxDpr: 2.5, ssaa: 1.5, maxPx: 8.4e6, shadow: 6144, shadowRange: 72, shadowRadius: 2.5,
-    post: true, ao: true, aoFull: true, aoSamples: 16, bloom: true, aa: 'smaa',
-    grass: 95000, grassR: 70, terrainN: 640, water: 260, flora: 1, nearCrown: 95, envSize: 256, texTerrain: 2048, texObject: 2048, charNear: 45,
+    // v3.59 PC 기준(모바일 접음): 그림자 8192·100m, 풀 18만 포기·95m, 숲 1.25배, 가까운 나무 140m, 먼 숲 판자 9m 칸.
+    // 주변 그늘(GTAO)은 반 해상도로 둔다: 전체 해상도는 먼 숲 비탈의 그늘이 옅어져 산이 뿌옇게 뜬다
+    id: 'ultra', rank: 3, label: '최고', maxDpr: 2.5, ssaa: 1.5, maxPx: 8.4e6, shadow: 8192, shadowRange: 100, shadowRadius: 2.5,
+    post: true, ao: true, aoSamples: 16, bloom: true, aa: 'smaa',
+    grass: 180000, grassR: 95, terrainN: 720, water: 300, flora: 1.25, nearCrown: 140, envSize: 512, texTerrain: 2048, texObject: 2048, charNear: 60, farForest: 9,
   },
   high: {
-    id: 'high', rank: 2, label: '높음', maxDpr: 2, maxPx: 3.7e6, shadow: 4096, shadowRange: 60, shadowRadius: 2,
+    id: 'high', rank: 2, label: '높음', maxDpr: 2, maxPx: 3.7e6, shadow: 4096, shadowRange: 70, shadowRadius: 2,
     post: true, ao: true, aoSamples: 12, bloom: true, aa: 'smaa',
-    grass: 50000, grassR: 50, terrainN: 560, water: 220, flora: 1, nearCrown: 70, envSize: 256, texTerrain: 2048, texObject: 1024, charNear: 26,
+    grass: 75000, grassR: 62, terrainN: 560, water: 220, flora: 1, nearCrown: 90, envSize: 256, texTerrain: 2048, texObject: 1024, charNear: 26, farForest: 14,
   },
   medium: {
     id: 'medium', rank: 1, label: '중간', maxDpr: 1.5, maxPx: 2.2e6, shadow: 2048, shadowRange: 46, shadowRadius: 2,
@@ -65,7 +67,7 @@ export function startTier(touch) {
   if (c !== 'auto') return TIERS[c];
   const remembered = read(AUTO_KEY);
   if (remembered && TIERS[remembered]) return TIERS[remembered];
-  return touch ? TIERS.medium : TIERS.high;
+  return touch ? TIERS.medium : TIERS.ultra; // v3.59: PC는 최고에서 시작하고 느리면 스스로 내린다
 }
 
 // fps(와 잴 수 있으면 GPU 시간)를 보고 단계를 바꾼다. 처음 몇 초는 셰이더 준비로 느리니 건너뛴다.

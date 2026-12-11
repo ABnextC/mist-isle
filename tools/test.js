@@ -5214,7 +5214,7 @@ test('절벽·땅 섞임(v3.57): 절벽 사진 질감, 바깥 땅 전용 재질,
   ok(/rock: \{ src: 'cliff'/.test(tg), '바위 층은 절벽 사진 질감');
   const tr = readFileSync(new URL('../client/game/gfx/terrain.js', import.meta.url), 'utf8');
   ok(/customProgramCacheKey = \(\) => \(outer \? 'terrain-outer' : 'terrain'\)/.test(tr), '바깥 땅은 셰이더를 따로 굽는다');
-  ok(/terrainMaterial\([^)]*, true\);/.test(tr) && /outerGeometry\(terrain\), outerMat/.test(tr), '바깥 땅 전용 재질');
+  ok(/terrainMaterial\([^)]*, true\);/.test(tr) && /new THREE.Mesh\(outerGeo, outerMat\)/.test(tr), '바깥 땅 전용 재질');
   ok(/rA\.rgb \*= mix/.test(tr), '바위빛 얼룩');
   const sc = JSON.parse(readFileSync(new URL('./shots/scenes.json', import.meta.url), 'utf8'));
   ok(sc.length >= 30, `장면 ${sc.length}곳`);
@@ -5235,6 +5235,29 @@ test('본섬 밖 꾸밈(v3.58): 구역별 꾸밈 표, 바위 열쇠, 맨땅에 �
   ok(!/face_/.test(rocks), '꾸밈 바위에 바위 벽(face) 없음');
   ok(/snag: \[\[DEAD, 1\]\]/.test(fl), '선 채 마른 나무 조합');
   ok(/0\.45 \+ RD\(\) \* 0\.6/.test(fl), '꾸밈 바위는 허리 높이까지');
+});
+
+test('PC 화질(v3.59): PC는 최고에서 시작, 최고 단계 한도, 고해상 질감, 그림자 크기 상한', () => {
+  const src = readFileSync(new URL('../client/game/gfx/quality.js', import.meta.url), 'utf8');
+  const tier = (id) => src.slice(src.indexOf(`  ${id}: {`), src.indexOf('},', src.indexOf(`  ${id}: {`)));
+  const num = (t, k) => Number(t.match(new RegExp(`\\b${k}: ([\\d.e]+)`))[1]);
+  const u = tier('ultra');
+  eq(num(u, 'shadow'), 8192, '최고 그림자 지도');
+  ok(num(u, 'shadowRange') >= 100 && num(u, 'grass') >= 180000 && num(u, 'grassR') >= 95 && num(u, 'flora') > 1 && num(u, 'nearCrown') >= 140, '최고 단계 한도');
+  ok(num(tier('high'), 'grass') > 50000 && num(tier('high'), 'shadowRange') >= 70, '높음도 올림');
+  ok(/touch \? TIERS\.medium : TIERS\.ultra/.test(src), 'PC 기본은 최고');
+  const sc = readFileSync(new URL('../client/game/scene.js', import.meta.url), 'utf8');
+  ok(/maxTextureSize/.test(sc), '그림자 지도는 GPU 상한까지만');
+  for (const n of ['cliff_c', 'cobble_c']) ok(statSync(new URL(`../client/assets/ter/${n}.webp`, import.meta.url)).size > 300000, `${n} 2K`);
+  ok(existsSync(new URL('./shots/perf.py', import.meta.url)), '다섯 섬 렌더 수치 도구');
+  // 먼 숲 판자: 최고·높음에만, 최고가 더 촘촘(칸이 좁음). 중간·낮음엔 없다
+  ok(num(u, 'farForest') < num(tier('high'), 'farForest') && !/farForest/.test(tier('medium')), '먼 숲 판자 단계');
+  const fl = readFileSync(new URL('../client/game/gfx/flora.js', import.meta.url), 'utf8');
+  ok(/function bakeBillboard/.test(fl) && /function farForest/.test(fl) && /O\.inside\(px, pz\)/.test(fl), '먼 숲: 판 그림 굽기·섬 안 비우기');
+  const tr = readFileSync(new URL('../client/game/gfx/terrain.js', import.meta.url), 'utf8');
+  ok(/outerSampler/.test(tr) && /outer: \{/.test(tr), '바깥 땅 높이 표본');
+  ok(/\bt\.ssaa\b/.test(src) && !/aoFull: true/.test(u), '최고: 큰 화면 그리기, 그늘은 반 해상도');
+  ok(/SHOT_T/.test(readFileSync(new URL('./shots/shoot.py', import.meta.url), 'utf8')), '촬영 도구가 하루 때를 고정');
 });
 
 console.log(`\n${pass}개 통과, ${fail}개 실패`);

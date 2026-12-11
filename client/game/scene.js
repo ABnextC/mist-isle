@@ -42,7 +42,8 @@ export function createScene(canvas, { tier, textures }) {
 
   function applyTier(t) {
     current = t;
-    key.shadow.mapSize.set(t.shadow, t.shadow);
+    const sm = Math.min(t.shadow, renderer.capabilities.maxTextureSize || 4096); // 8192를 못 받는 GPU는 줄인다(v3.59)
+    key.shadow.mapSize.set(sm, sm);
     key.shadow.radius = t.shadowRadius ?? 2;
     if (key.shadow.map) {
       key.shadow.map.dispose();

@@ -28,17 +28,17 @@ MAT = {
 GREEN = dict(sat=0.62, val=0.78, mul=(0.92, 1.0, 0.86))
 # 파란·빨간·보라 잎까지 모두 풀빛으로(밝기만 남긴다). 가을빛은 게임 계절 셰이더가 다시 칠한다
 LEAFG = dict(sat=1, val=1, mul=(1, 1, 1), green=(0.30, 0.42, 0.16))
-TEX = {
-    'bark': ('Bark_NormalTree.png', 1024, dict(sat=0.55, val=0.72, mul=(1.0, 0.95, 0.9))),
-    'barkN': ('Bark_NormalTree_Normal.png', 512, None),
+TEX = {  # v3.59 PC 화질: 질감 크기 두 배
+    'bark': ('Bark_NormalTree.png', 2048, dict(sat=0.55, val=0.72, mul=(1.0, 0.95, 0.9))),
+    'barkN': ('Bark_NormalTree_Normal.png', 1024, None),
     # 지역별 숲(v3.56): 굽은 나무(늪·만·무쇠목)와 마른 나무(늪·잿빛 능선·심장)
-    'barkTwisted': ('Bark_TwistedTree.png', 512, dict(sat=0.55, val=0.72, mul=(1.0, 0.95, 0.9))),
-    'barkDead': ('Bark_DeadTree.png', 512, dict(sat=0.5, val=0.7, mul=(1.0, 0.96, 0.92))),
-    'leafCommon': ('Leaves_NormalTree_C.png', 512, GREEN),
-    'leafPine': ('Leaf_Pine_C.png', 512, dict(sat=0.6, val=0.85, mul=(0.95, 1.0, 0.92))),
-    'leafBush': ('Leaves_TwistedTree_C.png', 512, LEAFG),
-    'leaves': ('Leaves.png', 1024, LEAFG),
-    'flowers': ('Flowers.png', 512, dict(sat=0.8, val=0.9, mul=(1, 1, 1))),
+    'barkTwisted': ('Bark_TwistedTree.png', 1024, dict(sat=0.55, val=0.72, mul=(1.0, 0.95, 0.9))),
+    'barkDead': ('Bark_DeadTree.png', 1024, dict(sat=0.5, val=0.7, mul=(1.0, 0.96, 0.92))),
+    'leafCommon': ('Leaves_NormalTree_C.png', 1024, GREEN),
+    'leafPine': ('Leaf_Pine_C.png', 1024, dict(sat=0.6, val=0.85, mul=(0.95, 1.0, 0.92))),
+    'leafBush': ('Leaves_TwistedTree_C.png', 1024, LEAFG),
+    'leaves': ('Leaves.png', 2048, LEAFG),
+    'flowers': ('Flowers.png', 1024, dict(sat=0.8, val=0.9, mul=(1, 1, 1))),
     'grass': ('Grass.png', 256, None),
     'mush': ('Mushrooms.png', 512, dict(sat=0.75, val=0.9, mul=(1, 1, 1))),
     'pathRocks': ('PathRocks_Diffuse.png', 512, dict(sat=0.5, val=0.9, mul=(1, 0.98, 0.95))),

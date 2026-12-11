@@ -18,6 +18,8 @@ import { settlementAt, storeOf, standingTier, reachable } from '../../core/world
 import { openProjects, projectOpen, needLeft, silverLeft, projectProgress, shipFee, upkeepOf } from '../../core/settlements.js';
 import { zoneAt, regionAt } from '../../core/terrain.js';
 import { ENGINE_VERSION } from '../../core/state.js';
+// 화면 판(v3.63): 그래픽 패치는 규칙(엔진 판)을 바꾸지 않아 메뉴에 옛 엔진 판만 보였다. 패치노트 번호를 함께 보인다
+const CLIENT_VERSION = '3.63';
 import { giverNow, strandedQuests, stepText, talkDue, talkReady, boardOffers, available, TALK_RANGE, takeMet, takeProgress, stepSay, npcOffers, npcShown } from '../../core/systems/quests.js';
 import { factionOf, rankOf, tasksOf, taskDone } from '../../core/systems/factions.js';
 import { comfortOf, restValue } from '../../core/systems/housing.js';
@@ -25,7 +27,7 @@ import { guildLevel, aiRoom, hireable } from '../../core/systems/guilds.js';
 import { npcPos } from '../../core/world.js';
 import { bondable, bondPts, bondTier, tierName, nextTier, giftDue, giftable, knownLikes, bondLines, B as bondCfg, isBirthday, daysToBirthday, perkOf, inviteDue } from '../../core/systems/bonds.js';
 import { allyOf } from '../../core/systems/allies.js';
-import { icon, ii } from './icons.js';
+import { icon, ii, emo, hasEmo } from './icons.js';
 const SEASON_ICO = { spring: 'sprout', summer: 'sun', autumn: 'leaf', fall: 'leaf', winter: 'snowflake' };
 import { levelOf, needXp as lvNeed, freePoints, ATTRS, levelPassives, resetCost as attrCost, spentOf } from '../../core/systems/level.js';
 import { runOf, expUnlocked, nearEntrance, firstToday, expHint } from '../../core/systems/expeditions.js';
@@ -100,15 +102,17 @@ export function createHud(root, game, { touch, onAct }) {
     boss: $('boss'), bossname: $('bossname'), bossfill: $('bossfill'),
   };
   const panelEl = root.querySelector('.panel');
+  // 이모지는 선 아이콘으로 바꿔 넣는다(v3.63, icons.js emo)
   const set = (node, text) => {
     if (node && node._t !== text) {
-      node.textContent = text;
+      if (typeof text === 'string' && hasEmo(text)) node.innerHTML = emo(esc(text));
+      else node.textContent = text;
       node._t = text;
     }
   };
   const setHtml = (node, html) => {
     if (node && node._h !== html) {
-      node.innerHTML = html;
+      node.innerHTML = emo(html);
       node._h = html;
     }
   };
@@ -716,7 +720,7 @@ export function createHud(root, game, { touch, onAct }) {
       ${tile('menu', icon('settings'), '설정', '')}
     </div>
     ${touch ? '' : `<h3>조작</h3><p class="muted keyhelp">WASD 이동 · 마우스 끌기 시점 · 휠 거리 · E 상호작용 · 왼쪽 클릭 공격(길게 강공) · 오른쪽·Q 막기 · Space 구르기 · 1·2·3 무기 스킬 · X 무기 바꾸기 · G 물약 · V 탈것 · T 영지 · Esc 창 닫기/메뉴</p>`}
-    <div class="row"><a href="patchnotes.html">패치노트</a><span class="muted">v${ENGINE_VERSION}</span></div>`;
+    <div class="row"><a href="patchnotes.html">패치노트</a><span class="muted">v${CLIENT_VERSION} · 규칙 ${ENGINE_VERSION}</span></div>`;
   }
 
   // ── 무기 숙련 창(v1.1) ──
@@ -756,7 +760,7 @@ export function createHud(root, game, { touch, onAct }) {
           cells.push(`<button class="nd ${n.kind} ${cls} ${panel.sel === n.id ? 'sel' : ''}" data-act="nd-sel" data-v="${n.id}" title="${esc(n.name)}"><span>${n.icon}</span></button>`);
         }
       }
-      return `<div class="tree"><h4>${tr.icon} ${esc(tr.name)} <small>${spent}점</small></h4><p class="muted">${esc(tr.desc)}</p><div class="ngrid">${cells.join('')}</div></div>`;
+      return `<div class="tree"><h4><span>${tr.icon} ${esc(tr.name)}</span> <small>${spent}점</small></h4><p class="muted">${esc(tr.desc)}</p><div class="ngrid">${cells.join('')}</div></div>`;
     }).join('');
     let detail = '<p class="muted">칸을 누르면 설명이 나온다. 줄마다 그 갈래에 0·2·4·6·10점을 찍어야 열린다. ⬆️ 강화는 위쪽 스킬을 배워야 열린다.</p>';
     const sel = panel.sel && data.weaponNodes[panel.sel]?.weapon === W ? data.weaponNodes[panel.sel] : null;
@@ -1660,7 +1664,7 @@ export function createHud(root, game, { touch, onAct }) {
       <div class="row"><button data-act="playlog-export">📄 내려받기</button><button data-act="playlog-copy">📋 복사</button><button data-act="playlog-clear">지우기</button></div>
       <p class="muted">기록은 이 기기에만 남고 어디로도 보내지 않는다. 내려받은 파일을 개발자에게 건네면 막힌 곳을 고치는 데 쓴다.</p>
       <h3>조작</h3><p class="muted">${touch ? '왼쪽 엄지로 이동, 오른쪽을 끌어 시점, 두 손가락으로 거리. 손 단추로 상호작용.' : 'WASD 이동 · 마우스 끌기 시점 · 휠 거리 · E 상호작용 · H 귀환 · V 탈것 · I 가방 · C 제작 · K 스킬 · L 기록 · Esc 닫기'}</p>
-      <div class="row"><a href="patchnotes.html">패치노트</a><a href="debug.html">엔진 점검판</a><span class="muted">v${ENGINE_VERSION}</span></div>`;
+      <div class="row"><a href="patchnotes.html">패치노트</a><a href="debug.html">엔진 점검판</a><span class="muted">v${CLIENT_VERSION} · 규칙 ${ENGINE_VERSION}</span></div>`;
   }
 
   // ── 길잡이 돌(v3.2): 섬 지도에 돌을 찍고, 익힌 돌로 건너뛴다 ──
@@ -1839,7 +1843,7 @@ export function createHud(root, game, { touch, onAct }) {
     {
       const sp = title.indexOf(' ');
       const ic = TITLE_ICON[sp > 0 ? title.slice(0, sp) : ''];
-      const h = ic ? `${icon(ic)}<span>${esc(title.slice(sp + 1))}</span>` : esc(title);
+      const h = ic ? `${icon(ic)}<span>${emo(esc(title.slice(sp + 1)))}</span>` : emo(esc(title));
       if (el.ptitle._h !== h) {
         el.ptitle.innerHTML = h;
         el.ptitle._h = h;

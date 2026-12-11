@@ -1,0 +1,88 @@
+{
+ "version": "3.63",
+ "date": "2026-12-11",
+ "kind": "graphics",
+ "personas": {
+  "seed": 2026,
+  "days": 3,
+  "result": "v3.62와 같음(걸린 시간만 다름)"
+ },
+ "test": {
+  "new": "UI 2차(v3.63)",
+  "pass": 1,
+  "full": "218 통과(v3.59)"
+ },
+ "lint": "새 오류 없음(경고만, 전부터)",
+ "perf_high": {
+  "before": {
+   "town": [
+    2438,
+    "6348k",
+    2063,
+    255
+   ],
+   "forest": [
+    1733,
+    "5928k",
+    2311,
+    261
+   ],
+   "field": [
+    2227,
+    "6209k",
+    2334,
+    266
+   ]
+  },
+  "after": {
+   "town": [
+    2430,
+    "6407k",
+    2058,
+    255
+   ],
+   "forest": [
+    1737,
+    "5931k",
+    2305,
+    261
+   ],
+   "field": [
+    2230,
+    "6212k",
+    2329,
+    266
+   ]
+  }
+ },
+ "shots": {
+  "viewport": "1600x1000",
+  "panels": [
+   "hud",
+   "menu",
+   "bag",
+   "char",
+   "journal",
+   "log",
+   "mastery",
+   "skills",
+   "craft",
+   "market",
+   "board",
+   "travel",
+   "exped",
+   "territory",
+   "survey"
+  ],
+  "fail": [
+   "house(촬영 도구가 집터 없이 열어서 — 게임에선 집터에서만 열림)"
+  ]
+ },
+ "emoji": {
+  "mapped": 294,
+  "icons": 190
+ },
+ "left": [
+  "머리 위 3D 글자 이모지"
+ ]
+}

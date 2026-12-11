@@ -1,5 +1,6 @@
 // UI 아이콘(v2.1): Lucide(ISC) 가운데 쓰는 것만 옮겨 왔다. 선 굵기·색은 CSS(.ico)가 정한다.
 // 물건 아이콘(이모지)은 그대로 두고, 창·메뉴·단추 같은 틀에만 쓴다.
+import { EP, EMO } from './emoji-icons.js';
 const P = {
   bag: '<path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /> <path d="M8 10h8" /> <path d="M8 18h8" /> <path d="M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6" /> <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" />',
   craft: '<path d="m15 12-9.373 9.373a1 1 0 0 1-3.001-3L12 9" /> <path d="m18 15 4-4" /> <path d="m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172v-.344a2 2 0 0 0-.586-1.414l-1.657-1.657A6 6 0 0 0 12.516 3H9l1.243 1.243A6 6 0 0 1 12 8.485V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5" />',
@@ -62,3 +63,25 @@ export function ii(def, cls = '') {
   return esc(def.icon || '·');
 }
 export const hasItemIcon = (id) => have.has(id);
+
+// 창 글자 속 이모지를 선 아이콘으로(v3.63). 태그 밖 글자만 바꾼다(속성 값·태그 안은 그대로).
+// 표(emoji-icons.js)에 없는 이모지는 그대로 둔다. 색이 뜻인 것(세력 동그라미 등)은 그 색으로 채운다.
+const EMO_RE = new RegExp(`(${Object.keys(EMO).sort((a, b) => b.length - a.length).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\uFE0F?`, 'gu');
+const emoSvg = (ch) => {
+  const e = EMO[ch];
+  const st = e.f ? ` style="color:${e.f}"` : e.c ? ` style="color:${e.c}"` : '';
+  const body = e.f ? EP[e.n].replace(/<(circle|rect|path)/g, '<$1 fill="currentColor"') : EP[e.n];
+  return `<svg class="ico emo${e.f ? ' fill' : ''}" viewBox="0 0 24 24" aria-hidden="true"${st}>${body}</svg>`;
+};
+const emoCache = new Map();
+export function emo(html) {
+  if (!html || !EMO_RE.test(html)) return html;
+  EMO_RE.lastIndex = 0;
+  let r = emoCache.get(html);
+  if (r !== undefined) return r;
+  r = html.split(/(<[^>]*>)/).map((seg) => (seg.startsWith('<') ? seg : seg.replace(EMO_RE, (m, ch) => emoSvg(ch)))).join('');
+  if (emoCache.size > 4000) emoCache.clear();
+  emoCache.set(html, r);
+  return r;
+}
+export const hasEmo = (s) => { const t = EMO_RE.test(s); EMO_RE.lastIndex = 0; return t; };

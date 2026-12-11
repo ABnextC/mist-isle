@@ -12,7 +12,7 @@ import { stars, ERR, josa, stuckText } from '../../core/text.js';
 import { bondTier, isBirthday } from '../../core/systems/bonds.js';
 import { seasonOf } from '../../core/systems/calendar.js';
 import { createParticles } from './gfx/particles.js';
-import { loadItemIcons } from './icons.js';
+import { loadItemIcons, emo } from './icons.js';
 const nightK0 = (sky) => sky.night;
 import { createScene } from './scene.js';
 import { startTier, createAutoTuner, chosenTier, setChosenTier, TIERS } from './gfx/quality.js';
@@ -136,7 +136,7 @@ async function boot() {
   const canvas = document.getElementById('view');
   const tier = startTier(touch);
   const say = async (msg) => {
-    (bootEl.querySelector('.bootmsg') || bootEl).textContent = msg;
+    (bootEl.querySelector('.bootmsg') || bootEl).innerHTML = emo(msg.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])));
     await new Promise((r) => setTimeout(r, 30));
   };
   const ctex = makeCanvasTextures();
@@ -1130,7 +1130,7 @@ async function boot() {
     const inputEl = chatBox.lastChild;
     const addLine = (html) => {
       const d = document.createElement('div');
-      d.innerHTML = html;
+      d.innerHTML = emo(html);
       lines.appendChild(d);
       while (lines.children.length > 6) lines.firstChild.remove();
       setTimeout(() => d.classList.add('old'), 20000);

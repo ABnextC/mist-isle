@@ -58,6 +58,7 @@
  "tests": {
   "new": "지역 숲(v3.56)",
   "changed": "자연 키트(v3.52) 재질 열쇠에 barkTwisted·barkDead·leafTwisted",
-  "lint": "새 오류 없음"
+  "lint": "새 오류 없음",
+  "full": "node tools/test.js 215개 통과, 0개 실패(v3.53~56 묶어서)"
  }
 }

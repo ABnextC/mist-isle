@@ -1,0 +1,8 @@
+{
+ "version": "3.60", "date": "2026-12-11", "kind": "graphics",
+ "personas": {"seeds": [2026], "days": 3, "result": "v3.59와 같음(ms만 다름)"},
+ "beasts": {"deer": {"tris": 2098, "bones": 46}, "stag": {"tris": 3670, "bones": 38}, "wolf": {"tris": 1962, "bones": 51}, "assetMB": 5.0},
+ "scenes": {"tool": "tools/shots/shoot.py (mob 장면)", "count": 9, "size": "1600x1000", "tier": "high",
+  "found": ["좌표 촬영은 짐승이 떠나 화면에 없음 → 가까운 짐승 뒤에서 찍기", "덤비기 전 붉은빛이 새 털을 분홍으로 덮음 → 절반", "회색 늑대가 하얗게 보임 → 잿빛 갈색", "멧돼지·곰 그대로(남김)", "안개 늑대는 낮에 없음(남김)", "심장부·달무리 하늘 검은 네모(남김)"]},
+ "tests": {"new": "짐승 키트(v3.60)", "full": "안 돌림(v3.59에서 218개 통과)"}
+}

@@ -27,6 +27,7 @@ import { loadProps } from './models/props.js';
 import { loadVillage, vkMaterials } from './models/vkit.js';
 import { loadRocks, rockMaterials } from './models/rockkit.js';
 import { loadNature, natMaterials } from './gfx/natkit.js';
+import { loadBeasts } from './models/beastkit.js';
 import { makeMaterials, G } from './gfx/materials.js';
 import { createNodesView } from './nodes-view.js';
 import { createTownView } from './town-view.js';
@@ -92,6 +93,7 @@ async function boot() {
   const natP = new URLSearchParams(location.search).has('nonat') ? Promise.resolve(0) : loadNature(); // 자연 키트(v3.52). ?nonat = 예전 나무·덤불(비교용)
   const vilP = new URLSearchParams(location.search).has('novk') ? Promise.resolve(0) : loadVillage(); // 마을 키트(v3.53). ?novk = 예전 상자 창틀(비교용)
   const rockP = new URLSearchParams(location.search).has('norock') ? Promise.resolve(0) : loadRocks(); // 바위 스캔(v3.55). ?norock = 예전 바위(비교용)
+  const beastP = new URLSearchParams(location.search).has('nobeast') ? Promise.resolve(0) : loadBeasts(); // 짐승 키트(v3.60). ?nobeast = 예전 짐승(비교용)
   const data = await loadData();
   // 시험용: ?seed=숫자&fresh 로 정해진 섬을 새로 연다
   const params = new URLSearchParams(window.location.search);
@@ -151,6 +153,7 @@ async function boot() {
   await natP;
   await vilP;
   await rockP;
+  await beastP;
   Object.assign(mats, vkMaterials() || {}, rockMaterials() || {});
   await say('🌫️ 섬의 지형을 그리는 중…');
   const ground = createTerrain(view.scene, { terrain: game.terrain, region, tier, tex });

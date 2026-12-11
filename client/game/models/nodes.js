@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { natReady, natModel } from '../gfx/natkit.js';
 import { rng, P, xf, merge, taperTube, bentPath, rockGeo, leafCard, lathe, prep } from './build.js';
+import { rockModel, rockReady } from './rockkit.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -333,9 +334,24 @@ function natTree(name, stumpOf, sc, far) {
   return [...out, ...stumpOf.filter((x) => x.when === 'empty')];
 }
 
+// 캐는 돌 무더기(v3.55): 바위 스캔 하나 + 곁돌 둘. 질감 열쇠마다 한 조각
+function stoneScan(seed) {
+  const R = rng(seed);
+  const MAIN = ['moss_a', 'rock_a', 'stone_a'];
+  const pieces = [[MAIN[seed % 3], { y: -0.06, ry: R() * 6, s: 0.62 }]];
+  for (let i = 0; i < 2; i++) {
+    const a = R() * Math.PI * 2;
+    pieces.push([i ? 'peb_a' : 'peb_b', { x: Math.cos(a) * 0.75, z: Math.sin(a) * 0.75, y: -0.04, ry: R() * 6, s: 0.22 + R() * 0.12 }]);
+  }
+  const byKey = {};
+  for (const [name, t] of pieces) for (const [k, g] of Object.entries(rockModel(name))) (byKey[k] ||= []).push(xf(g.toNonIndexed(), t));
+  return Object.entries(byKey).map(([k, list]) => ({ geo: merge(list), mat: 'rk_' + k, when: 'both', shrink: 0.45 }));
+}
+
 export function buildNodeModels({ far = false } = {}) {
   if (natReady()) {
     const base = buildNodeModels0();
+    if (rockReady()) base.node_stone = [stoneScan(11), stoneScan(12), stoneScan(13)];
     base.node_oak = [natTree('CommonTree_1', base.node_oak[0], 0.95, far), natTree('CommonTree_2', base.node_oak[1], 0.95, far), natTree('CommonTree_4', base.node_oak[2], 0.9, far)];
     base.node_pine = [natTree('Pine_1', base.node_pine[0], 1.25, far), natTree('Pine_2', base.node_pine[1], 1.25, far), natTree('Pine_3', base.node_pine[2], 1.2, far)];
     base.node_ironwood = [natTree('CommonTree_3', base.node_ironwood[0], 1.0, far), natTree('CommonTree_5', base.node_ironwood[1], 1.1, far)];

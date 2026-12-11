@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { rng, P, xf, merge, taperTube, rockGeo, lathe } from './build.js';
 import { addProp, propsReady } from './props.js';
 import { addVk } from './vkit.js';
+import { addRock, rockReady } from './rockkit.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const box = (w, h, d, t = {}, c = 0xffffff) => P(new THREE.BoxGeometry(w, h, d), c, t);
@@ -301,6 +302,8 @@ export function pebbles(seed = 1) {
   const n = 4 + Math.floor(R() * 4);
   for (let i = 0; i < n; i++) {
     const r = 0.1 + R() * 0.2;
+    // 바위 스캔(v3.55): 작은 돌 둘을 번갈아
+    if (addRock(add, ['peb_c', 'peb_a', 'peb_b'][i % 3], { x: (R() - 0.5) * 1.1, z: (R() - 0.5) * 1.1, y: -r * 0.15, ry: R() * 6, s: r })) continue;
     add(i % 3 ? 'rockWet' : 'rock', xf(rockGeo(seed * 17 + i, r, { sy: 0.55, detail: 1 }), { x: (R() - 0.5) * 1.1, z: (R() - 0.5) * 1.1, y: r * 0.2, ry: R() * 6 }));
   }
   return { parts };
@@ -310,6 +313,12 @@ export function pebbles(seed = 1) {
 export function boulder(seed = 1) {
   const { parts, add } = kit();
   const R = rng(seed + 5700);
+  if (rockReady()) {
+    // 바위 스캔(v3.55): 큰 바위 하나(변형마다 다른 스캔) + 곁돌 둘
+    addRock(add, ['boulder_a', 'boulder_b', 'moss_b'][(seed - 1) % 3], { y: -0.15, ry: R() * 6, s: 1.3 });
+    for (let i = 0; i < 2; i++) addRock(add, i ? 'peb_a' : 'peb_b', { x: (R() - 0.5) * 3.2, z: (R() - 0.5) * 3.2, y: -0.08, ry: R() * 6, s: 0.45 + R() * 0.25 });
+    return { parts };
+  }
   add('rock', xf(rockGeo(seed * 31 + 1, 1, { sx: 1.25, sy: 0.85, sz: 1, detail: 2, rough: 0.34 }), { y: 0.45, ry: R() * 6 }));
   for (let i = 0; i < 2; i++) add('rockBare', xf(rockGeo(seed * 31 + 5 + i, 0.5 + R() * 0.25, { sy: 0.7, detail: 1 }), { x: (R() - 0.5) * 2.6, z: (R() - 0.5) * 2.6, y: 0.18, ry: R() * 6 }));
   return { parts };
@@ -387,5 +396,24 @@ export function vegPatch(seed = 1) {
   fence({ x: -W / 4 - 0.05, z: -D / 2 - 0.15, sx: (W / 2 + 0.1) / 2.06 });
   fence({ x: W / 4 + 0.05, z: -D / 2 - 0.15, sx: (W / 2 + 0.1) / 2.06 });
   for (const sx of [-1, 1]) fence({ x: sx * (W / 2 + 0.15), z: -0.1, ry: Math.PI / 2, sx: (D - 0.2) / 2.06 });
+  return { parts };
+}
+
+// 해안 바위(v3.55): 물가에 반쯤 잠긴 큰 바위 무리(스캔). 없으면 예전 큰 바위
+export function coastRock(seed = 1) {
+  const { parts, add } = kit();
+  const R = rng(seed + 6500);
+  if (!rockReady()) return boulder(seed);
+  addRock(add, 'coast_a', { y: -0.35, ry: R() * 6, s: 1.0 });
+  for (let i = 0; i < 2 + (seed % 2); i++) addRock(add, ['peb_a', 'peb_c', 'peb_b'][i % 3], { x: (R() - 0.5) * 4.5, z: (R() - 0.5) * 4.5, y: -0.12, ry: R() * 6, s: 0.35 + R() * 0.35 });
+  return { parts };
+}
+
+// 바위 벼랑(v3.55): 가파른 비탈에 드러난 바위 면(스캔). 앞(+z)이 비탈 아래
+export function cliffFace(seed = 1) {
+  const { parts, add } = kit();
+  const R = rng(seed + 6700);
+  if (!rockReady()) return boulder(seed);
+  addRock(add, seed % 2 ? 'face_a' : 'face_b', { y: -0.6, ry: (R() - 0.5) * 0.4, s: 1.0 });
   return { parts };
 }

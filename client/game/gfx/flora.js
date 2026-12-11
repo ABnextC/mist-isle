@@ -7,6 +7,7 @@ import { siteXZ } from '../../../core/world.js';
 import { smoothstep } from '../../../core/terrain.js';
 import { mergeVertices, toCreasedNormals } from 'three-addons';
 import { rng, xf, merge, prep, taperTube, bentPath, rockGeo, leafCard, n3 } from '../models/build.js';
+import { rockModel } from '../models/rockkit.js';
 import { AREA } from './terrain.js';
 import { natReady, natModel, natMaterials } from './natkit.js';
 
@@ -417,7 +418,7 @@ export function createFlora(scene, { hf, paths, ground, region, tier, mats, ctex
         tallGrass[RS() < 0.5 ? 0 : 1].push({ x: px, y: g.h - 0.03, z: pz, ry: RS() * 6.28, s: 0.45 + RS() * 0.25 });
       }
     }
-    const update = natFlora(scene, { R: rng(region.id.length * 31 + 5), tier, pineLists, bushLists, fernLists, flowers, rocks, mushLists, tallGrass });
+    const update = natFlora(scene, { R: rng(region.id.length * 31 + 5), tier, pineLists, bushLists, fernLists, flowers, rocks, mushLists, tallGrass, mats });
     return { update, counts: { ...counts(), nat: true } };
   }
   fernGeo.forEach((geo, i) => instanced(scene, geo, mats.fern, fernLists[i], { shadow: false }));
@@ -487,7 +488,7 @@ export function createFlora(scene, { hf, paths, ground, region, tier, mats, ctex
 // 자연 키트(v3.52): 나무·덤불·고사리·들꽃·잔돌·버섯을 Quaternius 모형으로. 자리 목록은 예전과 같고 모형만 바뀐다.
 // 나무는 가까운 것(원본)과 먼 것(natforge가 줄인 _far) 두 벌을 두고, 8m 움직일 때마다 나눠 담는다.
 const TREE_SCALE = { Pine: 1.45, CommonTree: 1.5 };
-function natFlora(scene, { R, tier, pineLists, bushLists, fernLists, flowers, rocks, mushLists, tallGrass }) {
+function natFlora(scene, { R, tier, pineLists, bushLists, fernLists, flowers, rocks, mushLists, tallGrass, mats }) {
   const M = natMaterials();
   const shadowHi = tier.rank >= 2;
   const leafDepth = { leafCommon: M.leafCommon.map, leafPine: M.leafPine.map, leafBush: M.leafBush.map, leaves: M.leaves.map, flowers: M.flowers.map };
@@ -536,8 +537,16 @@ function natFlora(scene, { R, tier, pineLists, bushLists, fernLists, flowers, ro
   put('Flower_4_Single', flowers.filter((_, i) => i % 6 === 5), { sc: 0.32 });
   put('Clover_1', flowers.filter((_, i) => i % 6 === 2 || i % 6 === 4), { sc: 0.5 });
   // 잔돌
-  put('Pebble_Round_2', rocks[0], { shadow: true, sc: 1.6 });
-  put('Pebble_Square_3', rocks[1], { shadow: true, sc: 1.8 });
+  // 잔돌: 바위 스캔이 있으면 그것으로(v3.55)
+  const putRock = (name, list, sc) => {
+    const parts = rockModel(name);
+    if (!parts || !list.length) return false;
+    const L = list.map((t) => ({ ...t, y: t.y - 0.04, s: (t.s || 1) * sc }));
+    for (const [k, g] of Object.entries(parts)) instanced(scene, g, mats['rk_' + k], L, { shadow: true });
+    return true;
+  };
+  if (!putRock('rock_a', rocks[0], 0.32)) put('Pebble_Round_2', rocks[0], { shadow: true, sc: 1.6 });
+  if (!putRock('moss_c', rocks[1], 0.3)) put('Pebble_Square_3', rocks[1], { shadow: true, sc: 1.8 });
   // 버섯은 삼각형이 많아 줄여 쓴다(화질 중간 이상, 그림자 없음)
   if (tier.rank >= 1) {
     put('Mushroom_Common', mushLists[0], { sc: 0.9 });

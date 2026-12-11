@@ -42,7 +42,7 @@ const nearPlotOf = (C, a) => nearPlot(C, a, a.house);
 import { hireable, guildLevel } from '../core/systems/guilds.js';
 import { stepText, stepGoal, questNote } from '../core/systems/quests.js';
 import { nearStory } from '../core/systems/rivals.js';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, statSync } from 'node:fs';
 import { stepWith, sanitizeCmd } from '../core/net.js';
 import { startServer } from '../server/index.js';
 import { connectNet, netGame } from '../client/game/net.js';
@@ -5160,6 +5160,27 @@ test('마을 마당(v3.54): 돌바닥 사진 질감·땅 층, 꽃밭·텃밭 모
   ok(/vec4 pathT = texture2D/.test(tr), '길 지도 A(돌바닥)를 읽는다');
   const dc = readFileSync(new URL('../client/game/models/decor.js', import.meta.url), 'utf8');
   ok(/export function flowerBed/.test(dc) && /export function vegPatch/.test(dc), '꽃밭·텃밭 모형');
+});
+
+test('바위 키트(v3.55): 스캔 바위 묶음·질감, 목록 일치, 해안·절벽 배치', () => {
+  const dir = '../client/assets/rocks/';
+  const glb = new URL(dir + 'rocks.glb', import.meta.url);
+  ok(existsSync(glb), 'rocks.glb');
+  ok(statSync(glb).size < 600 * 1024, '바위 묶음 600KB 미만');
+  const meta = JSON.parse(readFileSync(new URL(dir + 'rocks.json', import.meta.url), 'utf8')).models;
+  const rk = readFileSync(new URL('../client/game/models/rockkit.js', import.meta.url), 'utf8');
+  const list = rk.match(/ROCKS = \[([^\]]*)\]/)[1].match(/'([a-z_]+)'/g).map(x => x.slice(1, -1));
+  eq(list.slice().sort().join(), Object.keys(meta).sort().join(), 'ROCKS 목록과 묶음 내용');
+  const bin = readFileSync(glb).toString('latin1');
+  for (const k of list) {
+    ok(existsSync(new URL(dir + k + '.webp', import.meta.url)), `질감 ${k}`);
+    ok(bin.includes('__' + k), `묶음 안 노드 ${k}`);
+    ok(meta[k].tris <= 1500, `${k} 삼각형 1500 이하`);
+  }
+  const dc = readFileSync(new URL('../client/game/models/decor.js', import.meta.url), 'utf8');
+  ok(/export function coastRock/.test(dc) && /export function cliffFace/.test(dc), '해안 바위·절벽 모형');
+  const gd = readFileSync(new URL('../client/game/gfx/decor.js', import.meta.url), 'utf8');
+  ok(/coast: makeKind\(coastRock/.test(gd) && /cliff: makeKind\(cliffFace/.test(gd), '해안·절벽 배치 종류');
 });
 
 console.log(`\n${pass}개 통과, ${fail}개 실패`);

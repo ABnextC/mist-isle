@@ -5279,5 +5279,38 @@ test('짐승 키트(v3.60): 사슴·수사슴·늑대 묶음, 뼈·동작, 종�
   ok(/s\.mob/.test(readFileSync(new URL('./shots/shoot.py', import.meta.url), 'utf8')), '촬영 도구 짐승 장면');
 });
 
+test('캐릭터 마무리(v3.61): 옷 칸 지도·물들이기, 로브 자락, 모자 밑 머리 자르기, 두건', () => {
+  // 칸 지도: 옷 질감과 같은 이름 + M, 작게(512) 굽는다
+  for (const k of ['peasant', 'ranger']) {
+    const sz = statSync(new URL(`../client/assets/char/qt_${k}M.webp`, import.meta.url)).size;
+    ok(sz > 5000 && sz < 200000, `${k} 칸 지도 크기 ${sz}`);
+  }
+  ok(/def masks/.test(readFileSync(new URL('./qforge/regions.py', import.meta.url), 'utf8')), '칸 지도 굽는 도구');
+  const a = readFileSync(new URL('../client/game/models/actor.js', import.meta.url), 'utf8');
+  ok(/peasantM: 'qt_peasantM\.webp', rangerM: 'qt_rangerM\.webp'/.test(a) && /!\/N\$\|M\$\/\.test\(k\)/.test(a), '칸 지도는 선형 질감으로 읽는다');
+  ok(/function makeDyeable/.test(a) && /customProgramCacheKey = \(\) => 'qtdye'/.test(a), '물들이기 셰이더(프로그램 하나 공유)');
+  ok(/const DYE_REF = \{ qpeasant: \[0\.222, 0\.0182, 1\], qranger: \[1, 0\.097, 0\.0147\] \}/.test(a), '칸 평균 밝기(regions.py 출력과 같음)');
+  ok(/LINENS\[\(seed \* 3 \+ 2\) % LINENS\.length\]/.test(a), '마을 사람 셔츠 천 색이 시드마다 다르다');
+  ok(/npcTint = m;/.test(a) && /function dyeOuter/.test(a), 'NPC 칸 색을 칸 지도대로');
+  ok(/robeOn = QT && o\.chest === 'robe'/.test(a) && /skirtGeometry\(kind, pk\.meshes\.legs_base\.geometry, meta\.bones\)/.test(a), '로브 몸통이면 긴 자락');
+  ok(/ROBES_QT = \[/.test(a), '로브 색은 누른 짝');
+  ok(/function hairClipMaterial/.test(a) && /applyHairClip\(\);\n  \};/.test(a), '모자 속 머리 자르기(모자를 다시 지을 때마다)');
+  ok(/wrapDrop = \{ yw, top \}/.test(a), '두건은 뒤로 늘어뜨린 둥근 천');
+  ok(/f: \['long', 'long', 'buns', 'long', 'buns', 'long', 'buzzedfemale'\]/.test(a), '뒤통수가 빈 여자 머리는 무작위에서 뺀다');
+  // 자락 뼈 무게: 높이마다 합이 1(엉덩이 + 양 허벅지 + 무릎)
+  const sw = (t, sx) => {
+    const sL = Math.min(1, Math.max(0, (sx + 0.35) / 1.1)), sR = Math.min(1, Math.max(0, (-sx + 0.35) / 1.1));
+    const leg = Math.min(0.8, t * 0.95), knee = Math.max(0, t - 0.75) * 0.6;
+    const wL = leg * sL / (sL + sR || 1), wR = leg * sR / (sL + sR || 1);
+    return [1 - wL - wR, wL * (1 - knee), wR * (1 - knee), (wL + wR) * knee];
+  };
+  for (const t of [0, 0.5, 1]) for (const sx of [-1, 0, 1]) {
+    const w = sw(t, sx);
+    ok(Math.abs(w.reduce((x, y) => x + y, 0) - 1) < 1e-6 && w.every((x) => x >= 0), `자락 무게 t${t} x${sx}`);
+  }
+  ok(/s\.npc/.test(readFileSync(new URL('./shots/shoot.py', import.meta.url), 'utf8')), '촬영 도구 NPC 장면');
+  ok(/set === 'village'/.test(readFileSync(new URL('./qforge/look.html', import.meta.url), 'utf8')), '줄 세우기 마을·NPC·로브');
+});
+
 console.log(`\n${pass}개 통과, ${fail}개 실패`);
 if (fail) process.exit(1);

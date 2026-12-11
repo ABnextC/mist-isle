@@ -3,7 +3,7 @@
 <script type="importmap">{ "imports": { "three": "../../vendor/three/three.module.min.js", "three-addons": "../../vendor/three/addons.min.js" } }</script>
 <canvas id="c" width="1400" height="700"></canvas>
 <script type="module">
-// 사용: look.html?set=outfits|hairs|close  (&mhchar 로 예전 몸)
+// 사용: look.html?set=outfits|hairs|hats|village|npcs(&off=8)|robes|close  (&mhchar 로 예전 몸)
 import * as THREE from 'three';
 import { prepareActorBase, makeActorModel } from '../../client/game/models/actor.js';
 const q = new URLSearchParams(location.search);
@@ -15,14 +15,30 @@ S.add(new THREE.HemisphereLight(0xdfe8ff, 0x5a4a3a, 1.4));
 const sun = new THREE.DirectionalLight(0xfff2e0, 2.6); sun.position.set(3, 6, 5); sun.castShadow = true; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 3, bottom: -1 }); S.add(sun);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0x6b6a5a })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; S.add(ground);
 await prepareActorBase();
-const list = set === 'hats'
-  ? [['m', 'simpleparted', 'brim'], ['m', 'buzzed', 'cap'], ['m', 'simpleparted', 'straw'], ['f', 'simpleparted', 'wrap'], ['f', 'buzzedfemale', 'cap'], ['f', 'simpleparted', 'straw']].map(([b, h, hat], i) => ({ body: b, hairStyle: h, hat, seed: 3 + i * 5, o: {} }))
+// v3.61: village(마을 사람 7명, 봇과 같은 색 배열), npcs(데이터의 NPC 겉모습 8명), robes(로브 남녀)
+const TUNICS = [0x8a4f6e, 0x6e5a2e, 0x2e5a8a, 0x7a3a2a, 0x4a6a3a, 0x5a4a7a, 0x8a6a3a], TROUSERS = [0x4a4238, 0x3b3f4a, 0x5a4a38, 0x3a3a34];
+let npcs = [];
+if (set === 'npcs') {
+  const d = await (await fetch('../../data/npcs.json')).json();
+  const all = (Array.isArray(d) ? d : d.npcs || Object.values(d)).filter((n) => n.look);
+  const off = +(q.get('off') || 0);
+  npcs = all.slice(off, off + 8);
+}
+const list = set === 'village'
+  ? [0, 1, 2, 3, 4, 5, 6].map((i) => ({ body: ['f', 'm', 'm', 'f', 'm', 'f', 'm'][i], seed: 3 + i, tunic: TUNICS[i], trousers: TROUSERS[i % 4], hat: 'auto', o: {} }))
+  : set === 'npcs'
+  ? npcs.map((n) => ({ body: n.look.body || 'm', seed: n.look.seed ?? 5, hat: n.look.hat || 'auto', hairStyle: n.look.hair, tint: n.look.tint, tunic: 0x2a2624, trousers: 0x2b2724, o: { head: n.look.head || null, chest: n.look.chest || null, legs: n.look.legs || null } }))
+  : set === 'robes'
+  ? [['m', {}], ['f', {}], ['m', { chest: 'robe' }], ['f', { chest: 'robe' }], ['m', { chest: 'robe', head: 'robe' }], ['f', { chest: 'robe', head: 'robe' }]].map(([b, o], i) => ({ body: b, seed: 4 + i * 3, o }))
+  : set === 'hats'
+  ? [['m', 'simpleparted', 'brim'], ['m', 'buzzed', 'cap'], ['m', 'simpleparted', 'straw'], ['f', 'long', 'wrap'], ['f', 'buzzedfemale', 'cap'], ['f', 'buns', 'straw']].map(([b, h, hat], i) => ({ body: b, hairStyle: h, hat, seed: 3 + i * 5, o: {} }))
   : set === 'hairs'
   ? [['m', 'simpleparted'], ['m', 'buzzed'], ['m', 'long'], ['f', 'long'], ['f', 'buns'], ['f', 'buzzedfemale'], ['f', 'simpleparted']].map(([b, h], i) => ({ body: b, hairStyle: h, seed: 2 + i * 5, o: {} }))
   : [{}, { chest: 'light', legs: 'light' }, { head: 'light', chest: 'light', legs: 'light' }, { chest: 'heavy' }].flatMap((o, i) => ['m', 'f'].map((b, j) => ({ body: b, seed: 2 + i * 2 + j, o })));
 const ms = [];
 list.forEach((c, i) => {
-  const m = makeActorModel({ body: c.body, seed: c.seed, hairStyle: c.hairStyle, hat: c.hat || 'none', tunic: 0x2a6e68 });
+  const m = makeActorModel({ body: c.body, seed: c.seed, hairStyle: c.hairStyle, hat: c.hat === 'auto' ? undefined : c.hat || 'none', tunic: c.tunic ?? 0x2a6e68, trousers: c.trousers });
+  if (c.tint) m.setTints(c.tint);
   m.root.position.x = (i - (list.length - 1) / 2) * 0.85;
   m.root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   S.add(m.root); ms.push(m);
@@ -32,8 +48,8 @@ await Promise.all(ms.map((m) => m.hairWait()));
 if (q.has('nonormal')) for (const m of ms) m.root.traverse((o) => { if (o.isMesh) for (const mt of [].concat(o.material)) { mt.normalMap = null; mt.needsUpdate = true; } });
 await new Promise((r) => setTimeout(r, 1500));
 const cam = new THREE.PerspectiveCamera(30, 2, 0.1, 100);
-const close = set === 'close';
-if (close) { const i0 = +(q.get('i') || 0); const x = ms[i0].root.position.x; cam.position.set(x + 0.15, 1.6, 1.3); cam.lookAt(x, 1.5, 0); }
+const close = set === 'close' || q.has('close');
+if (close) { const i0 = +(q.get('i') || 0); const x = ms[i0].root.position.x; const cy = parseFloat(q.get('camy') || '1.6'); cam.position.set(x + 0.15, cy, 1.3); cam.lookAt(x, cy - 0.1, 0); }
 else { cam.position.set(0, 1.0, list.length * 0.85 * 0.95 + 1); cam.lookAt(0, 0.92, 0); }
 const yaw = parseFloat(q.get('yaw') || '0'); for (const m of ms) m.root.rotation.y = yaw;
 R.render(S, cam);

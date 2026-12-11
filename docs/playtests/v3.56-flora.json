@@ -1,0 +1,64 @@
+{
+ "version": "3.56",
+ "date": "2026-12-11",
+ "kind": "graphics",
+ "personas": {
+  "seeds": [
+   2026
+  ],
+  "days": 3,
+  "result": "v3.55와 같음(ms 필드만 다름)",
+  "tool": "tools/personas.js --json"
+ },
+ "render": {
+  "note": "swiftshader, 시드 7, 높음, [그리기 호출, 삼각형]",
+  "v3.55": {
+   "town": [
+    3156,
+    "6025k"
+   ],
+   "forest": [
+    2492,
+    "5580k"
+   ],
+   "field": [
+    2699,
+    "5823k"
+   ]
+  },
+  "v3.56": {
+   "town": [
+    3172,
+    "6106k"
+   ],
+   "forest": [
+    2510,
+    "5654k"
+   ],
+   "field": [
+    2718,
+    "5926k"
+   ]
+  }
+ },
+ "assets": {
+  "natureGlbMB": {
+   "v3.55": 2.7,
+   "v3.56": 3.9
+  },
+  "newModels": [
+   "TwistedTree_1",
+   "TwistedTree_3",
+   "TwistedTree_5",
+   "DeadTree_1",
+   "DeadTree_2",
+   "DeadTree_4"
+  ]
+ },
+ "tests": {
+  "new": "지역 숲(v3.56)",
+  "changed": "자연 키트(v3.52) 재질 열쇠에 barkTwisted·barkDead·leafTwisted",
+  "lint": "새 오류 없음",
+  "full": "node tools/test.js 215개 통과, 0개 실패(v3.53~56 묶어서)"
+ }
+}

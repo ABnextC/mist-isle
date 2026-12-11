@@ -5094,7 +5094,8 @@ test('자연 키트(v3.52): nature.glb 모형·먼 판·재질 열쇠·질감 �
   eq(buf.readUInt32LE(0), 0x46546c67, 'glb 머리');
   const jl = buf.readUInt32LE(12);
   const j = JSON.parse(buf.subarray(20, 20 + jl).toString('utf8'));
-  const KEYS = new Set(['bark', 'leafCommon', 'leafPine', 'leafBush', 'leaves', 'flowers', 'grass', 'mush', 'pathRocks']);
+  const KEYS = new Set(['bark', 'barkTwisted', 'barkDead', 'leafCommon', 'leafPine', 'leafBush', 'leaves', 'flowers', 'grass', 'mush', 'pathRocks']);
+  const SHARED = new Set(['leafTwisted']); // v3.56: 굽은 나무 잎은 leafBush 질감을 함께 쓴다
   const tris = {};
   for (const ri of j.scenes[0].nodes) {
     const r = j.nodes[ri];
@@ -5102,7 +5103,7 @@ test('자연 키트(v3.52): nature.glb 모형·먼 판·재질 열쇠·질감 �
     for (const ci of r.children) {
       const nd = j.nodes[ci];
       const key = nd.name.split('__').pop();
-      ok(KEYS.has(key), `${nd.name} 재질 열쇠`);
+      ok(KEYS.has(key) || SHARED.has(key), `${nd.name} 재질 열쇠`);
       const pr = j.meshes[nd.mesh].primitives[0];
       for (const a of ['POSITION', 'NORMAL', 'TEXCOORD_0', 'COLOR_0']) ok(pr.attributes[a] != null, `${nd.name} ${a}`);
       t += j.accessors[pr.indices].count / 3;
@@ -5181,6 +5182,30 @@ test('바위 키트(v3.55): 스캔 바위 묶음·질감, 목록 일치, 해안�
   ok(/export function coastRock/.test(dc) && /export function cliffFace/.test(dc), '해안 바위·절벽 모형');
   const gd = readFileSync(new URL('../client/game/gfx/decor.js', import.meta.url), 'utf8');
   ok(/coast: makeKind\(coastRock/.test(gd) && /cliff: makeKind\(cliffFace/.test(gd), '해안·절벽 배치 종류');
+});
+
+test('지역 숲(v3.56): 굽은·마른 나무, 구역별 조합, 캘 나무와 배경 구분', () => {
+  const meta = JSON.parse(readFileSync(new URL('../client/assets/nature/nature.json', import.meta.url), 'utf8')).models;
+  for (const k of ['TwistedTree_1', 'TwistedTree_3', 'TwistedTree_5', 'DeadTree_1', 'DeadTree_2', 'DeadTree_4']) {
+    ok(meta[k] > 0 && meta[k + '_far'] > 0, `자연 묶음 ${k}·먼 판`);
+    ok(meta[k + '_far'] < meta[k], `${k} 먼 판이 더 가벼움`);
+  }
+  for (const k of ['barkTwisted', 'barkDead']) ok(existsSync(new URL(`../client/assets/nature/${k}.webp`, import.meta.url)), `질감 ${k}`);
+  ok(statSync(new URL('../client/assets/nature/nature.glb', import.meta.url)).size < 4.5 * 1024 * 1024, '자연 묶음 4.5MB 미만');
+  const nk = readFileSync(new URL('../client/game/gfx/natkit.js', import.meta.url), 'utf8');
+  ok(/TEX_KEYS = \[[^\]]*'barkTwisted'[^\]]*'barkDead'/.test(nk) && /leafTwisted:/.test(nk), '자연 키트 재질');
+  const fl = readFileSync(new URL('../client/game/gfx/flora.js', import.meta.url), 'utf8');
+  const block = fl.slice(fl.indexOf('const FOREST = {'), fl.indexOf('};', fl.indexOf('const FOREST = {')));
+  const mix = Object.fromEntries([...block.matchAll(/^ {2}(\w+): (.*)$/gm)].map((m) => [m[1], m[2]]));
+  const regions = JSON.parse(readFileSync(new URL('../data/regions.json', import.meta.url), 'utf8'));
+  const list = Array.isArray(regions) ? regions : regions.regions;
+  for (const r of list) for (const z of r.zones || []) ok(mix[z.id], `구역 ${z.id}의 숲 조합`);
+  // 캘 참나무(CommonTree_1·2·4)·전나무(Pine_1~3)는 배경에 없고, 무쇠목(굽은 나무)이 사는 능선·심장 배경엔 굽은 나무가 없다
+  for (const [k, v] of Object.entries(mix)) ok(!/CommonTree_[124]'|Pine_[123]'/.test(v), `${k} 배경에 캘 나무 모형 없음`);
+  for (const k of ['ash', 'snow', 'storm', 'core']) ok(!/TW\b/.test(mix[k]), `${k} 배경에 굽은 나무 없음`);
+  const nd = readFileSync(new URL('../client/game/models/nodes.js', import.meta.url), 'utf8');
+  ok(/node_ironwood = \[natTree\('TwistedTree/.test(nd), '무쇠목은 굽은 나무');
+  ok(/export function chopMark/.test(nd) && /\['node_oak', \d+\], \['node_pine'/.test(nd), '캘 나무 밑동 표시');
 });
 
 console.log(`\n${pass}개 통과, ${fail}개 실패`);

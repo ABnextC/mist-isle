@@ -282,6 +282,9 @@ export function createFlora(scene, { hf, paths, ground, region, tier, mats, ctex
     }
   }
 
+  // 지역별 숲(v3.56): 나무마다 조합 이름을 단다(결정적: 위치로만 정함)
+  for (const list of pineLists) for (const t of list) t.mix = forestMix(region.id, zoneAt(t.z)?.id, !!t.zone);
+
   // 나무 그늘 지도: 낙엽 바닥을 깔고, 그림자 범위 밖 숲을 어둡게 한다
   if (canopy) {
     for (const list of pineLists) for (const t of list) canopy.add(t.x, t.z, 3.2 * t.s, 1);
@@ -487,11 +490,40 @@ export function createFlora(scene, { hf, paths, ground, region, tier, mats, ctex
 
 // 자연 키트(v3.52): 나무·덤불·고사리·들꽃·잔돌·버섯을 Quaternius 모형으로. 자리 목록은 예전과 같고 모형만 바뀐다.
 // 나무는 가까운 것(원본)과 먼 것(natforge가 줄인 _far) 두 벌을 두고, 8m 움직일 때마다 나눠 담는다.
-const TREE_SCALE = { Pine: 1.45, CommonTree: 1.5 };
+const TREE_SCALE = { Pine: 1.45, CommonTree: 1.5, TwistedTree: 0.72, DeadTree: 1.05 };
+// 지역별 숲(v3.56): 구역마다 배경 나무 조합이 다르다. 캘 수 있는 나무(참나무 CommonTree_1·2·4, 전나무 Pine_1~3,
+// 무쇠목 TwistedTree)와 같은 모형은 그 나무가 사는 곳의 배경에 쓰지 않아 한눈에 구분된다.
+const TW = ['TwistedTree_1', 'TwistedTree_3', 'TwistedTree_5'];
+const DEAD = ['DeadTree_1', 'DeadTree_2', 'DeadTree_4'];
+const FOREST = {
+  band: [[['Pine_4', 'Pine_5'], 0.68], [['CommonTree_3', 'CommonTree_5'], 0.24], [TW, 0.08]],
+  oakwood: [[['CommonTree_3', 'CommonTree_5'], 0.58], [['Pine_4', 'Pine_5'], 0.3], [TW, 0.12]],
+  swamp: [[TW, 0.45], [DEAD, 0.35], [['CommonTree_5'], 0.2]],
+  ash: [[DEAD, 0.75], [['Pine_5'], 0.25]],
+  snow: [[['Pine_4', 'Pine_5'], 0.88], [DEAD, 0.12]],
+  storm: [[DEAD, 0.5], [['Pine_4', 'Pine_5'], 0.5]],
+  core: [[DEAD, 0.8], [['Pine_5'], 0.2]],
+  moonlit: [[TW, 0.5], [['CommonTree_3'], 0.25], [['Pine_4'], 0.25]],
+};
+// 구역 밖(지역 가장자리 띠) 기본 조합
+const REGION_FOREST = { ember_ridge: 'ash', mist_heart: 'storm', moon_bay: 'moonlit' };
+export function forestMix(regionId, zoneId, inZone) {
+  if (zoneId && FOREST[zoneId] && (inZone || zoneId !== 'oakwood')) return zoneId;
+  return REGION_FOREST[regionId] || 'band';
+}
+function pickTree(mix, R) {
+  let r = R();
+  for (const [names, w] of FOREST[mix]) {
+    if (r < w) return names[Math.floor(R() * names.length)];
+    r -= w;
+  }
+  const last = FOREST[mix][FOREST[mix].length - 1][0];
+  return last[0];
+}
 function natFlora(scene, { R, tier, pineLists, bushLists, fernLists, flowers, rocks, mushLists, tallGrass, mats }) {
   const M = natMaterials();
   const shadowHi = tier.rank >= 2;
-  const leafDepth = { leafCommon: M.leafCommon.map, leafPine: M.leafPine.map, leafBush: M.leafBush.map, leaves: M.leaves.map, flowers: M.flowers.map };
+  const leafDepth = { leafCommon: M.leafCommon.map, leafPine: M.leafPine.map, leafBush: M.leafBush.map, leafTwisted: M.leafBush.map, leaves: M.leaves.map, flowers: M.flowers.map };
   // 모형 하나를 재질 조각마다 인스턴스로
   const put = (name, list, { shadow = false, sc = 1 } = {}) => {
     const parts = natModel(name);
@@ -502,10 +534,9 @@ function natFlora(scene, { R, tier, pineLists, bushLists, fernLists, flowers, ro
   // 나무: 띠 숲은 전나무가 많고, 안쪽 숲은 활엽수가 많다
   const trees = {};
   for (const t of pineLists.flat()) {
-    const broad = R() < (t.zone ? 0.6 : 0.25);
-    const fam = broad ? 'CommonTree' : 'Pine';
-    const name = `${fam}_${1 + Math.floor(R() * 5)}`;
-    (trees[name] ||= []).push({ ...t, y: t.y + 0.15, s: t.s * TREE_SCALE[fam] * (0.9 + R() * 0.2) });
+    const name = pickTree(t.mix || 'band', R);
+    const fam = name.split('_')[0];
+    (trees[name] ||= []).push({ ...t, y: t.y + (fam === 'DeadTree' ? 0.05 : 0.15), s: t.s * TREE_SCALE[fam] * (0.9 + R() * 0.2) });
   }
   // 낮은 화질은 가까운 나무도 줄인 판으로 그린다
   const nearR = tier.rank >= 1 ? (tier.nearCrown ?? 55) : 0;

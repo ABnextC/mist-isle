@@ -10,6 +10,12 @@
   "Pine_3": 4964,
   "Pine_4": 3370,
   "Pine_5": 1646,
+  "TwistedTree_1": 7746,
+  "TwistedTree_3": 7535,
+  "TwistedTree_5": 6731,
+  "DeadTree_1": 3806,
+  "DeadTree_2": 3972,
+  "DeadTree_4": 3279,
   "Bush_Common": 900,
   "Bush_Common_Flowers": 1368,
   "Fern_1": 288,
@@ -37,7 +43,13 @@
   "Pine_2_far": 656,
   "Pine_3_far": 463,
   "Pine_4_far": 929,
-  "Pine_5_far": 803
+  "Pine_5_far": 803,
+  "TwistedTree_1_far": 2597,
+  "TwistedTree_3_far": 2480,
+  "TwistedTree_5_far": 2341,
+  "DeadTree_1_far": 647,
+  "DeadTree_2_far": 671,
+  "DeadTree_4_far": 646
  },
  "source": "Quaternius Stylized Nature MegaKit [Standard] (CC0)"
 }

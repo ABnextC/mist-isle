@@ -217,7 +217,7 @@ function instanced(scene, geo, mat, list, { shadow = false, depthMap = null } = 
   return m;
 }
 
-export function createFlora(scene, { hf, paths, ground, region, tier, mats, ctex, game }) {
+export function createFlora(scene, { hf, paths, ground, region, tier, mats, ctex, game, renderer = null }) {
   const groundAt = (_hf, _paths, x, z) => ground.groundAt(x, z);
   const canopy = ground.canopy;
   const R = rng(region.id.length * 9973 + 17);
@@ -480,7 +480,8 @@ export function createFlora(scene, { hf, paths, ground, region, tier, mats, ctex
       if (parts) for (const [kk, g] of Object.entries(parts)) instanced(scene, g, mats['rk_' + kk], list, { shadow: tier.id !== 'low' });
     }
     const update = natFlora(scene, { R: rng(region.id.length * 31 + 5), tier, pineLists, bushLists, fernLists, flowers, rocks, mushLists, tallGrass, mats });
-    return { update, counts: { ...counts(), nat: true } };
+    const farN = tier.farForest && renderer && ground.outer ? farForest(scene, renderer, region, tier, ground.outer) : 0;
+    return { update, counts: { ...counts(), nat: true, farForest: farN } };
   }
   fernGeo.forEach((geo, i) => instanced(scene, geo, mats.fern, fernLists[i], { shadow: false }));
 
@@ -705,4 +706,90 @@ function natFlora(scene, { R, tier, pineLists, bushLists, fernLists, flowers, ro
       }
     }
   };
+}
+
+// 먼 숲 판자(v3.59, 최고·높음): 섬 밖 먼 산줄기에 나무를 엇갈린 판 두 장으로 세운다(나무 하나에 삼각형 4개).
+// 판 그림은 불러올 때 먼 나무 모형(_far)을 옆에서 한 번 찍어 만든다. 빛 없이 바탕색만 찍고, 빛은 장면에서 받는다.
+const FAR_KINDS = { band: ['Pine_4', 'Pine_5', 'CommonTree_3', 'CommonTree_5'], ash: ['DeadTree_1', 'Pine_5'], storm: ['DeadTree_2', 'Pine_4'], moonlit: ['TwistedTree_1', 'CommonTree_3'] };
+function bakeBillboard(renderer, name) {
+  const parts = natModel(name + '_far');
+  if (!parts) return null;
+  const M = natMaterials();
+  const sc = new THREE.Scene();
+  const box = new THREE.Box3();
+  const tmpMats = [];
+  for (const [k, g] of Object.entries(parts)) {
+    const src = M[k] || {};
+    const b = new THREE.MeshBasicMaterial({ map: src.map || null, color: src.color ? src.color.clone() : new THREE.Color(1, 1, 1), alphaTest: src.map ? 0.45 : 0, side: THREE.DoubleSide });
+    tmpMats.push(b);
+    sc.add(new THREE.Mesh(g, b));
+    if (!g.boundingBox) g.computeBoundingBox();
+    box.union(g.boundingBox);
+  }
+  const cx = (box.min.x + box.max.x) / 2;
+  const hw = Math.max((box.max.x - box.min.x) / 2, (box.max.z - box.min.z) / 2, (box.max.y - box.min.y) / 4) * 1.02;
+  const cam = new THREE.OrthographicCamera(-hw, hw, 2 * hw, -2 * hw, 0.1, 400);
+  cam.position.set(cx, box.min.y + 2 * hw, (box.min.z + box.max.z) / 2 + 200);
+  cam.lookAt(cx, box.min.y + 2 * hw, (box.min.z + box.max.z) / 2);
+  const rt = new THREE.WebGLRenderTarget(256, 512, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+  const prevT = renderer.getRenderTarget();
+  const prevC = renderer.getClearColor(new THREE.Color());
+  const prevA = renderer.getClearAlpha();
+  const prevSh = renderer.shadowMap.autoUpdate;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.setRenderTarget(rt);
+  renderer.setClearColor(0x3a4630, 0); // 잎 가장자리가 검게 번지지 않게 비슷한 빛깔로 비운다
+  renderer.clear();
+  renderer.render(sc, cam);
+  renderer.setRenderTarget(prevT);
+  renderer.setClearColor(prevC, prevA);
+  renderer.shadowMap.autoUpdate = prevSh;
+  for (const m of tmpMats) m.dispose();
+  // 엇갈린 판 두 장. 법선은 위쪽으로 기울여 해가 높을 때 수관처럼 밝게 받는다
+  const w = 2 * hw;
+  const h = 4 * hw;
+  const a = new THREE.PlaneGeometry(w, h);
+  a.translate(cx, box.min.y + h / 2, 0);
+  const b = a.clone();
+  b.rotateY(Math.PI / 2);
+  const geo = merge([a, b]);
+  const nor = geo.attributes.normal;
+  for (let i = 0; i < nor.count; i++) nor.setXYZ(i, nor.getX(i) * 0.35, 0.94, nor.getZ(i) * 0.35);
+  // 찍은 바탕색은 그늘 없는 잎빛이라 실제 숲보다 밝다. 숲 속 그늘만큼 눌러 준다
+  const mat = new THREE.MeshLambertMaterial({ map: rt.texture, color: new THREE.Color(0.55, 0.58, 0.55), alphaTest: 0.4, side: THREE.DoubleSide });
+  return { geo, mat };
+}
+function farForest(scene, renderer, region, tier, O) {
+  const kinds = FAR_KINDS[forestMix(region.id, null, false)] || FAR_KINDS.band;
+  const boards = kinds.map((k) => bakeBillboard(renderer, k));
+  const lists = kinds.map(() => []);
+  const RF = rng(hashStr(region.id) + 5150);
+  const FS = tier.farForest;
+  const end = O.z0 + O.step * O.n;
+  for (let z = O.z0 + FS; z < end - FS; z += FS) {
+    for (let x = O.x0 + FS; x < O.x0 + O.step * O.n - FS; x += FS) {
+      const px = x + (RF() - 0.5) * FS * 0.9;
+      const pz = z + (RF() - 0.5) * FS * 0.9;
+      const r = RF();
+      const ki = Math.floor(RF() * kinds.length);
+      const s0 = RF();
+      if (O.inside(px, pz)) continue;
+      const g = O.sample(px, pz);
+      if (!g || g.h < 3 || g.ny < 0.85) continue; // 바닷가·바위 벽은 비운다
+      // 숲과 빈 풀밭이 덩어리로 갈리게: 느린 물결 두 개를 곱한 밀도
+      const dens = 0.5 + 0.5 * Math.sin(px * 0.011 + Math.sin(pz * 0.013) * 2.2) * Math.cos(pz * 0.009 - Math.sin(px * 0.008) * 1.8);
+      if (r > 0.15 + dens * 1.1) continue;
+      if (g.h > 48 && r < smoothstep(48, 80, g.h) + 0.15) continue; // 높은 능선 위로는 드물게
+      const fam = kinds[ki].split('_')[0];
+      lists[ki].push({ x: px, y: g.h - 0.8, z: pz, ry: s0 * 6.28, s: (1.0 + s0 * 0.5) * TREE_SCALE[fam] });
+    }
+  }
+  let n = 0;
+  boards.forEach((bd, i) => {
+    if (!bd || !lists[i].length) return;
+    const m = instanced(scene, bd.geo, bd.mat, lists[i], { shadow: false });
+    m.receiveShadow = false;
+    n += lists[i].length;
+  });
+  return n;
 }

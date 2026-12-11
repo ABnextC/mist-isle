@@ -559,7 +559,37 @@ function outerGeometry(terrain) {
     p.setXYZ(i, x, inside ? h - 6 : h, z);
   }
   geo.computeVertexNormals();
+  // 먼 숲(v3.59)이 굵은 격자 면 위에 서도록 꼭짓점 높이·법선 y를 칸 번호로 남긴다
+  const N1 = n + 1;
+  const H = new Float32Array(N1 * N1);
+  const NY = new Float32Array(N1 * N1);
+  const nr = geo.attributes.normal;
+  for (let i = 0; i < p.count; i++) {
+    const ix = Math.round((p.getX(i) - x0) / step);
+    const iz = Math.round((p.getZ(i) - z0) / step);
+    H[iz * N1 + ix] = p.getY(i);
+    NY[iz * N1 + ix] = nr.getY(i);
+  }
+  geo.userData.grid = { x0, z0, step, n, H, NY, inside: (x, z) => x > AREA.x0 - step && x < AREA.x0 + AREA.size + step && z > AREA.z0 - step && z < AREA.z0 + AREA.size + step };
   return geo;
+}
+
+// 바깥 먼 땅 표본(v3.59): 칸 네 꼭짓점을 이어 높이와 법선 y를 얻는다(격자 밖이면 null)
+function outerSampler(grid) {
+  const { x0, z0, step, n, H, NY } = grid;
+  const N1 = n + 1;
+  return (x, z) => {
+    const fx = (x - x0) / step;
+    const fz = (z - z0) / step;
+    const ix = Math.floor(fx);
+    const iz = Math.floor(fz);
+    if (ix < 0 || iz < 0 || ix >= n || iz >= n) return null;
+    const u = fx - ix;
+    const v = fz - iz;
+    const a = iz * N1 + ix;
+    const lerp2 = (A) => (A[a] * (1 - u) + A[a + 1] * u) * (1 - v) + (A[a + N1] * (1 - u) + A[a + N1 + 1] * u) * v;
+    return { h: lerp2(H), ny: lerp2(NY) };
+  };
 }
 
 export function createTerrain(scene, { terrain, region, tier, tex }) {
@@ -572,7 +602,8 @@ export function createTerrain(scene, { terrain, region, tier, tex }) {
   mesh.receiveShadow = true;
   scene.add(mesh);
   const outerMat = terrainMaterial(tex, paths, canopy, tier, zone, region.zones?.[1] || null, region.zones?.[0] || null, true);
-  const outer = new THREE.Mesh(outerGeometry(terrain), outerMat);
+  const outerGeo = outerGeometry(terrain);
+  const outer = new THREE.Mesh(outerGeo, outerMat);
   outer.receiveShadow = false;
   scene.add(outer);
   const z2 = region.zones?.[1];
@@ -580,6 +611,7 @@ export function createTerrain(scene, { terrain, region, tier, tex }) {
   const extra = { canopy, zone, zone2: z2 ? [z2.z0, z2.fade] : null, bare: [z1?.bare || 0, z2?.bare || 0] };
   return {
     hf, paths, canopy, zone, mesh, material: mat,
+    outer: { ...outerGeo.userData.grid, sample: outerSampler(outerGeo.userData.grid) },
     groundAt: (x, z) => groundAt(hf, paths, x, z, extra),
     applyTier(t) { mat.userData.uniforms.uShadowFar.value = t.shadowRange; outerMat.userData.uniforms.uShadowFar.value = t.shadowRange; },
   };

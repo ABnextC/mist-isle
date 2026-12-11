@@ -12,7 +12,7 @@ import trimesh
 
 SRC, OUT = sys.argv[1], sys.argv[2]
 os.makedirs(OUT, exist_ok=True)
-TEX = 512
+TEX = 1024  # v3.59 PC 화질: 512 → 1024
 # 게임 이름: (원본 id, 노드 이름(없으면 첫 메시), 목표 삼각형, 채도, 밝기)
 SPECS = {
     'boulder_a': ('boulder_01', None, 1000, 0.75, 1.0),

@@ -1,4 +1,5 @@
 # 장면 촬영(v3.57): python3 tools/shots/shoot.py OUT PORT [장면 json] [이름,이름…]
+# 환경 변수: GFX(화질 단계, 기본 high), VW·VH(창 크기, 기본 960×600).
 # 정적 서버(python3 -m http.server PORT)가 필요하다. 장면마다 x 좌표로 섬(지역)이 정해지고,
 # 섬마다 새 판을 만들어 그 자리로 옮긴 뒤 저장·다시 불러와야 그 섬이 그려진다. 높음 화질, 시드 7.
 import asyncio, sys, json
@@ -7,18 +8,20 @@ ARGS = ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"
 out = sys.argv[1]; port = sys.argv[2]
 import os
 SPOTS = json.loads(open(sys.argv[3] if len(sys.argv) > 3 else os.path.join(os.path.dirname(__file__), 'scenes.json')).read())
+for s in SPOTS: s.setdefault('t', float(os.environ.get('SHOT_T', 120)))
 if len(sys.argv) > 4: SPOTS = [s for s in SPOTS if s['name'] in sys.argv[4].split(',')]
 groups = {}
 for s in SPOTS: groups.setdefault(int(s['x'] // 1000), []).append(s)
-SET = """(s)=>{const m=window.__mist,a=m.game.state.actors.p1;a.x=s.x;a.z=s.z;if(a.tx!==undefined){a.tx=s.x;a.tz=s.z;}a.path=null;a.target=null;
+# 하루 때를 고정한다(v3.59): 화질이 높을수록 느리게 그려져 게임 시계가 덜 간다. 환경 변수 SHOT_T(게임 초, 기본 120)로 맞춘다
+SET = """(s)=>{const m=window.__mist,a=m.game.state.actors.p1;m.game.state.t=s.t;a.x=s.x;a.z=s.z;if(a.tx!==undefined){a.tx=s.x;a.tz=s.z;}a.path=null;a.target=null;
  if(m.cam){m.cam.st.yaw=s.yaw;m.cam.st.pitch=s.pitch;m.cam.st.dist=s.dist;}}"""
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(args=ARGS, executable_path=os.environ.get("CHROMIUM", "/opt/pw-browsers/chromium"))
         for g, spots in groups.items():
-            ctx = await b.new_context(viewport={'width': 960, 'height': 600})
+            ctx = await b.new_context(viewport={'width': int(os.environ.get('VW', 960)), 'height': int(os.environ.get('VH', 600))})
             pg = await ctx.new_page()
-            await pg.add_init_script("localStorage.setItem('mist-isle:gfx','high');")
+            await pg.add_init_script("localStorage.setItem('mist-isle:gfx','"+os.environ.get('GFX','high')+"');")
             await pg.goto(f"http://127.0.0.1:{port}/?seed=7&fresh&nowarm")
             await pg.wait_for_function("window.__mist && window.__mist.game", timeout=900000)
             await pg.evaluate(SET, spots[0])

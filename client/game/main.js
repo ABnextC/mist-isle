@@ -156,7 +156,7 @@ async function boot() {
   const ground = createTerrain(view.scene, { terrain: game.terrain, region, tier, tex });
   const water = createWater(view.scene, { hf: ground.hf, tex, tier, still: region.zones?.find((z) => z.id === 'swamp')?.z0 ?? 1e9 });
   const rivers = createRivers(view.scene, { rivers: game.terrain.of(region.id)?.rivers, tex, tier });
-  const flora = createFlora(view.scene, { hf: ground.hf, paths: ground.paths, ground, region, tier, mats, ctex, game });
+  const flora = createFlora(view.scene, { hf: ground.hf, paths: ground.paths, ground, region, tier, mats, ctex, game, renderer: view.renderer });
   const decor = createDecor(view.scene, { hf: ground.hf, ground, region, tier, mats, game });
   const grass = createGrass(view.scene, {
     hf: ground.hf, ground, tier,

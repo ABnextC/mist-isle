@@ -255,7 +255,7 @@ export function groundAt(hf, paths, x, z, extra = null) {
   const shore = paths.coast(x, z) * sstep(1.0, 1.4, h);
   const scree = sstep(0.3, 0.42, slope) * (1 - sstep(0.52, 0.62, slope));
   const river = paths.river ? paths.river(x, z) : 0; // 강 바닥·물가는 자갈이다(v3.16)
-  let gravel = Math.max(Math.min(1, shore * sstep(0.48, 0.66, m3) + scree * sstep(0.42, 0.6, m3) * 0.8) * (1 - rock), river * (1 - rock));
+  let gravel = Math.max(Math.min(1, shore * sstep(0.48, 0.66, m3) + scree * sstep(0.42, 0.6, m3) * 0.4) * (1 - rock), river * (1 - rock));
   let dirt = Math.max(path, sstep(0.68, 0.78, m1) * 0.5) * (1 - sand) * (1 - rock);
   const rag = (m2 - 0.5) * 0.35 + (fbm3(x * 0.9 + 3.1, z * 0.9 + 3.1) - 0.5) * 0.3;
   let litter = Math.min(1, sstep(0.15, 0.55, canopy + rag) + zone * sstep(0.3, 0.55, m2) * 0.9) * (1 - sand) * (1 - rock) * (1 - path);
@@ -274,7 +274,7 @@ export function groundAt(hf, paths, x, z, extra = null) {
 // 여섯 층(풀·낙엽·흙·모래·절벽·자갈)을 텍스처 배열에서 읽고, 높이로 섞는다(돌이 흙 위로 솟고, 풀이 흙 틈을 메운다).
 // 같은 무늬가 되풀이되지 않게 구역마다 텍스처를 엇갈려 읽고(두 번 읽어 섞기), 바위는 세 방향에서 투영한다.
 const TILE = ['4.0', '3.5', '4.0', '5.0', '7.0', '3.0', '1.6'];
-function terrainMaterial(tex, paths, canopy, tier, zone = [1e9, 10], zone2 = null, zone1 = null) {
+function terrainMaterial(tex, paths, canopy, tier, zone = [1e9, 10], zone2 = null, zone1 = null, outer = false) {
   const mat = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
   const U = {
     tTerA: { value: tex.terrain.A }, tTerN: { value: tex.terrain.N },
@@ -292,6 +292,7 @@ function terrainMaterial(tex, paths, canopy, tier, zone = [1e9, 10], zone2 = nul
   };
   const anti = tier.id !== 'low';
   mat.userData.uniforms = U;
+  mat.customProgramCacheKey = () => (outer ? 'terrain-outer' : 'terrain') + tier.id; // 바깥 땅은 셰이더가 다르다(v3.57)
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     seasonUniforms(sh);
@@ -363,10 +364,11 @@ function terrainMaterial(tex, paths, canopy, tier, zone = [1e9, 10], zone2 = nul
         float zoneF2 = smoothstep(uZone2.x - uZone2.y, uZone2.x + uZone2.y, vWPos.z + (m1 - 0.5) * 10.0);
         // 층 비율(groundAt과 같은 규칙)
         float wSand = (1.0 - smoothstep(1.15, 1.85, hgt + (m2 - 0.5) * 0.7)) * (1.0 - zoneF2);
-        float wRock = clamp(smoothstep(0.42, 0.62, slope + (m1 - 0.5) * 0.15) + smoothstep(40.0, 58.0, hgt + m1 * 5.0), 0.0, 1.0);
+        // 먼 바깥 땅(v3.57)은 격자가 굵어 기울기가 무뎌진다: 더 완만한 데서부터 바위 벽으로 칠한다
+        float wRock = clamp(smoothstep(${outer ? '0.2, 0.36' : '0.42, 0.62'}, slope + (m1 - 0.5) * 0.15) + smoothstep(40.0, 58.0, hgt + m1 * 5.0), 0.0, 1.0);
         float shore = pathT.g * smoothstep(1.0, 1.4, hgt);
-        float scree = smoothstep(0.3, 0.42, slope) * (1.0 - smoothstep(0.52, 0.62, slope));
-        float wGrav = max(clamp(shore * smoothstep(0.48, 0.66, m3) + scree * smoothstep(0.42, 0.6, m3) * 0.8, 0.0, 1.0) * (1.0 - wRock), pathT.b * (1.0 - wRock));
+        float scree = ${outer ? '0.0' : 'smoothstep(0.3, 0.42, slope) * (1.0 - smoothstep(0.52, 0.62, slope))'};
+        float wGrav = max(clamp(shore * smoothstep(0.48, 0.66, m3) + scree * smoothstep(0.42, 0.6, m3) * 0.4, 0.0, 1.0) * (1.0 - wRock), pathT.b * (1.0 - wRock));
         float wDirt = max(path, smoothstep(0.68, 0.78, m1) * 0.5) * (1.0 - wSand) * (1.0 - wRock);
         float rag = (m2 - 0.5) * 0.35 + (fbm3(xz * 0.9 + 3.1) - 0.5) * 0.3;
         float wLit = clamp(smoothstep(0.15, 0.55, canopy + rag) + zoneF * smoothstep(0.3, 0.55, m2) * 0.9, 0.0, 1.0) * (1.0 - wSand) * (1.0 - wRock) * (1.0 - path);
@@ -395,7 +397,7 @@ function terrainMaterial(tex, paths, canopy, tier, zone = [1e9, 10], zone2 = nul
         vec4 rNy = rNx;
         vec4 rNz = rNx;
         if (wRock > 0.003) {
-          float rt = ${TILE[4]};
+          float rt = ${TILE[4]} * ${outer ? '3.5' : '1.0'}; // 먼 바깥 땅은 결을 크게(지층 줄이 촘촘히 반복되지 않게)
           vec4 ax = textureGrad(tTerA, vec3(vWPos.zy / rt, 4.0), dPx.zy / rt, dPy.zy / rt);
           vec4 az = textureGrad(tTerA, vec3(vWPos.xy / rt, 4.0), dPx.xy / rt, dPy.xy / rt);
           vec4 ay = textureGrad(tTopA, xz / 6.0, gDX / 6.0, gDY / 6.0);
@@ -403,6 +405,9 @@ function terrainMaterial(tex, paths, canopy, tier, zone = [1e9, 10], zone2 = nul
           rNz = textureGrad(tTerN, vec3(vWPos.xy / rt, 4.0), dPx.xy / rt, dPy.xy / rt);
           rNy = textureGrad(tTopN, xz / 6.0, gDX / 6.0, gDY / 6.0);
           rA = ax * bw.x + ay * bw.y + az * bw.z;
+          // 바위빛 얼룩(v3.57): 넓은 절벽이 한 빛깔로 이어지지 않게 밝기·빛깔을 크게 흔든다
+          float rm = fbm3(xz * 0.008 + vec2(0.0, vWPos.y * 0.01) + 61.0);
+          rA.rgb *= mix(vec3(0.82, 0.84, 0.86), vec3(1.12, 1.06, 0.98), rm);
         }
         // 높이 섞기: 비율 + 높이가 가장 큰 층 근처만 남긴다
         float s0 = wGrass > 0.003 ? A0.a + wGrass * 1.4 : -9.0;
@@ -566,7 +571,8 @@ export function createTerrain(scene, { terrain, region, tier, tex }) {
   const mesh = new THREE.Mesh(gridGeometry(hf), mat);
   mesh.receiveShadow = true;
   scene.add(mesh);
-  const outer = new THREE.Mesh(outerGeometry(terrain), mat);
+  const outerMat = terrainMaterial(tex, paths, canopy, tier, zone, region.zones?.[1] || null, region.zones?.[0] || null, true);
+  const outer = new THREE.Mesh(outerGeometry(terrain), outerMat);
   outer.receiveShadow = false;
   scene.add(outer);
   const z2 = region.zones?.[1];
@@ -575,6 +581,6 @@ export function createTerrain(scene, { terrain, region, tier, tex }) {
   return {
     hf, paths, canopy, zone, mesh, material: mat,
     groundAt: (x, z) => groundAt(hf, paths, x, z, extra),
-    applyTier(t) { mat.userData.uniforms.uShadowFar.value = t.shadowRange; },
+    applyTier(t) { mat.userData.uniforms.uShadowFar.value = t.shadowRange; outerMat.userData.uniforms.uShadowFar.value = t.shadowRange; },
   };
 }

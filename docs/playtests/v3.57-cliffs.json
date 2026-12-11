@@ -1,0 +1,43 @@
+{
+ "version": "3.57",
+ "date": "2026-12-11",
+ "kind": "graphics",
+ "personas": {
+  "seeds": [
+   2026
+  ],
+  "days": 3,
+  "result": "v3.56과 같음(ms 필드만 다름)"
+ },
+ "render": {
+  "note": "swiftshader, 시드 7, 높음",
+  "v3.56": {
+   "town": [
+    3172,
+    "6106k"
+   ]
+  },
+  "v3.57": {
+   "town": [
+    3184,
+    "6093k"
+   ],
+   "forest": [
+    2510,
+    "5640k"
+   ],
+   "field": [
+    2724,
+    "5912k"
+   ]
+  }
+ },
+ "scenes": {
+  "tool": "tools/shots/shoot.py",
+  "count": 34
+ },
+ "tests": {
+  "new": "절벽·땅 섞임(v3.57)",
+  "full": "이번엔 안 돌림(v3.56에서 215개 통과)"
+ }
+}

@@ -5208,5 +5208,19 @@ test('지역 숲(v3.56): 굽은·마른 나무, 구역별 조합, 캘 나무와 
   ok(/export function chopMark/.test(nd) && /\['node_oak', \d+\], \['node_pine'/.test(nd), '캘 나무 밑동 표시');
 });
 
+test('절벽·땅 섞임(v3.57): 절벽 사진 질감, 바깥 땅 전용 재질, 장면 촬영 세트', () => {
+  for (const c of 'cno') ok(existsSync(new URL(`../client/assets/ter/cliff_${c}.webp`, import.meta.url)), `절벽 질감 cliff_${c}`);
+  const tg = readFileSync(new URL('../client/game/gfx/texgen.js', import.meta.url), 'utf8');
+  ok(/rock: \{ src: 'cliff'/.test(tg), '바위 층은 절벽 사진 질감');
+  const tr = readFileSync(new URL('../client/game/gfx/terrain.js', import.meta.url), 'utf8');
+  ok(/customProgramCacheKey = \(\) => \(outer \? 'terrain-outer' : 'terrain'\)/.test(tr), '바깥 땅은 셰이더를 따로 굽는다');
+  ok(/terrainMaterial\([^)]*, true\);/.test(tr) && /outerGeometry\(terrain\), outerMat/.test(tr), '바깥 땅 전용 재질');
+  ok(/rA\.rgb \*= mix/.test(tr), '바위빛 얼룩');
+  const sc = JSON.parse(readFileSync(new URL('./shots/scenes.json', import.meta.url), 'utf8'));
+  ok(sc.length >= 30, `장면 ${sc.length}곳`);
+  for (const s of sc) ok(Number.isFinite(s.x) && Number.isFinite(s.z) && s.name, `장면 ${s.name} 좌표`);
+  for (const k of [0, 1, 2, 3, 4]) ok(sc.some((s) => Math.floor(s.x / 1000) === k), `섬 ${k}의 장면`);
+});
+
 console.log(`\n${pass}개 통과, ${fail}개 실패`);
 if (fail) process.exit(1);

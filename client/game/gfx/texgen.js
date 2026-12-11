@@ -16,7 +16,7 @@ const PHOTO = {
   litter: { tint: [1.5, 1.45, 1.4], nStr: 1.0 },
   dirt: { tint: [1.45, 1.4, 1.3], nStr: 1.0 },
   sand: { tint: [1.0, 0.98, 0.92], nStr: 0.8 },
-  rock: { tint: [1.5, 1.5, 1.45], nStr: 1.0 },
+  rock: { src: 'cliff', tint: [1.08, 1.1, 1.12], nStr: 1.0 }, // v3.57: Poly Haven cliff_side(CC0) 지층 절벽. 옛 rock_*은 남겨 둠
   gravel: { tint: [1.05, 1.0, 0.95], nStr: 1.0 },
   cobble: { tint: [1.08, 0.99, 0.86], nStr: 1.0 }, // v3.54: Poly Haven cobblestone_floor_01(CC0)
   // v3.48: 건물·소품(OBJECTS 이름)

@@ -59,7 +59,7 @@ export function parseNatGLB(buf) {
   return out;
 }
 
-const TEX_KEYS = ['bark', 'barkN', 'leafCommon', 'leafPine', 'leafBush', 'leaves', 'flowers', 'grass', 'mush', 'pathRocks'];
+const TEX_KEYS = ['bark', 'barkN', 'barkTwisted', 'barkDead', 'leafCommon', 'leafPine', 'leafBush', 'leaves', 'flowers', 'grass', 'mush', 'pathRocks'];
 
 export function loadNature(base = new URL('../../assets/nature/', import.meta.url).href) {
   if (loading) return loading;
@@ -107,9 +107,12 @@ export function natMaterials() {
   const T = TEX;
   MATS = {
     bark: barkMaterial(T.bark, T.barkN),
+    barkTwisted: barkMaterial(T.barkTwisted, T.barkN), // 지역별 숲(v3.56)
+    barkDead: barkMaterial(T.barkDead, T.barkN),
     leafCommon: foliageMaterial({ map: T.leafCommon, sway: 0.01, translucency: 0.45, alphaTest: 0.4, vertexColors: true }),
     leafPine: foliageMaterial({ map: T.leafPine, sway: 0.008, translucency: 0.3, alphaTest: 0.4, roughness: 0.85, vertexColors: true }),
     leafBush: foliageMaterial({ map: T.leafBush, sway: 0.1, translucency: 0.4, alphaTest: 0.4, vertexColors: true }),
+    leafTwisted: foliageMaterial({ map: T.leafBush, color: 0x8c9b78, sway: 0.03, translucency: 0.35, alphaTest: 0.4, vertexColors: true }), // 굽은 나무(v3.56)
     leaves: foliageMaterial({ map: T.leaves, sway: 0.18, translucency: 0.45, alphaTest: 0.42, vertexColors: true }),
     flowers: foliageMaterial({ map: T.flowers, sway: 0.2, translucency: 0.3, alphaTest: 0.42, vertexColors: true, seasonal: false }),
     grass: foliageMaterial({ map: T.grass, color: 0x86a04a, sway: 0.35, translucency: 0.4, alphaTest: 0.4, vertexColors: true }),

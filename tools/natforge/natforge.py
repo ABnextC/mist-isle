@@ -13,6 +13,7 @@ os.makedirs(OUT, exist_ok=True)
 # 모형 → 쓸지 여부. 재질 이름 → 게임 재질 열쇠
 MODELS = (
     [f'CommonTree_{i}' for i in range(1, 6)] + [f'Pine_{i}' for i in range(1, 6)] +
+    ['TwistedTree_1', 'TwistedTree_3', 'TwistedTree_5', 'DeadTree_1', 'DeadTree_2', 'DeadTree_4'] +  # 지역별 숲(v3.56)
     ['Bush_Common', 'Bush_Common_Flowers', 'Fern_1', 'Plant_1', 'Plant_1_Big', 'Plant_7', 'Plant_7_Big',
      'Clover_1', 'Flower_3_Group', 'Flower_3_Single', 'Flower_4_Single', 'Mushroom_Common', 'Mushroom_Laetiporus', 'Pebble_Round_2', 'Pebble_Square_3'] +
     ['Grass_Common_Short', 'Grass_Common_Tall', 'Grass_Wispy_Short']
@@ -30,6 +31,9 @@ LEAFG = dict(sat=1, val=1, mul=(1, 1, 1), green=(0.30, 0.42, 0.16))
 TEX = {
     'bark': ('Bark_NormalTree.png', 1024, dict(sat=0.55, val=0.72, mul=(1.0, 0.95, 0.9))),
     'barkN': ('Bark_NormalTree_Normal.png', 512, None),
+    # 지역별 숲(v3.56): 굽은 나무(늪·만·무쇠목)와 마른 나무(늪·잿빛 능선·심장)
+    'barkTwisted': ('Bark_TwistedTree.png', 512, dict(sat=0.55, val=0.72, mul=(1.0, 0.95, 0.9))),
+    'barkDead': ('Bark_DeadTree.png', 512, dict(sat=0.5, val=0.7, mul=(1.0, 0.96, 0.92))),
     'leafCommon': ('Leaves_NormalTree_C.png', 512, GREEN),
     'leafPine': ('Leaf_Pine_C.png', 512, dict(sat=0.6, val=0.85, mul=(0.95, 1.0, 0.92))),
     'leafBush': ('Leaves_TwistedTree_C.png', 512, LEAFG),
@@ -96,7 +100,7 @@ def comps(idx, n):
     root = np.array([f(i) for i in range(n)])
     return root
 
-def far_version(prims, seed):
+def far_version(prims, seed, cell=0.3, near=False):
     # 먼 나무: 줄기는 큰 덩이(몸통) 몇 개만, 잎 카드는 둘에 하나만 남기고 남은 카드를 키운다
     rng = np.random.default_rng(seed)
     out = []
@@ -106,7 +110,7 @@ def far_version(prims, seed):
         ids, cnt = np.unique(tri_root, return_counts=True)
         if key.startswith('bark'):
             # 꼭짓점 묶기(격자 0.3m): 같은 칸의 점을 하나로, 찌그러진 삼각형은 버린다
-            pos = at['POSITION']; cell = 0.3
+            pos = at['POSITION']
             q = np.floor(pos / cell).astype(np.int64)
             _, rep, inv = np.unique(q, axis=0, return_index=True, return_inverse=True)
             inv = inv.ravel()
@@ -116,6 +120,9 @@ def far_version(prims, seed):
             at3 = {k: v[rep] for k, v in at.items()}
             at3['POSITION'] = np.stack([np.bincount(inv, pos[:, j]) / np.bincount(inv) for j in range(3)], 1).astype(np.float32)
             out.append((key, at3, t.ravel().astype(np.uint32)))
+            continue
+        elif near:
+            out.append((key, at, idx))
             continue
         else:
             keep = set(ids[rng.random(len(ids)) < 0.5].tolist())
@@ -135,7 +142,11 @@ def far_version(prims, seed):
 FAR = [m for m in MODELS if 'Tree' in m or m.startswith('Pine')]
 stats = {}
 for name in MODELS + [m + '_far' for m in FAR]:
-    prims = far_version(load(name[:-4]), len(name)) if name.endswith('_far') else load(name)
+    prims = far_version(load(name[:-4]), len(name), cell=0.5 if name.startswith(('TwistedTree', 'DeadTree')) else 0.3) if name.endswith('_far') else load(name)
+    # 굽은·마른 나무(v3.56)는 줄기 면이 많아 가까운 판도 꼭짓점을 12cm 격자로 묶는다
+    if not name.endswith('_far') and name.startswith(('TwistedTree', 'DeadTree')): prims = far_version(prims, 0, cell=0.12, near=True)
+    # 굽은 나무 잎은 덤불과 같은 질감이지만 더 짙은 재질(leafTwisted)로 그린다
+    if name.startswith('TwistedTree'): prims = [('leafTwisted' if k == 'leafBush' else k, a, i) for k, a, i in prims]
     kids = []
     tris = 0
     for key, at, idx in prims:

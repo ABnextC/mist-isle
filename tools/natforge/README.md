@@ -3,6 +3,7 @@
 원본 zip은 저장소에 넣지 않는다. quaternius.itch.io에서 받는다(무료 Standard판, CC0).
 
 - Stylized Nature MegaKit [Standard] → `natforge.py` → `client/assets/nature/`(nature.glb·질감 webp)
+  - v3.56: 굽은 나무(TwistedTree_1·3·5)·마른 나무(DeadTree_1·2·4)를 더한다. 줄기는 가까운 판 12cm, 먼 판 50cm 격자로 묶고, 굽은 나무 잎 열쇠는 `leafTwisted`(질감은 leafBush를 함께 씀).
 - Medieval Village MegaKit [Standard] → `vtexpack.py` → `client/assets/ter/vk_roof|vk_stone|vk_plaster_{c,n,o}.webp`
 
 ## 하는 일

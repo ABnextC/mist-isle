@@ -348,13 +348,41 @@ function stoneScan(seed) {
   return Object.entries(byKey).map(([k, list]) => ({ geo: merge(list), mat: 'rk_' + k, when: 'both', shrink: 0.45 }));
 }
 
+// 나무꾼 자리 표시(v3.56): 부스러기 조각 몇 개 + 옆에 누운 짧은 통나무(껍질·흰 단면)
+export function chopMark(seed, r0 = 1) {
+  const R = rng(seed);
+  const chips = [];
+  const n = 12 + Math.floor(R() * 5);
+  for (let i = 0; i < n; i++) {
+    const a = R() * Math.PI * 2;
+    const d = r0 * (0.7 + R() * 0.8);
+    chips.push(prep(xf(new THREE.BoxGeometry(0.2 + R() * 0.12, 0.03, 0.08 + R() * 0.06), { x: Math.cos(a) * d, y: 0.02, z: Math.sin(a) * d, ry: R() * 6, rx: (R() - 0.5) * 0.4 })));
+  }
+  const a = R() * Math.PI * 2;
+  const L = 0.55 + R() * 0.2;
+  const rad = 0.2 + R() * 0.05;
+  const t = { x: Math.cos(a) * r0 * 1.35, y: rad - 0.02, z: Math.sin(a) * r0 * 1.35, ry: a + 1.2 + R() * 0.6, rz: Math.PI / 2 };
+  const side = prep(xf(new THREE.CylinderGeometry(rad, rad * 1.04, L, 9, 1, true), t));
+  const caps = [-1, 1].map((sg) => prep(xf(xf(new THREE.CircleGeometry(rad * 0.98, 9), { rx: sg * -Math.PI / 2, y: sg * L / 2 }), t)));
+  return [
+    { geo: merge(chips), mat: 'sawdust', when: 'live' },
+    { geo: side, mat: 'barkDark', when: 'live' },
+    { geo: merge(caps), mat: 'sawdust', when: 'live' },
+  ];
+}
+
 export function buildNodeModels({ far = false } = {}) {
   if (natReady()) {
     const base = buildNodeModels0();
     if (rockReady()) base.node_stone = [stoneScan(11), stoneScan(12), stoneScan(13)];
     base.node_oak = [natTree('CommonTree_1', base.node_oak[0], 0.95, far), natTree('CommonTree_2', base.node_oak[1], 0.95, far), natTree('CommonTree_4', base.node_oak[2], 0.9, far)];
     base.node_pine = [natTree('Pine_1', base.node_pine[0], 1.25, far), natTree('Pine_2', base.node_pine[1], 1.25, far), natTree('Pine_3', base.node_pine[2], 1.2, far)];
-    base.node_ironwood = [natTree('CommonTree_3', base.node_ironwood[0], 1.0, far), natTree('CommonTree_5', base.node_ironwood[1], 1.1, far)];
+    // 무쇠목(v3.56): 굽은 검은 줄기 나무로. 능선·심장 배경 숲엔 굽은 나무가 없어 한눈에 보인다
+    base.node_ironwood = [natTree('TwistedTree_1', base.node_ironwood[0], 0.5, far), natTree('TwistedTree_5', base.node_ironwood[1], 0.56, far)];
+    // 캘 수 있는 나무 표시(v3.56): 밑동에 흰 나무 부스러기와 베어 둔 통나무 토막. 배경 나무엔 없다
+    for (const [type, seed] of [['node_oak', 801], ['node_pine', 811], ['node_ironwood', 821], ['node_birch', 831]]) {
+      if (base[type]) base[type] = base[type].map((m, i) => [...m, ...chopMark(seed + i * 3, type === 'node_pine' ? 1.1 : 1)]);
+    }
     return base;
   }
   return buildNodeModels0();

@@ -5464,5 +5464,11 @@ test('심장부 영맥(v3.77): 짙푸른 덧칠은 검은 돌흙 바탕에 가�
   ok(/painted = mix\(painted, mix\(slate, veinC, vein\), blueK\)/.test(src), '돌흙 바탕 + 영맥');
 });
 
+test('비운 줄기 안쪽(v3.78): 양면 재질은 뒷면을 조금 넓게 함께 비워 안쪽이 검게 드러나지 않는다', () => {
+  const src = readFileSync(new URL('../client/game/gfx/materials.js', import.meta.url), 'utf8');
+  ok(/if \(!gl_FrontFacing\) \{\s*float lb = max\(smoothstep\(uNearFade\.w \+ 1\.0, uNearFade\.w \+ 1\.5, dl\), step\(1\.12, tl\)\)/.test(src), '시선 둘레 뒷면 1.5m 넓게');
+  ok(/if \(!gl_FrontFacing\) nf = min\(nf, smoothstep\(uNearFade\.y \+ 1\.0, uNearFade\.y \+ 1\.5, vCamZ\)\)/.test(src), '카메라 앞 뒷면도 넓게');
+});
+
 console.log(`\n${pass}개 통과, ${fail}개 실패`);
 if (fail) process.exit(1);

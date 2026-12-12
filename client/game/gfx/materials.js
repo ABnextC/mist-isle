@@ -190,7 +190,13 @@ const nearFadeGlsl = (t0 = '0.85', t1 = '1.0', cell = false) => `
             float dl = length(vLeafW - (cameraPosition + ab * tl));
             float lf = max(smoothstep(mix(uNearFade.z, uNearFade.w, 0.85), uNearFade.w, dl), smoothstep(mix(${t0}, ${t1}, 0.85), ${t1}, tl));
             nf = min(nf, lf); // v3.76: 남기던 10분의 1 점도 없앤다(테두리 띠만 남아 무엇이 있었는지 보인다)
+            // v3.78: 양면 재질(나무껍질)은 앞면을 비우면 뒷벽 안쪽이 검게 드러났다. 뒷면은 시선 둘레를 1.5m·시선 끝 너머까지 넓혀 함께 비운다
+            if (!gl_FrontFacing) {
+              float lb = max(smoothstep(uNearFade.w + 1.0, uNearFade.w + 1.5, dl), step(1.12, tl));
+              nf = min(nf, lb);
+            }
           }
+          if (!gl_FrontFacing) nf = min(nf, smoothstep(uNearFade.y + 1.0, uNearFade.y + 1.5, vCamZ));
           ${cell ? `// 잎은 화면 점무늬 대신 0.45m 덩어리로 비운다(v3.73): 반쯤 빈 곳이 망사처럼 보이지 않고 성긴 잎처럼 보인다
           vec3 cq = floor(vLeafW * 2.2);
           vec3 p3 = fract(cq * 0.1031);

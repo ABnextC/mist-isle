@@ -5294,7 +5294,7 @@ test('캐릭터 마무리(v3.61): 옷 칸 지도·물들이기, 로브 자락, �
   ok(/npcTint = m;/.test(a) && /function dyeOuter/.test(a), 'NPC 칸 색을 칸 지도대로');
   ok(/robeOn = QT && o\.chest === 'robe'/.test(a) && /skirtGeometry\(kind, pk\.meshes\.legs_base\.geometry, meta\.bones\)/.test(a), '로브 몸통이면 긴 자락');
   ok(/ROBES_QT = \[/.test(a), '로브 색은 누른 짝');
-  ok(/function hairClipMaterial/.test(a) && /applyHairClip\(\);\n  \};/.test(a), '모자 속 머리 자르기(모자를 다시 지을 때마다)');
+  ok(/function hairClipMaterial/.test(a) && /applyHairClip\(\);\n {2}\};/.test(a), '모자 속 머리 자르기(모자를 다시 지을 때마다)');
   ok(/wrapDrop = \{ yw, top \}/.test(a), '두건은 뒤로 늘어뜨린 둥근 천');
   ok(/f: \['long', 'long', 'buns', 'long', 'buns', 'long', 'buzzedfemale'\]/.test(a), '뒤통수가 빈 여자 머리는 무작위에서 뺀다');
   // 자락 뼈 무게: 높이마다 합이 1(엉덩이 + 양 허벅지 + 무릎)

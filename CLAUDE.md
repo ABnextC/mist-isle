@@ -8,3 +8,6 @@
 - `npm run codemap`: Graphify로 코드 지도(graphify-out/, 커밋 안 함)를 만든다(약 10초).
   `~/.local/bin/graphify explain "이름"`·`path "A" "B"`·`query "질문"`으로 호출 관계를 본다.
   읽기·검색을 가로채는 graphify 훅은 켜지 않는다.
+- `npm run deadcode`(2026-12-13 도입): Knip으로 아무도 안 쓰는 파일·내보내기를 찾는다(약 1초).
+  보고만 하고 실패로 치지 않는다. 진입점은 knip.json에 있다. 새 진입 html·도구를 더하면 거기에 적는다.
+  나온 이름을 지우기 전에 grep으로 테스트·도구에서 쓰는지 한 번 더 본다.

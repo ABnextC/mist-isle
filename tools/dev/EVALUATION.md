@@ -59,3 +59,13 @@ npm run codemap      # 코드 지도 → graphify-out/
 ~/.local/bin/graphify explain "craftScores"
 ~/.local/bin/graphify path "hurtActor" "gainLevelXp"
 ```
+
+## 주간 평가 2026-12-13
+전체 표는 ABnextC/game tools/dev/EVALUATION.md. 여기에는 이 저장소에 닿는 것만 적는다.
+- **Knip 75점, 도입**: `npm run deadcode`. 설치 약 3초, 점검 약 1초(실측).
+  아무 데서도 안 쓰는 내보내기 13개, 파일 안에서만 쓰는 내보내기 90개를 찾았다. 결함은 아니라 지우지 않았다.
+  예: `hasItemIcon`·`clearProps`·`setPropsFromBuffer`·`insideOf`·`inHome`·`lotStar`·`lockHint`.
+- **c8 68점, 보류**: 테스트 일부(ONLY=제작)에서 줄 47% 측정, 시간 1.6→2.8초. 전체 테스트가 15분 넘게 걸려 전체 측정은 못 했다.
+- **gltfpack 69점, 보류**: glb 4개 5.4MB→1.0MB(-cc). 다만 이름이 사라지고 meshopt 해독기가 필요해 지금 파서로 못 읽는다.
+  이름 유지·무손실(-noq -kn -km)은 12%만 준다. 로더를 손볼 때 다시 본다.
+- 함께 고친 것: `npm run lint`가 main에서 1건 실패하던 `tools/test.js` 정규식 공백(no-regex-spaces). 뜻은 같다.

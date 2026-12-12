@@ -1,0 +1,66 @@
+{
+ "version": "3.67",
+ "date": "2026-12-12",
+ "kind": "graphics",
+ "personas": {
+  "seed": 2026,
+  "days": 3,
+  "result": "v3.66과 같음(걸린 시간만 다름)"
+ },
+ "test": {
+  "new": "좌판 진열(v3.67)",
+  "pass": 1
+ },
+ "lint": "새 오류 없음",
+ "perf_high": {
+  "v3.66": {
+   "town": [
+    2470,
+    "8441k"
+   ],
+   "forest": [
+    1746,
+    "8323k"
+   ],
+   "field": [
+    2268,
+    "8253k"
+   ]
+  },
+  "v3.67": {
+   "town": [
+    2500,
+    "8463k"
+   ],
+   "forest": [
+    1756,
+    "8336k"
+   ],
+   "field": [
+    2293,
+    "8271k"
+   ]
+  }
+ },
+ "shots": [
+  "mk_light",
+  "mk_port",
+  "mk_forest",
+  "forge",
+  "kitchen",
+  "loom",
+  "sawbench",
+  "workbench",
+  "tannery",
+  "armor"
+ ],
+ "self_check_fixed": [
+  "석탄 더미 빛남",
+  "작업대 사진 멀어 다시 찍음",
+  "톱질대 통나무 겹침"
+ ],
+ "left": [
+  "과일이 공 모양",
+  "작은 방패"
+ ]
+}

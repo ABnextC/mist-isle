@@ -5214,7 +5214,7 @@ test('절벽·땅 섞임(v3.57): 절벽 사진 질감, 바깥 땅 전용 재질,
   ok(/rock: \{ src: 'cliff'/.test(tg), '바위 층은 절벽 사진 질감');
   const tr = readFileSync(new URL('../client/game/gfx/terrain.js', import.meta.url), 'utf8');
   ok(/customProgramCacheKey = \(\) => \(outer \? 'terrain-outer' : 'terrain'\)/.test(tr), '바깥 땅은 셰이더를 따로 굽는다');
-  ok(/terrainMaterial\([^)]*, true\);/.test(tr) && /new THREE.Mesh\(outerGeo, outerMat\)/.test(tr), '바깥 땅 전용 재질');
+  ok(/terrainMaterial\([^)]*, true(, SAND\[region\.id\])?\);/.test(tr) && /new THREE.Mesh\(outerGeo, outerMat\)/.test(tr), '바깥 땅 전용 재질');
   ok(/rA\.rgb \*= mix/.test(tr), '바위빛 얼룩');
   const sc = JSON.parse(readFileSync(new URL('./shots/scenes.json', import.meta.url), 'utf8'));
   ok(sc.length >= 30, `장면 ${sc.length}곳`);
@@ -5409,6 +5409,13 @@ test('카메라 앞 물체(v3.69): 마을 물체 재질도 카메라 가까이·
   ok(/addNearFade\(m\[k\], \{ near: \[0\.4, 1\.4, 1\.6, 3\.2, 0\.45, 0\.7\] \}\)/.test(src), '마을 물체는 1.4m 안·시선 둘레 카메라 쪽 절반만 비움');
   ok(/smoothstep\(uNearFade\.z, uNearFade\.w, dl\)/.test(src), '시선 둘레 반지름을 재질마다');
   for (const k of ['planks', 'plaster', 'stone', 'shingle', 'cloth', 'clothBlue']) ok(new RegExp(`'${k}'`).test(src.slice(src.lastIndexOf('v3.69'))), k + ' 포함');
+});
+
+test('잿빛 땅(v3.70): 어두운 덧칠에 결·얼룩·따뜻한 잿빛, 불 능선은 화산 모래', () => {
+  const src = readFileSync(new URL('../client/game/gfx/terrain.js', import.meta.url), 'utf8');
+  ok(/clamp\(mix\(0\.62 \+ lum \* 1\.3, 0\.3 \+ lum \* 2\.6, dark\), 0\.55, 1\.4\)/.test(src), '어두운 덧칠은 결 폭을 넓힘');
+  ok(/vec3\(0\.86, 0\.76, 0\.64\), grey/.test(src), '무채색 덧칠은 따뜻한 잿빛으로');
+  ok(/const SAND = \{ ember_ridge: \[/.test(src) && /sandCol\(A3\.rgb\)/.test(src), '불 능선 모래빛');
 });
 
 console.log(`\n${pass}개 통과, ${fail}개 실패`);

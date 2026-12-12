@@ -274,7 +274,7 @@ export function groundAt(hf, paths, x, z, extra = null) {
 // 여섯 층(풀·낙엽·흙·모래·절벽·자갈)을 텍스처 배열에서 읽고, 높이로 섞는다(돌이 흙 위로 솟고, 풀이 흙 틈을 메운다).
 // 같은 무늬가 되풀이되지 않게 구역마다 텍스처를 엇갈려 읽고(두 번 읽어 섞기), 바위는 세 방향에서 투영한다.
 const TILE = ['4.0', '3.5', '4.0', '5.0', '7.0', '3.0', '1.6'];
-function terrainMaterial(tex, paths, canopy, tier, zone = [1e9, 10], zone2 = null, zone1 = null, outer = false) {
+function terrainMaterial(tex, paths, canopy, tier, zone = [1e9, 10], zone2 = null, zone1 = null, outer = false, sand = null) {
   const mat = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
   const U = {
     tTerA: { value: tex.terrain.A }, tTerN: { value: tex.terrain.N },
@@ -288,6 +288,8 @@ function terrainMaterial(tex, paths, canopy, tier, zone = [1e9, 10], zone2 = nul
     // 구역 땅빛 덧칠(v0.9): 재·눈. a = 덮는 정도
     uPaint1: { value: new THREE.Vector4(...(zone1?.paint || [1, 1, 1, 0])) },
     uPaint2: { value: new THREE.Vector4(...(zone2?.paint || [1, 1, 1, 0])) },
+    // 섬마다 모래빛(v3.70): 불 능선은 흰 모래 대신 검은 화산 모래. a = 바꾸는 정도
+    uSand: { value: new THREE.Vector4(...(sand || [1, 1, 1, 0])) },
     uShadowFar: { value: tier.shadowRange },
   };
   const anti = tier.id !== 'low';
@@ -314,7 +316,12 @@ function terrainMaterial(tex, paths, canopy, tier, zone = [1e9, 10], zone2 = nul
         uniform vec2 uZone2;
         uniform vec4 uPaint1;
         uniform vec4 uPaint2;
+        uniform vec4 uSand;
         uniform vec3 uTint2;
+        vec3 sandCol(vec3 c) {
+          float l = dot(c, vec3(0.3, 0.59, 0.11));
+          return mix(c, uSand.rgb * (0.35 + l * 1.1), uSand.a);
+        }
         uniform float uShadowFar;
         ${NOISE}
         vec2 gDX;
@@ -451,7 +458,7 @@ function terrainMaterial(tex, paths, canopy, tier, zone = [1e9, 10], zone2 = nul
         gcol *= mix(vec3(1.0), uTint2 * mix(0.78, 1.0, smoothstep(0.1, 1.2, hgt)), zoneF2);
         vec3 lcol = A1.rgb * mix(vec3(0.72, 0.74, 0.8), vec3(1.05, 1.0, 0.95), smoothstep(0.25, 0.75, m3));
         gcol = seasonize(gcol, 1.0);
-        vec3 alb = gcol * b0 + lcol * b1 + A2.rgb * b2 + A3.rgb * b3 + rA.rgb * b4 + A5.rgb * b5 + A6.rgb * b6;
+        vec3 alb = gcol * b0 + lcol * b1 + A2.rgb * b2 + sandCol(A3.rgb) * b3 + rA.rgb * b4 + A5.rgb * b5 + A6.rgb * b6;
         // 물가는 젖어서 어둡고 매끈하다. 물속은 푸르게 가라앉는다.
         float wet = smoothstep(0.75, 0.15, hgt) * (b3 + b5 + b2 * 0.5);
         alb *= mix(1.0, 0.58, wet);
@@ -465,7 +472,17 @@ function terrainMaterial(tex, paths, canopy, tier, zone = [1e9, 10], zone2 = nul
           if (pk > 0.002) {
             vec3 pc = (uPaint1.rgb * pz1 + uPaint2.rgb * pz2) / max(pz1 + pz2, 1e-4);
             float lum = dot(alb, vec3(0.3, 0.59, 0.11));
-            vec3 painted = pc * clamp(0.62 + lum * 1.3, 0.55, 1.15);
+            // v3.70: 결을 더 살리고(밝기 폭 0.81~1.07 → 0.55~1.4) 큰 얼룩을 둔다.
+            // 어두운 덧칠(재·폭풍·심장)은 군데군데 타 들어간 갈색·검은 재가 섞인다. 눈은 그대로 희다
+            float dark = 1.0 - smoothstep(0.35, 0.6, dot(pc, vec3(0.3, 0.59, 0.11)));
+            float blot = fbm3(xz * 0.035 + 17.0);
+            pc *= mix(vec3(1.0), mix(vec3(1.18, 1.0, 0.84), vec3(0.62, 0.6, 0.6), smoothstep(0.35, 0.7, blot)), dark * 0.85);
+            pc *= mix(1.0, 0.82 + 0.3 * macro, dark);
+            // 무채색 덧칠(재)은 하늘빛에 보랏빛으로 뜬다: 더 어둡고 따뜻한 잿빛(숯·황토 기운)으로 당긴다
+            float pmx = max(pc.r, max(pc.g, pc.b));
+            float grey = smoothstep(0.82, 0.9, 1.0 - (pmx - min(pc.r, min(pc.g, pc.b))) / max(pmx, 1e-3)) * dark;
+            pc *= mix(vec3(1.0), vec3(0.86, 0.76, 0.64), grey);
+            vec3 painted = pc * clamp(mix(0.62 + lum * 1.3, 0.3 + lum * 2.6, dark), 0.55, 1.4);
             alb = mix(alb, painted, clamp(pk, 0.0, 1.0));
           }
         }
@@ -614,16 +631,19 @@ function outerSampler(grid) {
   };
 }
 
+// 섬마다 모래빛(v3.70). 불과 서리 능선은 화산섬이라 해변·마을 바닥이 검은 모래다
+const SAND = { ember_ridge: [0.16, 0.14, 0.13, 0.92] };
+
 export function createTerrain(scene, { terrain, region, tier, tex }) {
   const hf = buildHeightField(terrain, tier.terrainN);
   const paths = makePathMask(region, terrain);
   const canopy = makeCanopyMap();
   const zone = [region.zones?.[0]?.z0 ?? 1e9, region.zones?.[0]?.fade ?? 10];
-  const mat = terrainMaterial(tex, paths, canopy, tier, zone, region.zones?.[1] || null, region.zones?.[0] || null);
+  const mat = terrainMaterial(tex, paths, canopy, tier, zone, region.zones?.[1] || null, region.zones?.[0] || null, false, SAND[region.id]);
   const mesh = new THREE.Mesh(gridGeometry(hf), mat);
   mesh.receiveShadow = true;
   scene.add(mesh);
-  const outerMat = terrainMaterial(tex, paths, canopy, tier, zone, region.zones?.[1] || null, region.zones?.[0] || null, true);
+  const outerMat = terrainMaterial(tex, paths, canopy, tier, zone, region.zones?.[1] || null, region.zones?.[0] || null, true, SAND[region.id]);
   const outerGeo = outerGeometry(terrain, !region.terrain?.shape);
   const outer = new THREE.Mesh(outerGeo, outerMat);
   outer.receiveShadow = false;

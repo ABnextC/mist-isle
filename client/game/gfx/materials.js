@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { NOISE } from './glsl.js';
 
-export const G = { uTime: { value: 0 }, uWind: { value: 1 }, uDay: { value: 1 }, uSeason: { value: new THREE.Vector4(1, 1, 1, 0) }, uFrost: { value: 0 }, uRecolor: { value: 0 }, uNearFade: { value: new THREE.Vector4(2.5, 7.5, 1.6, 3.2) }, uFocus: { value: new THREE.Vector4(0, 0, 0, 0) } };
+export const G = { uTime: { value: 0 }, uWind: { value: 1 }, uDay: { value: 1 }, uSeason: { value: new THREE.Vector4(1, 1, 1, 0) }, uFrost: { value: 0 }, uRecolor: { value: 0 }, uNearFade: { value: new THREE.Vector4(3.5, 6.0, 1.6, 3.2) }, uFocus: { value: new THREE.Vector4(0, 0, 0, 0) } };
 // 계절 색(v1.8): 초록빛을 계절 색으로 옮긴다. green=1이면 초록 여부를 묻지 않고 다 옮긴다(땅 풀빛)
 export const SEASON_GLSL = `
   uniform vec4 uSeason;
@@ -188,7 +188,7 @@ const nearFadeGlsl = (t0 = '0.85', t1 = '1.0') => `
             float tl = clamp(dot(vLeafW - cameraPosition, ab) / max(dot(ab, ab), 1e-3), 0.0, 1.0);
             float dl = length(vLeafW - (cameraPosition + ab * tl));
             float lf = max(smoothstep(uNearFade.z, uNearFade.w, dl), smoothstep(${t0}, ${t1}, tl));
-            nf = min(nf, max(lf, 0.25));
+            nf = min(nf, max(lf, 0.1)); // v3.72: 4분의 1 남기던 것을 10분의 1로(반쯤 남은 점무늬가 거칠어 보였다)
           }
           float hz = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
           if (hz > nf) discard;
@@ -367,9 +367,9 @@ export function makeMaterials(tex, ctex) {
   };
   m.plasterTint = m.plaster;
   m.wreckWood = boxMaterial(tex.driftwood, { scale: 1.5, tint: 0x8a7a66 });
-  // 카메라와 나 사이 마을 물체(기둥·깃발·탑·가로등·벽)를 점무늬로 비운다(v3.69). 카메라 1.4m 안은 뚫고 들어가지 않게 비운다
+  // 카메라와 나 사이 마을 물체(기둥·깃발·탑·가로등·벽)를 점무늬로 비운다(v3.69). 카메라 2.8m 안(v3.72: 1.4m는 탑·큰 벽이 화면을 덮었다)은 비운다
   for (const k of ['planks', 'planksDark', 'plaster', 'stone', 'shingle', 'shingleWood', 'woodBox', 'barkDark', 'birch', 'iron', 'metal', 'copperMetal', 'cloth', 'clothRed', 'clothDyed', 'clothBlue', 'clothGreen', 'sailBlack', 'rope', 'painted', 'sack', 'leather', 'clay']) {
-    if (m[k]) addNearFade(m[k], { near: [0.4, 1.4, 1.6, 3.2, 0.45, 0.7] });
+    if (m[k]) addNearFade(m[k], { near: [0.8, 2.8, 3.5, 6.0, 0.35, 0.5] });
   }
   return m;
 }

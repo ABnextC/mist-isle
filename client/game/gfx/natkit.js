@@ -38,12 +38,17 @@ export function parseNatGLB(buf) {
     return out;
   };
   const out = new Map();
+  const byMesh = new Map(); // v3.80: 중간 판(_mid) 잎은 가까운 판과 같은 메시를 가리킨다 → 기하도 하나만
   for (const ri of json.scenes[0].nodes) {
     const root = json.nodes[ri];
     const parts = {};
     for (const ci of root.children || []) {
       const nd = json.nodes[ci];
       const key = nd.name.split('__').pop();
+      if (byMesh.has(nd.mesh)) {
+        parts[key] = byMesh.get(nd.mesh);
+        continue;
+      }
       const pr = json.meshes[nd.mesh].primitives[0];
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(acc(pr.attributes.POSITION), 3));
@@ -53,6 +58,7 @@ export function parseNatGLB(buf) {
       g.setIndex(new THREE.BufferAttribute(acc(pr.indices), 1));
       g.computeBoundingSphere();
       parts[key] = g;
+      byMesh.set(nd.mesh, g);
     }
     out.set(root.name, parts);
   }

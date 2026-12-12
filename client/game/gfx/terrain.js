@@ -483,6 +483,22 @@ function terrainMaterial(tex, paths, canopy, tier, zone = [1e9, 10], zone2 = nul
             float grey = smoothstep(0.82, 0.9, 1.0 - (pmx - min(pc.r, min(pc.g, pc.b))) / max(pmx, 1e-3)) * dark;
             pc *= mix(vec3(1.0), vec3(0.86, 0.76, 0.64), grey);
             vec3 painted = pc * clamp(mix(0.62 + lum * 1.3, 0.3 + lum * 2.6, dark), 0.55, 1.4);
+            // v3.77: 짙푸른 덧칠(심장부)은 땅 전체를 파랗게 칠하지 않는다. 검푸른 돌흙 바탕에 갈라진 영맥만 푸르게 빛난다
+            float blueK = smoothstep(0.3, 0.5, (pc.b - pc.r) / max(pc.b, 1e-3));
+            if (blueK > 0.001) {
+              // 등고선 하나를 가는 금으로: 화면 폭(fwidth)으로 굵기를 맞춰 평평한 곳에서도 웅덩이처럼 퍼지지 않게
+              // 잔 금으로 비틀어(0.6m 결) 매끈한 등고선이 아니라 갈라진 틈처럼, 끊겼다 이어지게
+              float n1 = fbm3(xz * 0.045 + 3.1) + (fbm3(xz * 0.21 - 5.7) - 0.5) * 0.2 + (fbm3(xz * 1.3 + 9.3) - 0.5) * 0.035;
+              float vn = abs(n1 - 0.5);
+              float fw = fwidth(n1);
+              float brk = smoothstep(0.38, 0.6, fbm3(xz * 0.11 - 2.3));
+              float vein = (1.0 - smoothstep(fw * 0.5, fw * 1.4 + 0.0015, vn)) * brk;
+              float glow = (1.0 - smoothstep(0.0, fw * 5.0 + 0.01, vn)) * 0.45 * brk;
+              vec3 slate = mix(vec3(0.25, 0.24, 0.25), vec3(0.19, 0.2, 0.22), smoothstep(0.4, 0.7, fbm3(xz * 0.08 + 7.0))) * clamp(0.55 + lum * 1.6, 0.6, 1.3) * (0.85 + 0.3 * macro);
+              slate = mix(slate, slate * vec3(0.92, 0.98, 1.12), glow);
+              vec3 veinC = vec3(0.16, 0.55, 0.95) * (0.8 + 0.4 * fbm3(xz * 0.6));
+              painted = mix(painted, mix(slate, veinC, vein), blueK);
+            }
             alb = mix(alb, painted, clamp(pk, 0.0, 1.0));
           }
         }

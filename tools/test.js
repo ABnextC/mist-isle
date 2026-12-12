@@ -5457,5 +5457,12 @@ test('비우기 자국 덜기(v3.76): 비우는 띠를 바깥 끝 15%로 좁히�
   ok(/nf = min\(nf, lf\);/.test(src) && !/max\(lf, 0\.1\)/.test(src), '남기던 10분의 1 점 없앰');
 });
 
+test('심장부 영맥(v3.77): 짙푸른 덧칠은 검은 돌흙 바탕에 가는 푸른 금으로 그린다', () => {
+  const src = readFileSync(new URL('../client/game/gfx/terrain.js', import.meta.url), 'utf8');
+  ok(/float blueK = smoothstep\(0\.3, 0\.5, \(pc\.b - pc\.r\) \/ max\(pc\.b, 1e-3\)\)/.test(src), '파랑이 센 덧칠만(폭풍·달무리는 그대로)');
+  ok(/float fw = fwidth\(n1\)/.test(src) && /smoothstep\(fw \* 0\.5, fw \* 1\.4 \+ 0\.0015, vn\)/.test(src), '화면 폭으로 맞춘 가는 금');
+  ok(/painted = mix\(painted, mix\(slate, veinC, vein\), blueK\)/.test(src), '돌흙 바탕 + 영맥');
+});
+
 console.log(`\n${pass}개 통과, ${fail}개 실패`);
 if (fail) process.exit(1);

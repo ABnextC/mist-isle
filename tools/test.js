@@ -5442,5 +5442,13 @@ test('물에 비친 구름(v3.74): 내려다보는 가까운 물만 밝은 하�
   ok(/smoothstep\(0\.2, 0\.55, dot\(geometryNormal, geometryViewDir\)\)/.test(src), '비스듬한 먼 바다는 그대로');
 });
 
+test('먼 산 바램 덜기(v3.75): 낮 안개를 엷게 하고 가까운 곳은 맑게 둔다', () => {
+  const sc = readFileSync(new URL('../client/game/scene.js', import.meta.url), 'utf8');
+  const fg = readFileSync(new URL('../client/game/gfx/fog.js', import.meta.url), 'utf8');
+  ok(/lerp\(lerp\(0\.0013, 0\.0028, st\.gold\), 0\.0085, night\)/.test(sc), '낮 안개 0.0013(밤 0.0085 그대로)');
+  ok(/float fogStart = 80\.0 \* min\(1\.0, pow\(0\.0013 \/ max\(fogDensity, 1e-4\), 2\.0\)\)/.test(fg), '엷은 안개일수록 멀리서 시작(늪·밤은 가까이)');
+  ok(/max\(fogDist - fogStart, 0\.0\)/.test(fg), '시작 거리만큼 빼고 셈');
+});
+
 console.log(`\n${pass}개 통과, ${fail}개 실패`);
 if (fail) process.exit(1);

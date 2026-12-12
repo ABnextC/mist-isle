@@ -5429,5 +5429,12 @@ test('먼 산 줄무늬(v3.71): AO는 60~140m에 걸쳐 끄고, 먼 비탈은 �
   ok(/g\.ny < 0\.72\) continue/.test(fl), '먼 숲 판자는 비탈에도');
 });
 
+test('잎 덩어리 비우기(v3.73): 잎은 화면 점무늬 대신 0.45m 덩어리로 비운다', () => {
+  const src = readFileSync(new URL('../client/game/gfx/materials.js', import.meta.url), 'utf8');
+  ok(/const NEAR_FADE_LEAF = nearFadeGlsl\('0\.85', '1\.0', true\)/.test(src), '잎 전용 비우기 글');
+  ok(/floor\(vLeafW \* 2\.2\)/.test(src) && /fract\(cq \* 0\.1031\)/.test(src), '세계 좌표 덩어리 난수(큰 좌표에도 고른 hash)');
+  ok(/\$\{NEAR_FADE_LEAF\}/.test(src), '잎 재질에 씀');
+});
+
 console.log(`\n${pass}개 통과, ${fail}개 실패`);
 if (fail) process.exit(1);

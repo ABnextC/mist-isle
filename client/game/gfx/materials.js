@@ -179,7 +179,7 @@ export function rockMaterial(t, { moss = 0.6, copper = false, iron = false, wet 
 // 잎·갈대: 알파 테스트 카드, 바람에 흔들림, 뒷면이 어두워지지 않게 한쪽 노멀을 쓴다.
 // sway: 높이 1m당 흔들림(m). 키가 클수록 많이 흔들린다.
 // 카메라 가까이·시선 둘레 나무 비우기(v3.66): 잎과 나무껍질이 같은 점무늬로 사라진다
-const nearFadeGlsl = (t0 = '0.85', t1 = '1.0') => `
+const nearFadeGlsl = (t0 = '0.85', t1 = '1.0', cell = false) => `
         {
           float nf = smoothstep(uNearFade.x, uNearFade.y, vCamZ);
           // 카메라 → 내 캐릭터 시선 둘레(나무 반지름 1.6~3.2m, 마을 물체는 카메라 쪽 절반만)의 잎도 4분의 3을 비운다
@@ -190,11 +190,16 @@ const nearFadeGlsl = (t0 = '0.85', t1 = '1.0') => `
             float lf = max(smoothstep(uNearFade.z, uNearFade.w, dl), smoothstep(${t0}, ${t1}, tl));
             nf = min(nf, max(lf, 0.1)); // v3.72: 4분의 1 남기던 것을 10분의 1로(반쯤 남은 점무늬가 거칠어 보였다)
           }
-          float hz = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+          ${cell ? `// 잎은 화면 점무늬 대신 0.45m 덩어리로 비운다(v3.73): 반쯤 빈 곳이 망사처럼 보이지 않고 성긴 잎처럼 보인다
+          vec3 cq = floor(vLeafW * 2.2);
+          vec3 p3 = fract(cq * 0.1031);
+          p3 += dot(p3, p3.zyx + 31.32);
+          float hz = fract((p3.x + p3.y) * p3.z);` : `float hz = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));`}
           if (hz > nf) discard;
         }
 `;
 const NEAR_FADE_GLSL = nearFadeGlsl();
+const NEAR_FADE_LEAF = nearFadeGlsl('0.85', '1.0', true);
 const NEAR_FADE_VS = `
         vCamZ = -mvPosition.z;
         {
@@ -278,7 +283,7 @@ export function foliageMaterial({ map = null, color = 0xffffff, sway = 0.08, alp
         #endif
         // 카메라 바로 앞 잎은 점점이 비운다(v3.66): 숲이 빽빽해져 수관이 화면을 덮지 않게(나무 잎만)
         ${nearFade ? '' : '#if 0'}
-${NEAR_FADE_GLSL}
+${NEAR_FADE_LEAF}
         ${nearFade ? '' : '#endif'}
         #include <alphatest_fragment>`)
       .replace('#include <normal_fragment_begin>', `

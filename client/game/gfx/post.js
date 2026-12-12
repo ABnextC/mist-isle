@@ -94,6 +94,13 @@ export function createPost(renderer, scene, camera) {
     if (cfg.ao && !gtao) {
       gtao = new GTAOPass(scene, camera, 1, 1, { depthTexture: depth });
       gtao.blendIntensity = 0.85;
+      // 먼 곳 AO 끄기(v3.71): 깊이 정밀도가 떨어지는 먼 비탈(150m 넘어)에 가로 줄무늬와 뿌연 막이 생겼다.
+      // 60~140m에 걸쳐 AO를 1(가림 없음)로 줄인다
+      const gm = gtao.gtaoMaterial;
+      if (gm && gm.fragmentShader.includes('ao = pow(ao, scale);')) {
+        gm.fragmentShader = gm.fragmentShader.replace('ao = pow(ao, scale);', 'ao = pow(ao, scale);\n\t\t\tao = mix(ao, 1., smoothstep(60., 140., -viewPos.z));');
+        gm.needsUpdate = true;
+      }
     }
     if (gtao && aoSamples !== cfg.aoSamples) {
       aoSamples = cfg.aoSamples;

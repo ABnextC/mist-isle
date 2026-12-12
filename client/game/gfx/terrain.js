@@ -372,7 +372,7 @@ function terrainMaterial(tex, paths, canopy, tier, zone = [1e9, 10], zone2 = nul
         // 층 비율(groundAt과 같은 규칙)
         float wSand = (1.0 - smoothstep(1.15, 1.85, hgt + (m2 - 0.5) * 0.7)) * (1.0 - zoneF2);
         // 먼 바깥 땅(v3.57)은 격자가 굵어 기울기가 무뎌진다: 더 완만한 데서부터 바위 벽으로 칠한다
-        float wRock = clamp(smoothstep(${outer ? '0.2, 0.36' : '0.42, 0.62'}, slope + (m1 - 0.5) * 0.15) + smoothstep(40.0, 58.0, hgt + m1 * 5.0), 0.0, 1.0);
+        float wRock = clamp(smoothstep(${outer ? '0.5, 0.72' : '0.42, 0.62'}, slope + (m1 - 0.5) * 0.15) + smoothstep(40.0, 58.0, hgt + m1 * 5.0), 0.0, 1.0);
         float shore = pathT.g * smoothstep(1.0, 1.4, hgt);
         float scree = ${outer ? '0.0' : 'smoothstep(0.3, 0.42, slope) * (1.0 - smoothstep(0.52, 0.62, slope))'};
         float wGrav = max(clamp(shore * smoothstep(0.48, 0.66, m3) + scree * smoothstep(0.42, 0.6, m3) * 0.4, 0.0, 1.0) * (1.0 - wRock), pathT.b * (1.0 - wRock));

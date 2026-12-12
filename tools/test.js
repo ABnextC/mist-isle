@@ -5406,7 +5406,8 @@ test('먼 절벽(v3.68): 바깥 능선이 경계에서 천천히 오르고, 섬�
 test('카메라 앞 물체(v3.69): 마을 물체 재질도 카메라 가까이·나를 가리면 점무늬로 비운다', () => {
   const src = readFileSync(new URL('../client/game/gfx/materials.js', import.meta.url), 'utf8');
   ok(/export function addNearFade\(m, \{ near = null \} = \{\}\)/.test(src), '재질마다 가까운 거리 따로');
-  ok(/addNearFade\(m\[k\], \{ near: \[0\.4, 1\.4, 1\.6, 3\.2, 0\.45, 0\.7\] \}\)/.test(src), '마을 물체는 1.4m 안·시선 둘레 카메라 쪽 절반만 비움');
+  ok(/addNearFade\(m\[k\], \{ near: \[0\.8, 2\.8, 3\.5, 6\.0, 0\.35, 0\.5\] \}\)/.test(src), '마을 물체는 2.8m 안·시선 6m 둘레 카메라 쪽 앞부분만 비움(v3.72)');
+  ok(/max\(lf, 0\.1\)/.test(src) && /Vector4\(3\.5, 6\.0, 1\.6, 3\.2\)/.test(src), '잎은 10분의 1만 남기고 3.5~6m에서 비움(v3.72)');
   ok(/smoothstep\(uNearFade\.z, uNearFade\.w, dl\)/.test(src), '시선 둘레 반지름을 재질마다');
   for (const k of ['planks', 'plaster', 'stone', 'shingle', 'cloth', 'clothBlue']) ok(new RegExp(`'${k}'`).test(src.slice(src.lastIndexOf('v3.69'))), k + ' 포함');
 });

@@ -550,11 +550,13 @@ function gridGeometry(hf) {
 }
 
 // 바깥 먼 땅: 굵은 격자. 안쪽 지형과 겹치는 곳은 땅속으로 내려 숨긴다.
-function outerGeometry(terrain) {
-  const x0 = -560;
-  const z0 = -560;
-  const size = 1520;
-  const n = 95;
+function outerGeometry(terrain, follow = true) {
+  // v3.68: 섬마다 AREA를 따라간다(예전엔 등대섬 자리에 고정이라 본섬·능선·심장 둘레엔 먼 산줄기가 없었다).
+  // 사방이 바다인 섬(terrain.shape, 달무리 만)은 예전 자리 그대로 둔다
+  const x0 = follow ? AREA.x0 - 480 : -560;
+  const z0 = follow ? AREA.z0 - 460 : -560;
+  const size = follow ? AREA.size + 960 : 1520;
+  const n = 190; // v3.68: 95 → 190칸(8m), 먼 등성이 하늘선이 덜 각지게
   const step = size / n;
   const geo = new THREE.PlaneGeometry(size, size, n, n);
   geo.rotateX(-Math.PI / 2);
@@ -569,7 +571,12 @@ function outerGeometry(terrain) {
       // 섬 밖은 가장자리에서 멀수록 높아지는 능선(v3.21): 평평한 판 대신 들쭉날쭉한 산줄기가 하늘선을 만든다
       const d = Math.max(AREA.x0 - x, x - (AREA.x0 + AREA.size), z - (AREA.z0 + AREA.size), 0);
       const ridge = 1 - Math.abs(2 * fbm3(x * 0.006 + 7, z * 0.006 - 3) - 1);
-      h = Math.max(h, 14 + 18 * fbm3(x * 0.01, z * 0.01) + Math.min(d, 280) * (0.06 + 0.2 * ridge * ridge));
+      const top = 14 + 18 * fbm3(x * 0.01, z * 0.01) + Math.min(d, 280) * (0.06 + 0.2 * ridge * ridge) + 5 * (fbm3(x * 0.045 + 3, z * 0.045 + 9) - 0.5);
+      // 먼 절벽(v3.68): 경계에서 곧바로 벽처럼 솟지 않게 55~115m에 걸쳐 골짜기·등성이로 들쭉날쭉 오른다
+      const run = 55 + 60 * fbm3(x * 0.018 + 11, z * 0.018 - 5);
+      const t = Math.min(1, d / run);
+      const k = t * t * (3 - 2 * t);
+      h = Math.max(h, h + (top - h) * k);
     }
     p.setXYZ(i, x, inside ? h - 6 : h, z);
   }
@@ -617,7 +624,7 @@ export function createTerrain(scene, { terrain, region, tier, tex }) {
   mesh.receiveShadow = true;
   scene.add(mesh);
   const outerMat = terrainMaterial(tex, paths, canopy, tier, zone, region.zones?.[1] || null, region.zones?.[0] || null, true);
-  const outerGeo = outerGeometry(terrain);
+  const outerGeo = outerGeometry(terrain, !region.terrain?.shape);
   const outer = new THREE.Mesh(outerGeo, outerMat);
   outer.receiveShadow = false;
   scene.add(outer);

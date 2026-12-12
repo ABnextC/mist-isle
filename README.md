@@ -79,6 +79,7 @@ Node 18 이상. 코어와 도구는 외부 패키지가 없다.
 - 건물(v3.65): 큰 집 지붕은 기와 줄·처마널·박공널, 2층 집은 내민 들보, 모서리는 모퉁잇돌(models/interior.js·town.js).
 - 숲·마을(v3.66): 숲이 빽빽하고 마을 둘레에 나무·집 살림이 있다. 카메라 가까이나 나를 가리는 나무는 점무늬로 비친다(gfx/materials.js addNearFade).
 - 좌판·작업대(v3.67): 좌판엔 과일·채소·다발, 작업대엔 연장 걸이·재료 더미가 놓인다(models/town.js 진열 도우미).
+- 먼 땅(v3.68): 섬마다 둘레에 먼 산줄기가 비탈로 오른다(gfx/terrain.js outerGeometry, 달무리 만 제외).
 - 짐승(v3.60): Quaternius Ultimate Animated Animal Pack(CC0, quaternius.com)의 Deer·Stag·Wolf. tools/beastforge/beastforge.py가 client/assets/beasts/로 바꾼다.
 - PC 화질(v3.59): 새 외부 자료 없음. cliff_side·cobblestone_floor_01을 2K 원본에서 다시 굽고(phtex.py 다섯째 인자), 바위·나무 질감 크기를 두 배로 올렸다.
 - 지역 숲(v3.56): 같은 Nature MegaKit의 TwistedTree_1·3·5, DeadTree_1·2·4(CC0). natforge.py가 줄기를 묶어 nature.glb에 더한다.

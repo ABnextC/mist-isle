@@ -152,6 +152,15 @@ export function createWater(scene, { hf, tex, tier, still = 1e9 }) {
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.95, 0.95), gFoam);
         diffuseColor.a = clamp(1.0 - exp(-d * 1.1) + 0.18 + gFoam, 0.0, 1.0) * smoothstep(0.0, 0.08, d + gFoam * 0.1);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, 0.7, gFoam);')
+      // 물에 비친 구름(v3.74): 하늘 반사 지도 속 구름이 아주 밝아 내려다봐도 흰 덩어리로 박혔다.
+      // 반사 밝기를 부드럽게 눌러(밝을수록 더) 하늘빛은 남기고 구름 덩어리만 가라앉힌다
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        {
+          float sl = dot(reflectedLight.indirectSpecular, vec3(0.2126, 0.7152, 0.0722));
+          // 내려다보는 가까운 물만 누른다. 비스듬한 먼 바다는 하늘빛을 그대로 비춘다
+          float down = smoothstep(0.2, 0.55, dot(geometryNormal, geometryViewDir));
+          reflectedLight.indirectSpecular *= mix(1.0, 1.0 / (1.0 + max(sl - 0.03, 0.0) * 12.0), down);
+        }`)
       .replace('#include <normal_fragment_maps>', `
         vec2 r1 = texture2D(tRipple, vWPos.xz / 9.0 + vec2(uTime * 0.021, uTime * 0.013)).xy * 2.0 - 1.0;
         vec2 r2 = texture2D(tRipple, vWPos.xz / 3.7 - vec2(uTime * 0.03, -uTime * 0.017)).xy * 2.0 - 1.0;

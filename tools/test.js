@@ -5436,5 +5436,11 @@ test('잎 덩어리 비우기(v3.73): 잎은 화면 점무늬 대신 0.45m 덩�
   ok(/\$\{NEAR_FADE_LEAF\}/.test(src), '잎 재질에 씀');
 });
 
+test('물에 비친 구름(v3.74): 내려다보는 가까운 물만 밝은 하늘 반사를 누른다', () => {
+  const src = readFileSync(new URL('../client/game/gfx/water.js', import.meta.url), 'utf8');
+  ok(/#include <lights_fragment_end>/.test(src) && /reflectedLight\.indirectSpecular \*=/.test(src), '반사 밝기 누름');
+  ok(/smoothstep\(0\.2, 0\.55, dot\(geometryNormal, geometryViewDir\)\)/.test(src), '비스듬한 먼 바다는 그대로');
+});
+
 console.log(`\n${pass}개 통과, ${fail}개 실패`);
 if (fail) process.exit(1);

@@ -5346,7 +5346,7 @@ await atest('UI 2차(v3.63): 창 글자 속 이모지를 선 아이콘으로, PC
   eq([...miss].join(''), '', '표에 없는 이모지');
   const hud = readFileSync(new URL('../client/game/hud.js', import.meta.url), 'utf8');
   ok(/node\.innerHTML = emo\(html\)/.test(hud) && /hasEmo\(text\)\) node\.innerHTML = emo\(esc\(text\)\)/.test(hud), '창·알림이 모두 emo를 거친다');
-  ok(/const CLIENT_VERSION = '3\.6\d'/.test(hud), '메뉴에 패치 판 번호');
+  ok(/const CLIENT_VERSION = '3\.\d+'/.test(hud), '메뉴에 패치 판 번호');
   const css = readFileSync(new URL('../client/game/game.css', import.meta.url), 'utf8');
   ok(/--fs: 1\.16/.test(css) && (css.match(/var\(--fs, 1\)/g) || []).length > 80, '작은 글자가 PC 배율을 탄다');
 });
@@ -5416,6 +5416,16 @@ test('잿빛 땅(v3.70): 어두운 덧칠에 결·얼룩·따뜻한 잿빛, 불 
   ok(/clamp\(mix\(0\.62 \+ lum \* 1\.3, 0\.3 \+ lum \* 2\.6, dark\), 0\.55, 1\.4\)/.test(src), '어두운 덧칠은 결 폭을 넓힘');
   ok(/vec3\(0\.86, 0\.76, 0\.64\), grey/.test(src), '무채색 덧칠은 따뜻한 잿빛으로');
   ok(/const SAND = \{ ember_ridge: \[/.test(src) && /sandCol\(A3\.rgb\)/.test(src), '불 능선 모래빛');
+});
+
+test('먼 산 줄무늬(v3.71): AO는 60~140m에 걸쳐 끄고, 먼 비탈은 풀·숲', () => {
+  const post = readFileSync(new URL('../client/game/gfx/post.js', import.meta.url), 'utf8');
+  const tr = readFileSync(new URL('../client/game/gfx/terrain.js', import.meta.url), 'utf8');
+  const fl = readFileSync(new URL('../client/game/gfx/flora.js', import.meta.url), 'utf8');
+  const add = readFileSync(new URL('../vendor/three/addons.min.js', import.meta.url), 'utf8');
+  ok(add.includes('ao = pow(ao, scale);') && /smoothstep\(60\., 140\., -viewPos\.z\)/.test(post), 'GTAO 셰이더에 거리 끄기를 꽂음');
+  ok(/outer \? '0\.5, 0\.72'/.test(tr), '먼 비탈 바위는 가파른 곳만');
+  ok(/g\.ny < 0\.72\) continue/.test(fl), '먼 숲 판자는 비탈에도');
 });
 
 console.log(`\n${pass}개 통과, ${fail}개 실패`);

@@ -1,5 +1,5 @@
 # 장면 촬영(v3.57): python3 tools/shots/shoot.py OUT PORT [장면 json] [이름,이름…]
-# 환경 변수: GFX(화질 단계, 기본 high), VW·VH(창 크기, 기본 960×600).
+# 환경 변수: GFX(화질 단계, 기본 high), VW·VH(창 크기, 기본 960×600), PRE(장면 전에 돌릴 JS 식, 점검용).
 # 정적 서버(python3 -m http.server PORT)가 필요하다. 장면마다 x 좌표로 섬(지역)이 정해지고,
 # 섬마다 새 판을 만들어 그 자리로 옮긴 뒤 저장·다시 불러와야 그 섬이 그려진다. 높음 화질, 시드 7.
 import asyncio, sys, json
@@ -32,6 +32,8 @@ async def main():
             await pg.wait_for_function("window.__mist && window.__mist.gfx && window.__mist.cam && !document.getElementById('boot')", timeout=900000)
             await pg.wait_for_timeout(3000)
             await pg.add_style_tag(content="body>*:not(canvas){visibility:hidden!important} canvas{visibility:visible!important}")
+            # 점검용(v3.71): 환경 변수 PRE의 JS 식을 장면 전에 한 번 돌린다(예: 물체 숨기기)
+            if os.environ.get('PRE'): await pg.evaluate(os.environ['PRE'])
             for s in spots:
                 await pg.evaluate(SET, s)
                 await pg.wait_for_timeout(s.get('wait', 7000))

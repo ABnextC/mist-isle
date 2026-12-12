@@ -5396,5 +5396,12 @@ test('좌판 진열(v3.67): 바구니·진열 상자·매단 다발·천·항아
   ok(/const RV = rng\(3167\)/.test(src), '좌판 진열은 따로 씨앗');
 });
 
+test('먼 절벽(v3.68): 바깥 능선이 경계에서 천천히 오르고, 섬마다 먼 땅을 둔다', () => {
+  const src = readFileSync(new URL('../client/game/gfx/terrain.js', import.meta.url), 'utf8');
+  ok(/const run = 55 \+ 60 \* fbm3/.test(src) && /h = Math\.max\(h, h \+ \(top - h\) \* k\)/.test(src), '경계에서 55~115m에 걸쳐 오름');
+  ok(/const n = 190;/.test(src), '먼 땅 격자 8m');
+  ok(/const x0 = follow \? AREA\.x0 - 480 : -560;/.test(src) && /outerGeometry\(terrain, !region\.terrain\?\.shape\)/.test(src), '섬마다 AREA를 따라감(사방 바다 섬은 그대로)');
+});
+
 console.log(`\n${pass}개 통과, ${fail}개 실패`);
 if (fail) process.exit(1);

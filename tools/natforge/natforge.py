@@ -140,16 +140,55 @@ def far_version(prims, seed, cell=0.3, near=False):
     return out
 
 FAR = [m for m in MODELS if 'Tree' in m or m.startswith('Pine')]
+# v3.80: 나무 LOD는 Blender(bpy) 줄이기로 만든다(tools/blendforge/lod.py). --grid면 예전 격자 묶기(bpy 없을 때).
+#   _mid(중간 거리): 줄기 35%, 잎 그대로. _far(먼 거리): 줄기 10%, 잎 카드 절반(전나무는 62%)을 남겨 키운다.
+#   굽은·마른 나무 가까운 판도 격자 대신 Collapse로 줄인다(굽은 70%, 마른 60%).
+USE_BLENDER = '--grid' not in sys.argv
+if USE_BLENDER:
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'blendforge'))
+    import lod as blod
+LOD_BARK = {'mid': 0.35, 'far': 0.10}
+NEAR_BARK = {'TwistedTree': 0.70, 'DeadTree': 0.60}
+
+def blender_version(name, prims, level):
+    out = []
+    fam = name.split('_')[0]
+    for key, at, idx in prims:
+        if key.startswith('bark'):
+            r = LOD_BARK.get(level, NEAR_BARK.get(fam, 1.0))
+            if r < 1:
+                at, idx, _ = blod.decimate(at, idx, r)
+        elif level == 'mid':
+            at = 'SHARE'  # 잎은 가까운 판과 같다 → 같은 메시를 가리킨다(파일·GPU 메모리 절약)
+        elif level == 'far':
+            pine = fam == 'Pine'
+            at, idx = blod.drop_cards(at, idx, 0.62 if pine else 0.5, 1.3 if pine else 1.35, len(name) + 4, comps)
+        out.append((key, at, idx))
+    return out
+
 stats = {}
-for name in MODELS + [m + '_far' for m in FAR]:
-    prims = far_version(load(name[:-4]), len(name), cell=0.5 if name.startswith(('TwistedTree', 'DeadTree')) else 0.3) if name.endswith('_far') else load(name)
-    # 굽은·마른 나무(v3.56)는 줄기 면이 많아 가까운 판도 꼭짓점을 12cm 격자로 묶는다
-    if not name.endswith('_far') and name.startswith(('TwistedTree', 'DeadTree')): prims = far_version(prims, 0, cell=0.12, near=True)
+MESH_OF, TRIS_OF = {}, {}
+NAMES = MODELS + [m + '_far' for m in FAR] + ([m + '_mid' for m in FAR] if USE_BLENDER else [])
+for name in NAMES:
+    if USE_BLENDER:
+        base = name.rsplit('_', 1)[0] if name.endswith(('_far', '_mid')) else name
+        level = name.rsplit('_', 1)[1] if base != name else 'near'
+        prims = blender_version(name, load(base), level)
+    else:
+        prims = far_version(load(name[:-4]), len(name), cell=0.5 if name.startswith(('TwistedTree', 'DeadTree')) else 0.3) if name.endswith('_far') else load(name)
+        # 굽은·마른 나무(v3.56)는 줄기 면이 많아 가까운 판도 꼭짓점을 12cm 격자로 묶는다
+        if not name.endswith('_far') and name.startswith(('TwistedTree', 'DeadTree')): prims = far_version(prims, 0, cell=0.12, near=True)
     # 굽은 나무 잎은 덤불과 같은 질감이지만 더 짙은 재질(leafTwisted)로 그린다
     if name.startswith('TwistedTree'): prims = [('leafTwisted' if k == 'leafBush' else k, a, i) for k, a, i in prims]
     kids = []
     tris = 0
+    base = name.rsplit('_', 1)[0] if name.endswith(('_far', '_mid')) else name
     for key, at, idx in prims:
+        if isinstance(at, str):  # 'SHARE': 가까운 판 메시를 그대로 가리킨다
+            nodes.append({'name': f'{name}__{key}', 'mesh': MESH_OF[(base, key)]})
+            kids.append(len(nodes) - 1)
+            tris += TRIS_OF[(base, key)]
+            continue
         pos = at['POSITION']; nor = at['NORMAL']; uv = at['TEXCOORD_0']
         col = at.get('COLOR_0')
         if col is None: col = np.ones((len(pos), 4), np.float32)
@@ -167,6 +206,7 @@ for name in MODELS + [m + '_far' for m in FAR]:
         ia = push(idx.astype(np.uint32 if big else np.uint16).reshape(-1, 1), 5125 if big else 5123, 'SCALAR', 34963)
         meshes.append({'primitives': [{'attributes': attrs, 'indices': ia}]})
         nodes.append({'name': f'{name}__{key}', 'mesh': len(meshes) - 1})
+        MESH_OF[(name, key)] = len(meshes) - 1; TRIS_OF[(name, key)] = len(idx) // 3
         kids.append(len(nodes) - 1)
         tris += len(idx) // 3
     nodes.append({'name': name, 'children': kids})

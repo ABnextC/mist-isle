@@ -16,6 +16,7 @@ COL = SC.collection
 TINT = {'planks': (1, 1, 1), 'planksDark': (1, 1, 1), 'iron': (1, 1, 1), 'rope': (1, 1, 1), 'sack': (1, 1, 1),
         'stone': (1, 1, 1), 'shingle': (1, 1, 1), 'painted': (0.04, 0.06, 0.065)}
 AO_MIN = {'painted': 1.0}  # 물낯은 그늘을 안 굽는다
+AO_FLOOR = {'rowboat': 0.8}  # v3.80: 배 안은 오목해 그늘이 너무 짙게 구워진다 → 바닥값을 올린다
 
 
 # ───────── 조각 도우미(bmesh) ─────────
@@ -308,7 +309,107 @@ def well(name='well'):
     return p
 
 
-PROPS = [barrel(), crate(), sack(), bench(), cart(), well()]
+def rowboat(name='rowboat'):
+    """쪽배(v3.80): 겹붙인 널(한쪽 다섯 줄), 갈빗대 다섯, 가로 앉을판 둘, 뱃전 테, 용골, 노 한 쌍, 뱃머리 밧줄 사리.
+    길이 2.4m(x), 폭 0.8m, 뱃전 높이 0.5m. 예전 모형은 캡슐 두 개였다."""
+    p = Prop(name); r = random.Random(8)
+    L, W, NX = 2.4, 0.4, 24
+
+    def hull(x, phi, inset=0.0):
+        u = 2 * x / L
+        w = W * max(0.0, 1 - u * u) ** 0.55
+        d = 0.36 * max(0.0, 1 - u * u) ** 0.35 + 0.02
+        top = 0.5 + 0.1 * u * u  # 뱃전이 두 끝에서 솟는다
+        return Vector((x, (w - inset) * math.cos(phi), top - (d - inset) * math.sin(phi)))
+
+    xs = [(-L / 2 + 0.02) + (L - 0.04) * i / NX for i in range(NX + 1)]
+    K = 5
+    for side in (-1, 1):
+        for k in range(K):  # 널 한 줄 = 띠 하나(겹붙임: 위 널이 아래 널을 2cm 덮는다)
+            p0, p1 = (math.pi / 2) * k / K, (math.pi / 2) * (k + 1) / K + 0.06
+            verts, faces = [], []
+            for x in xs:
+                for ph in (p0, p1):
+                    v = hull(x, ph); v.y *= side
+                    verts.append(v)
+            for i in range(NX):
+                a, b, c, d = 2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2
+                faces.append((a, d, c, b) if side > 0 else (a, b, c, d))
+            tmp = bmesh.new()
+            vs = [tmp.verts.new(v) for v in verts]
+            for f in faces: tmp.faces.new([vs[j] for j in f])
+            bmesh.ops.solidify(tmp, geom=tmp.faces[:], thickness=0.018)
+            p._take('planks', tmp, Matrix())  # 널은 밝게, 테·용골·갈빗대만 짙게
+    # 용골·이물·고물 기둥
+    p.tube('planksDark', [hull(x, math.pi / 2) - Vector((0, 0, 0.02)) for x in xs[1:-1]], 0.035, 6)
+    for s in (-1, 1):
+        p.tube('planksDark', [hull(s * (L / 2 - 0.04), a) for a in (0.0, 0.8, 1.57)], 0.04, 6)
+    # 갈빗대(안쪽 테)
+    for x in (-0.75, -0.38, 0.0, 0.38, 0.75):
+        pts = [hull(x, ph, 0.03) for ph in [math.pi / 2 * (1 - t / 6) for t in range(7)]]
+        pts = [Vector((q.x, -q.y, q.z)) for q in reversed(pts[1:])] + pts
+        p.tube('planksDark', pts, 0.022, 5)
+    # 뱃전 테
+    for side in (-1, 1):
+        p.tube('planksDark', [Vector((v.x, v.y * side, v.z + 0.015)) for v in (hull(x, 0.0) for x in xs)], 0.03, 6)
+    # 앉을판 둘
+    for x in (-0.45, 0.45):
+        w = hull(x, 0.25).y
+        p.box('planks', (0.22, 2 * w - 0.02, 0.035), T(x, 0, 0.36), seg=(1, 3, 1), bevel=0.006, jitter=0.002, seed=int(x * 10))
+    # 노 한 쌍(배 안에 비스듬히)
+    for s, z in ((-1, 0.42), (1, 0.45)):
+        a = s * 0.08
+        M = T(0.1, s * 0.12, z) @ Rz(a)
+        p.tube('planksDark', [M @ Vector((-1.0, 0, 0)), M @ Vector((0.55, 0, 0))], 0.022, 6)
+        p.box('planks', (0.5, 0.13, 0.016), M @ T(0.75, 0, 0), seg=(3, 1, 1), bevel=0.006)
+    # 노걸이(쇠)·밧줄 사리
+    for side in (-1, 1):
+        v = hull(0.0, 0.0); p.cyl('iron', 0.012, 0.012, 0.09, 6, T(0.0, side * v.y, v.z + 0.06))
+    p.torus('rope', 0.1, 0.022, 18, 5, T(0.95, 0.0, 0.33))
+    p.torus('rope', 0.075, 0.02, 16, 5, T(0.95, 0.0, 0.37))
+    lo = min(v.co.z for bm in p.bm.values() for v in bm.verts)
+    for bm in p.bm.values(): bmesh.ops.translate(bm, vec=(0, 0, -lo), verts=bm.verts)  # 용골 밑이 바닥(0)
+    return p
+
+
+def signpost(name='signpost'):
+    """이정표(v3.80): 깎은 기둥, 갓, 화살 팻말 셋(글자 홈), 못, 밑동 버팀 돌. 예전 모형은 막대 + 판 둘 + 삼각뿔."""
+    p = Prop(name); r = random.Random(9)
+    p.box('planks', (0.13, 0.13, 2.2), T(0, 0, 1.1), seg=(1, 1, 8), bevel=0.02, jitter=0.004, seed=1)
+    p.box('planksDark', (0.22, 0.22, 0.05), T(0, 0, 2.17), bevel=0.012)  # 갓
+    p.cyl('planksDark', 0.13, 0.0, 0.12, 4, T(0, 0, 2.25) @ Rz(math.pi / 4))
+    for k, (z, s, a) in enumerate(((1.9, 1, 0.12), (1.58, -1, -0.2), (1.28, 1, 0.5))):
+        M = T(0, 0, z) @ Rz(a) @ T(s * 0.08, 0, 0)
+        Lb = 0.82 - 0.06 * k
+        # 판(끝을 화살로 깎는다: 오각형 기둥)
+        hh, d = 0.11, 0.035
+        tip = s * (Lb + 0.14)
+        pts = [(0, -d, -hh), (s * Lb, -d, -hh), (tip, -d, 0), (s * Lb, -d, hh), (0, -d, hh)]
+        back = [(x, d, zz) for x, _, zz in pts]
+        n = len(pts)
+        faces = [tuple(range(n)), tuple(n + i for i in reversed(range(n)))]
+        for i in range(n):
+            j = (i + 1) % n
+            faces.append((i, j, n + j, n + i))
+        if s < 0: faces = [tuple(reversed(f)) for f in faces]
+        tmp = bmesh.new()
+        vs = [tmp.verts.new(M @ Vector(v)) for v in pts + back]
+        for f in faces: tmp.faces.new([vs[i] for i in f])
+        bmesh.ops.bevel(tmp, geom=tmp.edges[:], offset=0.006, segments=1, affect='EDGES')
+        bmesh.ops.subdivide_edges(tmp, edges=[e for e in tmp.edges if abs((e.verts[0].co - e.verts[1].co).length) > 0.3], cuts=3)
+        p._take('planks', tmp, Matrix())
+        for g in range(4):  # 글자 홈(어두운 짧은 줄)
+            p.box('painted', (0.09, 0.006, 0.018 + 0.01 * (g % 2)), M @ T(s * (0.18 + 0.15 * g), -d - 0.002, 0.01 * ((g * 7) % 3 - 1)))
+        for x in (0.05, s * (Lb - 0.06)):  # 못
+            p.cyl('iron', 0.012, 0.012, 0.01, 6, M @ T(x if x != 0.05 else s * 0.05, -d - 0.004, 0) @ Rx(math.pi / 2))
+    # 밑동 버팀 돌
+    for i in range(6):
+        a = 2 * math.pi * i / 6 + r.uniform(-0.2, 0.2)
+        p.box('stone', (0.16, 0.13, 0.1), T(0.17 * math.cos(a), 0.17 * math.sin(a), 0.04) @ Rz(a), seg=(2, 2, 1), bevel=0.03, jitter=0.01, seed=i + 90)
+    return p
+
+
+PROPS = [barrel(), crate(), sack(), bench(), cart(), well(), rowboat(), signpost()]
 
 # ───────── 짓기·그늘 굽기·내보내기 ─────────
 roots = []
@@ -348,7 +449,8 @@ for empty, obs in roots:
         tint = TINT.get(mat, (1, 1, 1))
         for d in ca.data:
             a = d.color[0]
-            k = 1.0 if os.environ.get("NOAO") else min(1.0, 0.66 + 0.42 * a)  # 그늘을 너무 까맣게 하지 않는다(게임 조명·그림자가 또 어둡게 한다)
+            fl = AO_FLOOR.get(empty.name, 0.66)
+            k = 1.0 if os.environ.get("NOAO") else min(1.0, fl + (1.08 - fl) * a)  # 그늘을 너무 까맣게 하지 않는다(게임 조명·그림자가 또 어둡게 한다)
             d.color = (tint[0] * k, tint[1] * k, tint[2] * k, 1)
 
 bpy.data.objects.remove(ground)

@@ -5017,7 +5017,7 @@ test('NPC 소품(v3.28): 앞치마·가방·망토·두건이 직업에 맞게 �
   ok(cnt.apron >= 5 && cnt.satchel >= 10 && cnt.cape >= 5 && cnt.wrap >= 5, `소품 수 ${JSON.stringify(cnt)}`);
 });
 
-test('Blender 소품(v3.50): props.glb에 소품 여섯, 재질 이름은 게임 재질, 꼭짓점 그늘 색, 크기·삼각형 한도', () => {
+test('Blender 소품(v3.50·v3.80): props.glb에 소품 여덟, 재질 이름은 게임 재질, 꼭짓점 그늘 색, 크기·삼각형 한도', () => {
   const buf = readFileSync(new URL('../client/assets/props/props.glb', import.meta.url));
   eq(buf.readUInt32LE(0), 0x46546c67, 'glb 머리');
   const jl = buf.readUInt32LE(12);
@@ -5026,9 +5026,9 @@ test('Blender 소품(v3.50): props.glb에 소품 여섯, 재질 이름은 게임
   const MATS = new Set(['planks', 'planksDark', 'iron', 'rope', 'sack', 'stone', 'shingle', 'painted']);
   const roots = j.scenes[0].nodes.map((i) => j.nodes[i]);
   const names = roots.map((n) => n.name).sort();
-  eq(names.join(','), 'barrel,bench,cart,crate,sack,well', '소품 목록');
-  const SIZE = { barrel: [0.6, 0.84], crate: [1.0, 1.0], sack: [0.4, 0.5], bench: [1.5, 0.95], cart: [2.0, 1.1], well: [1.9, 2.3] }; // [가로 최대, 높이] 대략
-  const TRI = { barrel: 1500, crate: 2500, sack: 800, bench: 1600, cart: 4500, well: 6500 };
+  eq(names.join(','), 'barrel,bench,cart,crate,rowboat,sack,signpost,well', '소품 목록');
+  const SIZE = { barrel: [0.6, 0.84], crate: [1.0, 1.0], sack: [0.4, 0.5], bench: [1.5, 0.95], cart: [2.0, 1.1], well: [1.9, 2.3], rowboat: [2.5, 0.65], signpost: [1.9, 2.4] }; // [가로 최대, 높이] 대략
+  const TRI = { barrel: 1500, crate: 2500, sack: 800, bench: 1600, cart: 4500, well: 6500, rowboat: 5000, signpost: 1600 };
   for (const r of roots) {
     let tri = 0, minY = 1e9, maxY = -1e9, maxX = 0;
     for (const ci of r.children) {
@@ -5116,10 +5116,32 @@ test('자연 키트(v3.52): nature.glb 모형·먼 판·재질 열쇠·질감 �
   for (const fam of ['CommonTree', 'Pine']) for (let i = 1; i <= 5; i++) NEED.push(`${fam}_${i}`, `${fam}_${i}_far`);
   for (const n of NEED) ok(tris[n] > 0, `모형 ${n}`);
   for (const n of Object.keys(tris).filter((k) => k.endsWith('_far'))) ok(tris[n] <= tris[n.slice(0, -4)] * 0.5, `${n} ${tris[n]} ≤ 50%`);
+  // v3.80 Blender LOD: 나무마다 중간 판(_mid)이 있고 원래보다 가볍고 먼 판보다 무겁다. 중간 판 잎은 가까운 판 메시를 함께 쓴다
+  for (const n of Object.keys(tris).filter((k) => k.endsWith('_far'))) {
+    const base = n.slice(0, -4);
+    ok(tris[base + '_mid'] > tris[n] && tris[base + '_mid'] < tris[base] * 0.85, `${base}_mid ${tris[base + '_mid']} (원래 ${tris[base]}, 먼 ${tris[n]})`);
+  }
+  const meshOf = Object.fromEntries(j.nodes.filter((nd) => nd.mesh != null).map((nd) => [nd.name, nd.mesh]));
+  eq(meshOf['CommonTree_1_mid__leafCommon'], meshOf['CommonTree_1__leafCommon'], '중간 판 잎 = 가까운 판 잎 메시');
   for (const k of KEYS) ok(existsSync(new URL(k + '.webp', dir)), `질감 ${k}`);
   for (const k of ['barkN']) ok(existsSync(new URL(k + '.webp', dir)), `법선 ${k}`);
   for (const k of ['vk_roof', 'vk_stone', 'vk_plaster']) for (const c of 'cno') ok(existsSync(new URL(`../client/assets/ter/${k}_${c}.webp`, import.meta.url)), `마을 질감 ${k}_${c}`);
   ok(buf.length < 6e6, `파일 ${buf.length}B`);
+});
+
+test('Blender LOD(v3.80): 나무 세 단계(원래·중간·먼), 화질마다 원래 모형 반경 < 가까운 나무 반경, blendforge 도구', () => {
+  const fl = readFileSync(new URL('../client/game/gfx/flora.js', import.meta.url), 'utf8');
+  ok(/put\(name \+ '_mid'/.test(fl) && /d < fullR \? 2 : d < nearR \? 1 : 0/.test(fl), 'flora가 중간 판을 거리로 고른다');
+  ok(/natModel\(Object\.keys\(trees\)\[0\] \+ '_mid'\)/.test(fl), '중간 판 없는 옛 묶음은 두 단계');
+  const q = readFileSync(new URL('../client/game/gfx/quality.js', import.meta.url), 'utf8');
+  for (const id of ['ultra', 'high', 'medium']) {
+    const m = q.match(new RegExp(`id: '${id}'[\\s\\S]*?nearCrown: (\\d+), fullCrown: (\\d+)`));
+    ok(m && +m[2] < +m[1], `${id} fullCrown < nearCrown`);
+  }
+  const nk = readFileSync(new URL('../client/game/gfx/natkit.js', import.meta.url), 'utf8');
+  ok(/byMesh\.has\(nd\.mesh\)/.test(nk), '같은 메시를 가리키는 노드는 기하 하나');
+  for (const f of ['lod.py', 'glbio.py', 'preview.py', 'lod_shot.py', 'README.md']) ok(existsSync(new URL(`blendforge/${f}`, import.meta.url)), `blendforge/${f}`);
+  ok(/import lod as blod/.test(readFileSync(new URL('natforge/natforge.py', import.meta.url), 'utf8')), 'natforge가 Blender LOD를 쓴다');
 });
 
 test('마을 키트(v3.53): village.glb 모듈·재질 열쇠·질감, 집·내부 모형이 부르는 모듈, 크기 한도', () => {
@@ -5191,7 +5213,7 @@ test('지역 숲(v3.56): 굽은·마른 나무, 구역별 조합, 캘 나무와 
     ok(meta[k + '_far'] < meta[k], `${k} 먼 판이 더 가벼움`);
   }
   for (const k of ['barkTwisted', 'barkDead']) ok(existsSync(new URL(`../client/assets/nature/${k}.webp`, import.meta.url)), `질감 ${k}`);
-  ok(statSync(new URL('../client/assets/nature/nature.glb', import.meta.url)).size < 4.5 * 1024 * 1024, '자연 묶음 4.5MB 미만');
+  ok(statSync(new URL('../client/assets/nature/nature.glb', import.meta.url)).size < 5 * 1024 * 1024, '자연 묶음 5MB 미만'); // v3.80: 중간 판(줄기만) +0.8MB
   const nk = readFileSync(new URL('../client/game/gfx/natkit.js', import.meta.url), 'utf8');
   ok(/TEX_KEYS = \[[^\]]*'barkTwisted'[^\]]*'barkDead'/.test(nk) && /leafTwisted:/.test(nk), '자연 키트 재질');
   const fl = readFileSync(new URL('../client/game/gfx/flora.js', import.meta.url), 'utf8');

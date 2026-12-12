@@ -11,17 +11,17 @@ export const TIERS = {
     // 주변 그늘(GTAO)은 반 해상도로 둔다: 전체 해상도는 먼 숲 비탈의 그늘이 옅어져 산이 뿌옇게 뜬다
     id: 'ultra', rank: 3, label: '최고', maxDpr: 2.5, ssaa: 1.5, maxPx: 8.4e6, shadow: 8192, shadowRange: 100, shadowRadius: 2.5,
     post: true, ao: true, aoSamples: 16, bloom: true, aa: 'smaa',
-    grass: 180000, grassR: 95, terrainN: 720, water: 300, flora: 1.25, nearCrown: 140, envSize: 512, texTerrain: 2048, texObject: 2048, charNear: 60, farForest: 9,
+    grass: 180000, grassR: 95, terrainN: 720, water: 300, flora: 1.25, nearCrown: 140, fullCrown: 45, envSize: 512, texTerrain: 2048, texObject: 2048, charNear: 60, farForest: 9,
   },
   high: {
     id: 'high', rank: 2, label: '높음', maxDpr: 2, maxPx: 3.7e6, shadow: 4096, shadowRange: 70, shadowRadius: 2,
     post: true, ao: true, aoSamples: 12, bloom: true, aa: 'smaa',
-    grass: 75000, grassR: 62, terrainN: 560, water: 220, flora: 1, nearCrown: 90, envSize: 256, texTerrain: 2048, texObject: 1024, charNear: 26, farForest: 14,
+    grass: 75000, grassR: 62, terrainN: 560, water: 220, flora: 1, nearCrown: 90, fullCrown: 32, envSize: 256, texTerrain: 2048, texObject: 1024, charNear: 26, farForest: 14,
   },
   medium: {
     id: 'medium', rank: 1, label: '중간', maxDpr: 1.5, maxPx: 2.2e6, shadow: 2048, shadowRange: 46, shadowRadius: 2,
     post: true, ao: false, bloom: true, aa: 'fxaa',
-    grass: 23000, grassR: 36, terrainN: 400, water: 160, flora: 0.75, nearCrown: 55, envSize: 128, texTerrain: 1024, texObject: 512, charNear: 18,
+    grass: 23000, grassR: 36, terrainN: 400, water: 160, flora: 0.75, nearCrown: 55, fullCrown: 22, envSize: 128, texTerrain: 1024, texObject: 512, charNear: 18,
   },
   low: {
     id: 'low', rank: 0, label: '낮음', maxDpr: 1.2, maxPx: 1.1e6, shadow: 1024, shadowRange: 32, shadowRadius: 2,

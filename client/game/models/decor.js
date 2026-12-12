@@ -148,6 +148,7 @@ export function bench() {
 // 이정표: 기둥에 화살 팻말 둘
 export function signpost(seed = 1) {
   const { parts, add } = kit();
+  if (addProp(add, 'signpost')) return { parts }; // Blender 이정표(v3.80)
   const R = rng(seed + 1700);
   add('barkDark', taperTube([V(0, -0.2, 0), V(0, 2.1, 0)], [0.07, 0.06], { radial: 6, vScale: 1.2, cap: true }));
   for (const [y, dir] of [[1.85, 1], [1.45, -1]]) {
@@ -223,6 +224,7 @@ export function netPoles(seed = 1) {
 // 쪽배: 물가에 끌어 올린 작은 배. 안쪽이 비어 있고 노가 놓여 있다
 export function rowboat(seed = 1) {
   const { parts, add } = kit();
+  if (addProp(add, 'rowboat')) return { parts }; // Blender 쪽배(v3.80): 겹붙인 널·갈빗대·앉을판·노
   const R = rng(seed + 4100);
   add('planks', P(new THREE.CapsuleGeometry(0.46, 1.5, 3, 10), 0xd8b27a, { rz: Math.PI / 2, y: 0.24, sx: 0.6, sz: 0.85 }));
   add('planksDark', P(new THREE.CapsuleGeometry(0.34, 1.4, 3, 10), 0x7a5a3a, { rz: Math.PI / 2, y: 0.4, sx: 0.3, sz: 0.78 }));

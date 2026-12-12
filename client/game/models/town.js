@@ -325,6 +325,92 @@ export function campfire() {
   return { parts, fx };
 }
 
+
+// ── 진열 소품(v3.67) ── 좌판·작업대를 채운다. 따로 씨앗을 써서 원래 조각 자리는 그대로다
+const PRODUCE = { apple: [0xb0302a, 0x9a2a24, 0x7f9a3a], pear: [0xc9b24a, 0xa9a040], onion: [0xc89a5a, 0xb88648], cabbage: [0x8aa25c, 0x7a9450], turnip: [0xe8dccb, 0xd8c8c0], plum: [0x5a2a5a, 0x6a3266] };
+// 바구니: 짠 몸통에 과일·채소를 소복이
+function basket(add, R, x, y, z, kind = 'apple', r = 0.17, deep = 0.13) {
+  add('sack', lathe([[0, 0], [r * 0.8, 0], [r, deep * 0.6], [r * 1.05, deep], [r * 0.98, deep + 0.012], [0, deep + 0.012]], 14).translate(x, y, z));
+  add('rope', P(new THREE.TorusGeometry(r * 1.02, 0.012, 4, 16), 0xffffff, { x, y: y + deep, z, rx: Math.PI / 2 }));
+  const cols = PRODUCE[kind];
+  const big = kind === 'cabbage' ? 0.075 : kind === 'turnip' || kind === 'onion' ? 0.05 : 0.04;
+  const n = Math.round((r * r) / (big * big) * 1.3);
+  for (let i = 0; i < n; i++) {
+    const a = R() * 6.28;
+    const d = Math.sqrt(R()) * (r - big * 0.8);
+    const hy = (1 - d / r) * big * 1.2;
+    add('berry', P(new THREE.SphereGeometry(big * (0.85 + R() * 0.3), 7, 5), cols[Math.floor(R() * cols.length)], { x: x + Math.cos(a) * d, y: y + deep + big * 0.4 + hy, z: z + Math.sin(a) * d, sy: kind === 'onion' ? 1.1 : 0.9 }));
+  }
+}
+// 낮은 진열 상자: 앞으로 기울인 상자에 채소를 가득
+function displayCrate(add, R, x, z, kind, ry = 0) {
+  const t = { x, z, ry };
+  const W = 0.62;
+  const D = 0.42;
+  add('planks', xf(box(W, 0.05, D, { y: 0.32, rx: 0.25 }), t));
+  for (const sx of [-1, 1]) add('planksDark', xf(box(0.04, 0.36, D, { x: sx * (W / 2 - 0.02), y: 0.2 }), t));
+  add('planksDark', xf(box(W, 0.18, 0.04, { y: 0.4, z: D / 2 - 0.02 }), t));
+  add('planksDark', xf(box(W, 0.1, 0.04, { y: 0.3, z: -D / 2 + 0.02 }), t));
+  const cols = PRODUCE[kind];
+  const big = kind === 'cabbage' ? 0.08 : 0.045;
+  for (let i = 0; i < (kind === 'cabbage' ? 8 : 26); i++) {
+    const lx = (R() - 0.5) * (W - 0.1);
+    const lz = (R() - 0.5) * (D - 0.1);
+    add('berry', xf(P(new THREE.SphereGeometry(big * (0.85 + R() * 0.3), 7, 5), cols[Math.floor(R() * cols.length)], { x: lx, y: 0.37 - lz * 0.25 + big * 0.6 + R() * 0.03, z: lz }), t));
+  }
+}
+// 매단 다발: 들보에서 늘어뜨린 마늘·약초·말린 고추
+function hangBundle(add, R, x, y, z, kind = 'herb', len = 0.45) {
+  add('rope', cyl(0.006, 0.006, len, 3, { x, y: y - len / 2, z }));
+  if (kind === 'herb') {
+    for (let i = 0; i < 4; i++) add('fern', P(new THREE.ConeGeometry(0.06, 0.28, 5), 0x6f8f4a, { x: x + (R() - 0.5) * 0.06, y: y - len - 0.08, z: z + (R() - 0.5) * 0.06, rx: Math.PI }));
+  } else {
+    const c = kind === 'garlic' ? 0xe8e0cc : 0xa82a1e;
+    for (let i = 0; i < 7; i++) add('berry', P(new THREE.SphereGeometry(kind === 'garlic' ? 0.045 : 0.028, 6, 5), c, { x: x + (R() - 0.5) * 0.07, y: y - len * 0.35 - i * 0.075, z: z + (R() - 0.5) * 0.07, sy: kind === 'garlic' ? 0.85 : 1.8 }));
+  }
+}
+// 천 두루마리 더미
+function clothBolts(add, x, y, z, n = 3, ry = 0) {
+  const mats = ['clothDyed', 'clothRed', 'clothBlue', 'clothGreen', 'cloth'];
+  for (let i = 0; i < n; i++) {
+    const row = i < 3 ? 0 : 1;
+    const lx = (i % 3 - 1) * 0.15 + row * 0.075;
+    add(mats[(i * 2 + Math.round(x * 3)) % mats.length], cyl(0.07, 0.07, 0.62, 12, { x: x + lx * Math.cos(ry), y: y + 0.07 + row * 0.125, z: z - lx * Math.sin(ry), rx: Math.PI / 2, rz: ry }));
+  }
+}
+// 연장 걸이: 기둥 둘에 가로대, 걸린 연장
+function toolRack(add, R, t, tools = ['hammer', 'saw', 'tongs', 'hammer']) {
+  const g = [];
+  const sub = (m, gg) => g.push([m, gg]);
+  for (const sx of [-1, 1]) sub('planksDark', box(0.07, 1.6, 0.07, { x: sx * 0.6, y: 0.8 }));
+  sub('planksDark', box(1.3, 0.07, 0.05, { y: 1.45 }));
+  sub('planksDark', box(1.3, 0.05, 0.05, { y: 0.55 }));
+  tools.forEach((k, i) => {
+    const x = -0.45 + i * (0.9 / Math.max(1, tools.length - 1));
+    if (k === 'hammer') {
+      sub('planksDark', cyl(0.014, 0.014, 0.36, 5, { x, y: 1.23, z: 0.04 }));
+      sub('iron', box(0.12, 0.05, 0.05, { x, y: 1.4, z: 0.04 }));
+    } else if (k === 'saw') {
+      sub('metal', box(0.14, 0.42, 0.008, { x, y: 1.2, z: 0.04 }));
+      sub('planksDark', box(0.06, 0.1, 0.03, { x, y: 1.43, z: 0.04 }));
+    } else if (k === 'tongs') {
+      for (const d of [-0.015, 0.015]) sub('iron', box(0.012, 0.5, 0.012, { x: x + d, y: 1.18, z: 0.04, rz: d * 4 }));
+    } else if (k === 'blade') {
+      sub('metal', box(0.04, 0.6, 0.01, { x, y: 1.08, z: 0.04 }));
+      sub('leather', box(0.05, 0.14, 0.03, { x, y: 1.44, z: 0.04 }));
+    }
+  });
+  for (const [m, gg] of g) add(m, xf(gg, t));
+}
+// 항아리 무리
+function jars(add, R, x, z, n = 3, y = 0) {
+  for (let i = 0; i < n; i++) {
+    const h = 0.22 + R() * 0.18;
+    const r = 0.1 + R() * 0.06;
+    add('clay', lathe([[0, 0], [r * 0.7, 0], [r, h * 0.45], [r * 0.6, h * 0.9], [r * 0.65, h], [0, h]], 12).translate(x + (i % 2) * 0.24 - 0.1, y, z + Math.floor(i / 2) * 0.22 - (i % 2) * 0.06));
+  }
+}
+
 // 거래소: 줄무늬 차양을 친 좌판. 저울과 주괴·자루·바구니를 늘어놓는다.
 export function market() {
   const { parts, fx, add } = kit();
@@ -365,6 +451,19 @@ export function market() {
   add('planksDark', box(0.06, 1.1, 0.06, { x: 1.75, y: 0.55, z: 1.05 }));
   add('planks', box(0.62, 0.42, 0.05, { x: 1.75, y: 1.0, z: 1.08 }));
   add('paper', box(0.48, 0.3, 0.01, { x: 1.75, y: 1.0, z: 1.11 }));
+  // 진열(v3.67): 계산대 위 바구니, 앞 진열 상자, 들보에 매단 다발, 뒤 천·항아리
+  const RV = rng(3167);
+  basket(add, RV, -0.28, 0.91, 0.66, 'apple', 0.16);
+  basket(add, RV, 0.38, 0.91, 0.72, 'pear', 0.12, 0.1);
+  basket(add, RV, 1.05, 0.91, 0.62, 'onion', 0.13, 0.1);
+  displayCrate(add, RV, -0.75, 1.18, 'cabbage', 0.05);
+  displayCrate(add, RV, -0.05, 1.2, 'apple', -0.04);
+  displayCrate(add, RV, 0.65, 1.18, 'turnip', 0.06);
+  const hang = [[-1.1, 'garlic'], [-0.75, 'herb'], [-0.4, 'chili'], [0.45, 'herb'], [0.8, 'garlic'], [1.12, 'chili']];
+  for (const [x, k] of hang) hangBundle(add, RV, x, 2.5, 0.8, k, 0.3 + RV() * 0.2);
+  add('planksDark', box(2.75, 0.04, 0.04, { y: 2.5, z: 0.8 }));
+  clothBolts(add, 0.1, 0, -0.05, 5, 0.1);
+  jars(add, RV, -1.05, 0.0, 3);
   return { parts, fx };
 }
 
@@ -384,6 +483,12 @@ function forge() {
   add('metal', box(0.05, 0.05, 0.35, { x: 1.3, y: 0.88, z: 0.25, ry: 0.4 }));
   barrel(add, { x: -1.25, z: 0.3 }, rng(4));
   add('waterTop', cyl(0.27, 0.27, 0.02, 14, { x: -1.25, y: 0.8, z: 0.3 }));
+  // 진열(v3.67): 연장 걸이, 기대 세운 칼날, 석탄 더미, 쇠막대
+  const RV = rng(3267);
+  toolRack(add, RV, { x: 2.15, z: -0.35, ry: -Math.PI / 2 }, ['tongs', 'hammer', 'tongs', 'hammer']);
+  for (let i = 0; i < 3; i++) add('metal', box(0.05, 0.75, 0.012, { x: -0.92, y: 0.38, z: 0.25 + i * 0.12, rz: 0.22, ry: Math.PI / 2 }));
+  for (let i = 0; i < 9; i++) add('ash', xf(rockGeo(900 + i, 0.12 + RV() * 0.06, { sy: 0.7, detail: 1 }), { x: -1.0 + (RV() - 0.5) * 0.5, z: -0.85 + (RV() - 0.5) * 0.3, y: 0.02 }));
+  for (let i = 0; i < 5; i++) add('iron', box(0.6, 0.04, 0.04, { x: 1.4, y: 0.03 + Math.floor(i / 3) * 0.04, z: -0.75 + (i % 3) * 0.06 }));
   fx.fires.push({ p: V(0, 0.98, 0.0), s: 0.7, low: true });
   fx.lights.push({ kind: 'forge', p: V(0, 1.3, 0.3) });
   fx.smokes.push(V(0, 4.15, -0.12));
@@ -424,6 +529,15 @@ function sawbench() {
   add('sawdust', cyl(0.6, 0.75, 0.04, 16, { y: 0.0, x: 0.3, sz: 0.6 }));
   // 켠 널은 일하는 자리(앞)와 겹치지 않게 뒤편에 쌓는다
   for (let i = 0; i < 4; i++) add('planks', box(1.6, 0.05, 0.26, { x: 0, y: 0.03 + i * 0.055, z: -1.05, ry: (i % 2) * 0.05 }));
+  // 진열(v3.67): 켤 통나무 더미, 기대 세운 널
+  for (let r = 0; r < 2; r++) {
+    for (let i = 0; i < 3 - r; i++) {
+      const y = 0.18 + r * 0.32;
+      const z = -1.75 + (i - (2 - r) / 2) * 0.37;
+      add('barkDark', taperTube([V(-1.1, y, z), V(0.8, y, z)], [0.18, 0.17], { radial: 10, vScale: 1.2, cap: true }));
+    }
+  }
+  for (let i = 0; i < 4; i++) add('planks', box(0.24, 1.7, 0.04, { x: 1.7 + i * 0.12, y: 0.82, z: -0.95, rx: 0.18 }));
   return { parts, fx };
 }
 
@@ -439,6 +553,13 @@ function workbench() {
   add('metal', box(0.02, 0.02, 0.22, { x: 0.68, y: 0.89, z: 0.22, ry: 0.6 }));
   for (let i = 0; i < 3; i++) add('planks', box(1.4, 0.04, 0.2, { x: 0.1, y: 0.27 + i * 0.045, z: (i - 1) * 0.04 }));
   add('sawdust', cyl(0.5, 0.6, 0.03, 14, { x: 0.2, y: 0.0, z: 0.2, sz: 0.7 }));
+  // 진열(v3.67): 뒤에 연장 걸이, 옆에 널 더미와 만든 의자
+  const RV = rng(3367);
+  toolRack(add, RV, { z: -0.65 }, ['saw', 'hammer', 'saw', 'hammer']);
+  for (let i = 0; i < 6; i++) add('planks', box(0.3, 0.05, 1.5, { x: 1.45 + (i % 2) * 0.02, y: 0.03 + i * 0.055, z: 0, ry: (i % 2) * 0.04 }));
+  add('planks', box(0.42, 0.05, 0.42, { x: -1.45, y: 0.46, z: 0.15 }));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add('planksDark', box(0.045, 0.46, 0.045, { x: -1.45 + sx * 0.17, y: 0.23, z: 0.15 + sz * 0.17 }));
+  add('planksDark', box(0.42, 0.4, 0.04, { x: -1.45, y: 0.7, z: -0.04 }));
   return { parts, fx };
 }
 
@@ -457,6 +578,12 @@ function loom() {
   add('clothDyed', cyl(0.1, 0.1, 1.55, 12, { y: 1.0, z: 0.45, rz: Math.PI / 2 }));
   add('planks', box(0.3, 0.08, 0.9, { x: 1.45, y: 0.48, z: 0.5 }));
   for (const z of [0.15, 0.85]) add('planksDark', box(0.22, 0.46, 0.08, { x: 1.45, y: 0.23, z }));
+  // 진열(v3.67): 실타래 바구니, 개어 둔 천 더미
+  const RV = rng(3467);
+  add('sack', lathe([[0, 0], [0.2, 0], [0.24, 0.18], [0.25, 0.2], [0, 0.2]], 14).translate(-1.4, 0, 0.35));
+  const yarn = ['clothDyed', 'clothRed', 'clothBlue', 'clothGreen', 'cloth'];
+  for (let i = 0; i < 7; i++) add(yarn[i % yarn.length], P(new THREE.SphereGeometry(0.075, 8, 6), 0xffffff, { x: -1.4 + (RV() - 0.5) * 0.26, y: 0.22 + RV() * 0.06, z: 0.35 + (RV() - 0.5) * 0.26 }));
+  for (let i = 0; i < 5; i++) add(yarn[(i + 2) % yarn.length], box(0.5, 0.06, 0.36, { x: -1.45, y: 0.03 + i * 0.065, z: -0.45, ry: (RV() - 0.5) * 0.15 }));
   return { parts, fx };
 }
 
@@ -479,6 +606,20 @@ function kitchen() {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) add('planksDark', box(0.07, 0.82, 0.07, { x: 1.4 + sx * 0.55 * Math.cos(0.4) + sz * 0.25 * Math.sin(0.4), y: 0.41, z: 0.2 + sz * 0.25 * Math.cos(0.4) - sx * 0.55 * Math.sin(0.4) }));
   for (let i = 0; i < 3; i++) add('clay', lathe([[0, 0], [0.09, 0], [0.12, 0.06], [0.13, 0.1], [0.11, 0.1]], 12).translate(1.2 + i * 0.25, 0.89, 0.25 - i * 0.1));
   woodpile(add, R, { x: -1.2, z: 0.2, ry: 0.4 });
+  // 진열(v3.67): 채소 바구니, 곡식 자루, 말리는 생선 걸이, 항아리
+  const RV = rng(3567);
+  basket(add, RV, 1.0, 0, 1.0, 'cabbage', 0.2, 0.16);
+  basket(add, RV, 1.55, 0, 0.85, 'onion', 0.15, 0.12);
+  sack(add, 2.05, 0, 0.3);
+  sack(add, 2.0, 0, -0.15);
+  for (const sx of [-1, 1]) add('planksDark', box(0.06, 1.6, 0.06, { x: -0.5 + sx * 0.6, y: 0.8, z: -1.2 }));
+  add('planksDark', box(1.3, 0.05, 0.05, { x: -0.5, y: 1.55, z: -1.2 }));
+  for (let i = 0; i < 5; i++) {
+    const x = -0.95 + i * 0.22;
+    add('rope', cyl(0.005, 0.005, 0.15, 3, { x, y: 1.47, z: -1.2 }));
+    add('fishSilver', P(new THREE.SphereGeometry(0.07, 8, 6), 0xffffff, { x, y: 1.22, z: -1.2, sy: 2.4, sx: 0.45 }));
+  }
+  jars(add, RV, -0.4, -0.75, 3);
   fx.fires.push({ p: V(0, 0.16, 0), s: 0.75 });
   fx.smokes.push(V(0, 1.15, 0));
   return { parts, fx };
@@ -516,6 +657,9 @@ function tannery() {
   add('planks', lathe([[0, 0], [0.32, 0], [0.36, 0.42], [0.34, 0.44], [0, 0.44]], 14).translate(1.4, 0, 0.3));
   add('waterTop', P(new THREE.CircleGeometry(0.31, 14), 0x3a4a3a, { rx: -Math.PI / 2, x: 1.4, y: 0.4, z: 0.3 }));
   crate(add, 0.45, { x: -1.35, y: 0.22, z: 0.35, ry: R() });
+  // 진열(v3.67): 상자 위 개어 둔 가죽, 바닥 가죽 더미
+  for (let i = 0; i < 4; i++) add('leather', P(new THREE.BoxGeometry(0.5, 0.035, 0.38), [0x8a5a36, 0x6e4528, 0x9a6a40][i % 3], { x: -1.35, y: 0.47 + i * 0.038, z: 0.35, ry: R() * 0.3 }));
+  for (let i = 0; i < 3; i++) add('leather', P(new THREE.BoxGeometry(0.75, 0.04, 0.55), [0x7a4e30, 0x5e3c24][i % 2], { x: 1.45, y: 0.02 + i * 0.045, z: -0.6, ry: 0.3 + i * 0.2 }));
   return { parts, fx };
 }
 
@@ -530,6 +674,13 @@ function armorbench() {
   add('planksDark', taperTube([V(1.35, 0, 0), V(1.35, 1.0, 0)], [0.04, 0.04], { radial: 6, vScale: 1 }));
   add('leather', lathe([[0, 0.95], [0.2, 0.98], [0.22, 1.2], [0.19, 1.42], [0.13, 1.5], [0, 1.52]], 12, 0x6e4528).translate(1.35, 0, 0));
   add('planks', P(new THREE.SphereGeometry(0.1, 10, 8), 0x8a6a4a, { x: 1.35, y: 1.62 }));
+  // 진열(v3.67): 기대 세운 둥근 방패, 탁자 위 투구, 걸이에 걸린 가죽 띠
+  add('planks', cyl(0.4, 0.4, 0.05, 18, { x: -1.15, y: 0.42, z: -0.3, rx: Math.PI / 2 - 0.25 }));
+  add('iron', cyl(0.1, 0.1, 0.07, 12, { x: -1.15, y: 0.42, z: -0.27, rx: Math.PI / 2 - 0.25 }));
+  add('iron', P(new THREE.TorusGeometry(0.4, 0.025, 5, 20), 0xffffff, { x: -1.15, y: 0.42, z: -0.3, rx: -0.25 }));
+  add('iron', P(new THREE.SphereGeometry(0.15, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0xffffff, { x: 0.2, y: 0.88, z: 0.15 }));
+  add('iron', box(0.03, 0.12, 0.04, { x: 0.2, y: 0.95, z: 0.31 }));
+  toolRack(add, rng(3667), { z: -0.7 }, ['blade', 'hammer', 'blade']);
   return { parts, fx };
 }
 

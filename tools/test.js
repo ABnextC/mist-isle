@@ -5389,5 +5389,12 @@ test('마을·숲 풍성하게(v3.66): 숲 나무·아래층 덤불·바닥 풀,
   ok(/tryPut\('woodpile'/.test(dc) && /tryPut\('pots'/.test(dc) && /hashStr\(region\.id\) \+ 3750/.test(dc), '집 살림 자리(따로 씨앗)');
 });
 
+test('좌판 진열(v3.67): 바구니·진열 상자·매단 다발·천·항아리, 작업대마다 살림', () => {
+  const src = readFileSync(new URL('../client/game/models/town.js', import.meta.url), 'utf8');
+  ok(/function basket\(/.test(src) && /function displayCrate\(/.test(src) && /function hangBundle\(/.test(src) && /function toolRack\(/.test(src), '진열 소품 도우미');
+  ok((src.match(/진열\(v3\.67\)/g) || []).length >= 7, '좌판과 작업대 여섯 곳 이상에 진열');
+  ok(/const RV = rng\(3167\)/.test(src), '좌판 진열은 따로 씨앗');
+});
+
 console.log(`\n${pass}개 통과, ${fail}개 실패`);
 if (fail) process.exit(1);

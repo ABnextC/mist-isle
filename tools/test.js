@@ -5374,5 +5374,20 @@ test('건물 몸통·처마(v3.65): 기와 줄 지붕, 두꺼운 처마널·박�
   ok(/층 사이 들보를 바깥으로 내밀고/.test(src) && /모퉁잇돌/.test(src), '내민 들보·모퉁잇돌');
 });
 
+test('마을·숲 풍성하게(v3.66): 숲 나무·아래층 덤불·바닥 풀, 마을 그늘 나무·집 둘레 덤불, 장작더미·화분', () => {
+  const fl = readFileSync(new URL('../client/game/gfx/flora.js', import.meta.url), 'utf8');
+  const dc = readFileSync(new URL('../client/game/gfx/decor.js', import.meta.url), 'utf8');
+  const md = readFileSync(new URL('../client/game/models/decor.js', import.meta.url), 'utf8');
+  ok(/const fstep = 7 \/ Math\.sqrt\(k\)/.test(fl) && /const fstep2 = 2\.2 \/ Math\.sqrt\(k\)/.test(fl), '숲 나무·바닥 칸이 촘촘해짐');
+  ok(/숲 아래층\(v3\.66\)/.test(fl), '숲 아래층 덤불');
+  ok(/town: \[\[\['CommonTree_3', 'CommonTree_5'\]/.test(fl) && /mix: 'town'/.test(fl), '마을 그늘 나무 조합');
+  ok(/hashStr\(region\.id\) \+ 6600/.test(fl), '마을 나무는 따로 씨앗');
+  ok(/export function woodpile/.test(md) && /export function flowerPots/.test(md), '장작더미·화분 모형');
+  const mt = readFileSync(new URL('../client/game/gfx/materials.js', import.meta.url), 'utf8');
+  const nk = readFileSync(new URL('../client/game/gfx/natkit.js', import.meta.url), 'utf8');
+  ok(/uFocus/.test(mt) && /export function addNearFade/.test(mt) && /leafCommon: foliageMaterial\(\{ map: T\.leafCommon, nearFade: true/.test(nk) && /return addNearFade\(m\)/.test(nk), '카메라 앞·시선 둘레 나무 비우기(잎·줄기)');
+  ok(/tryPut\('woodpile'/.test(dc) && /tryPut\('pots'/.test(dc) && /hashStr\(region\.id\) \+ 3750/.test(dc), '집 살림 자리(따로 씨앗)');
+});
+
 console.log(`\n${pass}개 통과, ${fail}개 실패`);
 if (fail) process.exit(1);

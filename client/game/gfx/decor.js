@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { siteXZ } from '../../../core/world.js';
 import { hashStr } from '../../../core/terrain.js';
 import { rng } from '../models/build.js';
-import { bakeParts, well, cart, haybale, barrels, bench, signpost, cairn, standingStone, mushrooms, buoy, netPoles, rowboat, reedClump, ruinWall, duneGrass, fernClump, pebbles, boulder, flowerBed, vegPatch, coastRock, cliffFace } from '../models/decor.js';
+import { bakeParts, well, cart, haybale, barrels, bench, signpost, cairn, standingStone, mushrooms, buoy, netPoles, rowboat, reedClump, ruinWall, duneGrass, fernClump, pebbles, boulder, flowerBed, vegPatch, coastRock, cliffFace, woodpile, flowerPots } from '../models/decor.js';
 
 // 한 가지 소품: 변형(seed)마다 모형을 구워 두고, 놓을 자리 목록을 모아 재질별 InstancedMesh로 그린다
 function makeKind(make, variants = 1) {
@@ -46,6 +46,8 @@ export function createDecor(scene, { hf, ground, region, tier, mats, game }) {
     veg: makeKind(vegPatch, 2),
     coast: makeKind(coastRock, 2),
     cliff: makeKind(cliffFace, 2),
+    woodpile: makeKind(woodpile, 2),
+    pots: makeKind(flowerPots, 3),
   };
   const counts = {};
   const put = (kind, x, z, ry = 0, s = 1, dy = 0, tilt = null) => {
@@ -244,6 +246,7 @@ export function createDecor(scene, { hf, ground, region, tier, mats, game }) {
   // 따로 씨앗을 쓴다(앞 소품 자리가 바뀌지 않게). 집 둘레 다른 건물·작업대·노드·NPC 자리와 길 한가운데는 피한다
   {
     const R2 = rng(hashStr(region.id) + 3600);
+    const R3 = rng(hashStr(region.id) + 3750);
     const put2 = (kind, x, z, ry, s = 1) => {
       const K = kinds[kind];
       K.lists[Math.floor(R2() * K.lists.length)].push({ x, y: hf.height(x, z) - 0.02, z, ry, s, rx: 0, rz: 0 });
@@ -260,7 +263,7 @@ export function createDecor(scene, { hf, ground, region, tier, mats, game }) {
         const { w, d, doorW } = b.def;
         const beds = [[-(doorW / 2 + 1.35), 0.5, 1]];
         if (w / 2 > doorW / 2 + 3.2) beds.push([doorW / 2 + 2.75, 0.5, 1]);
-        bldgs.push({ o, x: b.x, z: b.z, rot: b.rot, w, d, beds });
+        bldgs.push({ o, x: b.x, z: b.z, rot: b.rot, w, d, beds, doorW });
       }
     }
     // 내 건물은 빼고 막힘을 본다
@@ -291,6 +294,19 @@ export function createDecor(scene, { hf, ground, region, tier, mats, game }) {
         });
         if (ok && clearOf(x, z, 2.0, B)) put2('veg', x, z, B.rot, 1);
       }
+      // 집 살림(v3.66): 옆벽 뒤쪽에 장작더미, 반대 옆에 통·상자, 문 옆에 화분. 따로 씨앗(R3)
+      const side = R3() < 0.5 ? -1 : 1;
+      const tryPut = (kind, lx, lz, ry, r, pathMax = 0.45) => {
+        const [x, z] = W(lx, lz);
+        if (!onLand(x, z, 0.5) || hf.slope(x, z) > 0.32 || ground.groundAt(x, z).path > pathMax || !clearOf(x, z, r, B)) return;
+        const K = kinds[kind];
+        K.lists[Math.floor(R3() * K.lists.length)].push({ x, y: hf.height(x, z) - 0.02, z, ry, s: 1, rx: 0, rz: 0 });
+        counts[kind] = (counts[kind] || 0) + 1;
+      };
+      if (R3() < 0.75) tryPut('woodpile', side * (B.w / 2 + 0.38), -B.d * 0.15, B.rot + side * Math.PI / 2, 0.9);
+      if (R3() < 0.6) tryPut('barrels', -side * (B.w / 2 + 0.7), -B.d * 0.25, R3() * 6.28, 0.9);
+      const doorX = B.o.kind === 'house' ? 1.3 : B.o.kind === 'cabin' ? -1.0 : (B.doorW || 1.4) / 2 + 0.55;
+      if (R3() < 0.7) tryPut('pots', doorX, B.d / 2 + 0.32, B.rot, 0.5, 0.6);
     }
   }
 

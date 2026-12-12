@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { NOISE } from './glsl.js';
 
-export const G = { uTime: { value: 0 }, uWind: { value: 1 }, uDay: { value: 1 }, uSeason: { value: new THREE.Vector4(1, 1, 1, 0) }, uFrost: { value: 0 }, uRecolor: { value: 0 } };
+export const G = { uTime: { value: 0 }, uWind: { value: 1 }, uDay: { value: 1 }, uSeason: { value: new THREE.Vector4(1, 1, 1, 0) }, uFrost: { value: 0 }, uRecolor: { value: 0 }, uNearFade: { value: new THREE.Vector2(2.5, 7.5) }, uFocus: { value: new THREE.Vector4(0, 0, 0, 0) } };
 // 계절 색(v1.8): 초록빛을 계절 색으로 옮긴다. green=1이면 초록 여부를 묻지 않고 다 옮긴다(땅 풀빛)
 export const SEASON_GLSL = `
   uniform vec4 uSeason;
@@ -178,7 +178,51 @@ export function rockMaterial(t, { moss = 0.6, copper = false, iron = false, wet 
 
 // 잎·갈대: 알파 테스트 카드, 바람에 흔들림, 뒷면이 어두워지지 않게 한쪽 노멀을 쓴다.
 // sway: 높이 1m당 흔들림(m). 키가 클수록 많이 흔들린다.
-export function foliageMaterial({ map = null, color = 0xffffff, sway = 0.08, alphaTest = 0.45, roughness = 0.75, translucency = 0.35, vertexColors = false, seasonal = true } = {}) {
+// 카메라 가까이·시선 둘레 나무 비우기(v3.66): 잎과 나무껍질이 같은 점무늬로 사라진다
+const NEAR_FADE_GLSL = `
+        {
+          float nf = smoothstep(uNearFade.x, uNearFade.y, vCamZ);
+          // 카메라 → 내 캐릭터 시선 둘레(반지름 1.6~3.2m)의 잎도 4분의 3을 비운다
+          if (uFocus.w > 0.5) {
+            vec3 ab = uFocus.xyz - cameraPosition;
+            float tl = clamp(dot(vLeafW - cameraPosition, ab) / max(dot(ab, ab), 1e-3), 0.0, 1.0);
+            float dl = length(vLeafW - (cameraPosition + ab * tl));
+            float lf = max(smoothstep(1.6, 3.2, dl), smoothstep(0.85, 1.0, tl));
+            nf = min(nf, max(lf, 0.25));
+          }
+          float hz = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+          if (hz > nf) discard;
+        }
+`;
+const NEAR_FADE_VS = `
+        vCamZ = -mvPosition.z;
+        {
+          vec4 lw = vec4(transformed, 1.0);
+          #ifdef USE_INSTANCING
+            lw = instanceMatrix * lw;
+          #endif
+          vLeafW = (modelMatrix * lw).xyz;
+        }`;
+// 나무껍질 같은 보통 재질에 붙인다
+export function addNearFade(m) {
+  const prev = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => {
+    if (prev) prev(sh, r);
+    sh.uniforms.uNearFade = G.uNearFade;
+    sh.uniforms.uFocus = G.uFocus;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying float vCamZ;\nvarying vec3 vLeafW;')
+      .replace('#include <project_vertex>', '#include <project_vertex>' + NEAR_FADE_VS);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec2 uNearFade;\nuniform vec4 uFocus;\nvarying float vCamZ;\nvarying vec3 vLeafW;')
+      .replace('#include <alphatest_fragment>', NEAR_FADE_GLSL + '\n#include <alphatest_fragment>');
+  };
+  const key = (m.customProgramCacheKey && m.customProgramCacheKey()) || m.type;
+  m.customProgramCacheKey = () => key + '|nearFade';
+  return m;
+}
+
+export function foliageMaterial({ map = null, color = 0xffffff, sway = 0.08, alphaTest = 0.45, roughness = 0.75, translucency = 0.35, vertexColors = false, seasonal = true, nearFade = false } = {}) {
   const m = new THREE.MeshStandardMaterial({
     map, color, alphaTest: map ? alphaTest : 0, side: THREE.DoubleSide, roughness, metalness: 0, vertexColors,
   });
@@ -186,11 +230,16 @@ export function foliageMaterial({ map = null, color = 0xffffff, sway = 0.08, alp
     sh.uniforms.uTime = G.uTime;
     sh.uniforms.uWind = G.uWind;
     sh.uniforms.uDay = G.uDay;
+    sh.uniforms.uNearFade = G.uNearFade;
+    sh.uniforms.uFocus = G.uFocus;
     seasonUniforms(sh);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
         uniform float uTime;
-        uniform float uWind;`)
+        uniform float uWind;
+        varying float vCamZ;
+        varying vec3 vLeafW;`)
+      .replace('#include <project_vertex>', '#include <project_vertex>' + NEAR_FADE_VS)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         {
           vec4 rootW = vec4(0.0, 0.0, 0.0, 1.0);
@@ -211,7 +260,7 @@ export function foliageMaterial({ map = null, color = 0xffffff, sway = 0.08, alp
           transformed += normal * sin(uTime * 6.0 + ph * 3.0 + transformed.y * 4.0) * 0.012 * hgt * uWind;
         }`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uDay;' + SEASON_GLSL)
+      .replace('#include <common>', '#include <common>\nuniform float uDay;\nuniform vec2 uNearFade;\nuniform vec4 uFocus;\nvarying float vCamZ;\nvarying vec3 vLeafW;' + SEASON_GLSL)
       .replace('#include <color_fragment>', `#include <color_fragment>
         ${seasonal ? 'diffuseColor.rgb = seasonize(diffuseColor.rgb, 0.0);' : ''}`)
       // 멀리서 밉맵이 알파를 깎아 잎이 듬성해지지 않게, 밉 단계만큼 알파를 키운다
@@ -223,6 +272,10 @@ export function foliageMaterial({ map = null, color = 0xffffff, sway = 0.08, alp
           float mipL = max(0.0, 0.5 * log2(max(dot(dxm, dxm), dot(dym, dym))));
           diffuseColor.a *= 1.0 + mipL * 0.28;
         #endif
+        // 카메라 바로 앞 잎은 점점이 비운다(v3.66): 숲이 빽빽해져 수관이 화면을 덮지 않게(나무 잎만)
+        ${nearFade ? '' : '#if 0'}
+${NEAR_FADE_GLSL}
+        ${nearFade ? '' : '#endif'}
         #include <alphatest_fragment>`)
       .replace('#include <normal_fragment_begin>', `
         float faceDirection = gl_FrontFacing ? 1.0 : -1.0;
@@ -235,7 +288,7 @@ export function foliageMaterial({ map = null, color = 0xffffff, sway = 0.08, alp
         reflectedLight.indirectSpecular *= 0.15;
         reflectedLight.directSpecular *= 0.4;`);
   };
-  const key = `leaf|${sway}|${translucency}|${map ? 1 : 0}|${seasonal ? 1 : 0}`;
+  const key = `leaf|${sway}|${translucency}|${map ? 1 : 0}|${seasonal ? 1 : 0}|${nearFade ? 1 : 0}`;
   m.customProgramCacheKey = () => key;
   return m;
 }

@@ -1534,6 +1534,7 @@ async function boot() {
     const t = game.state.t;
     const sec = now / 1000;
     G.uTime.value = sec;
+    G.uFocus.value.set(p.x, p.y + 1.1 + (ui.rideY || 0), p.z, ov ? 0 : 1); // 카메라와 나 사이 잎 비우기(v3.66), 대화 카메라에선 끔
     G.uWind.value = 0.75 + 0.35 * Math.sin(sec * 0.13) * Math.sin(sec * 0.051 + 1.3);
     const sky = view.setTime(game.clock.phase(t), game.clock.dayFrac, focusVec, sec, now);
     // 계절 색(v1.8): 계절이 바뀌면 천천히 옮긴다

@@ -259,13 +259,13 @@ export function createFlora(scene, { hf, paths, ground, region, tier, mats, ctex
   const inSwamp = (z) => swamp && z > swamp.z0 - 4;
   const zoneAt = (z) => (region.zones || []).reduce((best, zz) => (z > zz.z0 - 4 ? zz : best), null);
   if (zone) {
-    const fstep = 9 / Math.sqrt(k);
+    const fstep = 7 / Math.sqrt(k); // v3.66: 9m → 7m 칸(나무 약 1.9배)
     const groups = Object.values(game.state.mobGroups || {});
     for (let z = zone.z0 + 4; z < bz1 - edge; z += fstep) {
       for (let x = bx0 + edge; x < bx1 - edge; x += fstep) {
         const px = x + (R() - 0.5) * fstep * 0.9;
         const pz = z + (R() - 0.5) * fstep * 0.9;
-        if (R() > 0.3 + Math.min(0.25, (pz - zone.z0) / 300)) continue;
+        if (R() > 0.34 + Math.min(0.25, (pz - zone.z0) / 300)) continue;
         if (inSwamp(pz) && hf.height(px, pz) < 0.35) continue;
         // 구역마다 나무 밀도(v0.9): 늪은 드물고, 잿빛 능선·설원은 거의 맨땅
         const zz = zoneAt(pz);
@@ -277,7 +277,9 @@ export function createFlora(scene, { hf, paths, ground, region, tier, mats, ctex
         if (g.h > 34 && R() < smoothstep(34, 56, g.h)) continue; // 나무 한계선(v3.17): 높은 산 위로 갈수록 드물어진다
         const v = Math.floor(R() * 3);
         pineLists[v].push({ x: px, y: g.h - 0.2, z: pz, ry: R() * 6.28, s: 0.6 + R() * 0.45, zone: true });
-        if (R() < 0.6) bushLists[Math.floor(R() * 2)].push({ x: px + (R() - 0.5) * 5, y: g.h - 0.1, z: pz + (R() - 0.5) * 5, ry: R() * 6.28, s: 0.7 + R() * 0.6 });
+        if (R() < 0.85) bushLists[Math.floor(R() * 2)].push({ x: px + (R() - 0.5) * 5, y: g.h - 0.1, z: pz + (R() - 0.5) * 5, ry: R() * 6.28, s: 0.7 + R() * 0.6 });
+        // 숲 아래층(v3.66): 덤불 하나 더(늪·잿빛 땅처럼 나무가 드문 구역은 빼고)
+        if (zz?.trees == null && R() < 0.45) bushLists[Math.floor(R() * 2)].push({ x: px + (R() - 0.5) * 7, y: g.h - 0.1, z: pz + (R() - 0.5) * 7, ry: R() * 6.28, s: 0.55 + R() * 0.5 });
       }
     }
   }
@@ -360,7 +362,7 @@ export function createFlora(scene, { hf, paths, ground, region, tier, mats, ctex
   const stumpLists = [[], []];
   const fernLists = [[], [], []];
   const mushLists = [[], []]; // 자연 키트(v3.52)일 때만 그린다
-  const fstep2 = 2.6 / Math.sqrt(k);
+  const fstep2 = 2.2 / Math.sqrt(k); // v3.66: 2.6m → 2.2m
   for (let z = bz0 + 4; z < bz1 - 2; z += fstep2) {
     for (let x = bx0 + 2; x < bx1 - 2; x += fstep2) {
       const px = x + (R() - 0.5) * fstep2;
@@ -375,7 +377,7 @@ export function createFlora(scene, { hf, paths, ground, region, tier, mats, ctex
       const roll = R();
       if (nearNode(px, pz, 2.5)) continue;
       if ((zoneAt(pz)?.bare || 0) > R()) continue;
-      if (roll < 0.3 * shade) {
+      if (roll < 0.48 * shade) { // v3.66: 숲 바닥 풀 0.3 → 0.48
         fernLists[Math.floor(R() * 3)].push({ x: px, y: g.h - 0.05, z: pz, ry: R() * 6.28, s: 0.7 + R() * 0.6 });
         if (R() < 0.12) mushLists[Math.floor(R() * 2)].push({ x: px + (R() - 0.5) * 1.5, y: g.h - 0.02, z: pz + (R() - 0.5) * 1.5, ry: R() * 6.28, s: 0.8 + R() * 0.6 });
       } else if (roll > 0.988 - 0.008 * shade) {
@@ -439,6 +441,82 @@ export function createFlora(scene, { hf, paths, ground, region, tier, mats, ctex
           for (let i = 0; i < 3; i++) dressGrass[1].push({ x: px + (RD() - 0.5) * 3, y: g.h - 0.03, z: pz + (RD() - 0.5) * 3, ry: RD() * 6.28, s: 0.5 + RD() * 0.3 });
         } else if (pick('wisp')) {
           for (let i = 0; i < 2; i++) dressGrass[0].push({ x: px + (RD() - 0.5) * 2, y: g.h - 0.03, z: pz + (RD() - 0.5) * 2, ry: RD() * 6.28, s: 0.4 + RD() * 0.25 });
+        }
+      }
+    }
+  }
+  // 마을 나무·집 둘레 덤불(v3.66): 따로 씨앗(앞 자리들이 바뀌지 않게). 건물·작업대·NPC 서는 자리·노드·길 한가운데를 피한다
+  {
+    const RT = rng(hashStr(region.id) + 6600);
+    const bl = [];
+    const blds = [];
+    for (const o of game.statics || []) {
+      if (o.x < bx0 - 4 || o.x > bx1 + 4) continue;
+      let w = 0;
+      let d = 0;
+      let x = o.x;
+      let z = o.z;
+      let rot = o.rot || 0;
+      if (o.kind === 'house') { w = 5; d = 4.2; } else if (o.kind === 'cabin') { w = 4.4; d = 3.6; } else if (o.bld) {
+        const b = game.interior?.(o.bld);
+        if (b) { w = b.def.w; d = b.def.d; x = b.x; z = b.z; rot = b.rot; }
+      }
+      const B = w ? { x, z, rot, w, d } : null;
+      if (B) blds.push(B);
+      bl.push({ x, z, r: B ? Math.hypot(w, d) / 2 : (o.r || 0.6) + 1 + (o.len ? o.len / 2 : 0), B });
+    }
+    for (const t of region.settlements || []) for (const st of t.stations || []) bl.push({ x: t.x + st.dx, z: t.z + st.dz, r: 3 });
+    for (const n of Object.values(game.data?.npcs || {})) {
+      for (const sp of [{ at: n.at, site: n.site, dx: n.dx, dz: n.dz }, ...(n.routine || [])]) {
+        const b = sp.at ? game.data.settlements?.[sp.at] : sp.site ? game.data.sites?.[sp.site] : null;
+        if (!b) continue;
+        const [x, z] = b.x != null ? [b.x, b.z] : siteXZ(game.terrain, b);
+        if (x >= bx0 - 4 && x <= bx1 + 4) bl.push({ x: x + (sp.dx || 0), z: z + (sp.dz || 0), r: 1.6 });
+      }
+    }
+    const clear = (x, z, r, self = null) => !bl.some((o) => o.B !== self && Math.hypot(o.x - x, o.z - z) < o.r + r) && !nearNode(x, z, 3 + r);
+    const flat = (x, z, pathMax) => {
+      const g = groundAt(hf, paths, x, z);
+      return g.path < pathMax && g.river < 0.05 && g.h > 0.6 && hf.slope(x, z) < 0.4 ? g : null;
+    };
+    // 그늘 나무: 마을 둘레(반지름 0.65~1.15배)에 드문드문
+    const trees = [];
+    for (const t of region.settlements || []) {
+      if (t.x < bx0 || t.x > bx1) continue;
+      const want = Math.round((t.radius / 3.2) * Math.min(1, k));
+      let done = 0;
+      for (let i = 0; i < want * 40 && done < want; i++) {
+        const a = RT() * 6.2832;
+        const dd = t.radius * (0.65 + RT() * 0.5);
+        const x = t.x + Math.cos(a) * dd;
+        const z = t.z + Math.sin(a) * dd;
+        const g = flat(x, z, 0.1);
+        if (!g || !clear(x, z, 2.6) || trees.some((q) => Math.hypot(q.x - x, q.z - z) < 7.5)) continue;
+        const tr = { x, z, y: g.h - 0.2, ry: RT() * 6.28, s: 0.55 + RT() * 0.3, mix: 'town' };
+        trees.push(tr);
+        pineLists[done % 3].push(tr);
+        if (RT() < 0.6) bushLists[Math.floor(RT() * 2)].push({ x: x + (RT() - 0.5) * 3, y: g.h - 0.1, z: z + (RT() - 0.5) * 3, ry: RT() * 6.28, s: 0.5 + RT() * 0.35 });
+        done++;
+      }
+    }
+    // 집 옆·뒤 벽을 따라 덤불과 꽃
+    for (const B of blds) {
+      const c = Math.cos(B.rot);
+      const sn = Math.sin(B.rot);
+      const W = (lx, lz) => [B.x + lx * c + lz * sn, B.z - lx * sn + lz * c];
+      const spots = [];
+      for (const sx of [-1, 1]) spots.push([sx * (B.w / 2 + 0.75), B.d * 0.28]); // 옆벽 뒤쪽 절반은 장작·통 자리(decor.js)
+      for (const f of [-0.3, 0.3]) spots.push([B.w * f, -(B.d / 2 + 0.75)]);
+      for (const [lx, lz] of spots) {
+        if (RT() > 0.62) continue;
+        const [x, z] = W(lx + (RT() - 0.5) * 0.4, lz + (RT() - 0.5) * 0.3);
+        const g = flat(x, z, 0.4);
+        if (!g || !clear(x, z, 0.4, B) || blds.some((o) => o !== B && Math.hypot(o.x - x, o.z - z) < Math.max(o.w, o.d) / 2 + 0.8)) continue;
+        bushLists[Math.floor(RT() * 2)].push({ x, y: g.h - 0.08, z, ry: RT() * 6.28, s: 0.45 + RT() * 0.3, town: true });
+        for (let j = 0; j < 2; j++) {
+          const fx = x + (RT() - 0.5) * 1.6;
+          const fz = z + (RT() - 0.5) * 1.6;
+          if (flat(fx, fz, 0.3)) flowers.push({ x: fx, y: hf.height(fx, fz) - 0.02, z: fz, ry: RT() * 6.28, s: 0.7 + RT() * 0.5 });
         }
       }
     }
@@ -563,7 +641,8 @@ const FOREST = {
   storm: [[DEAD, 0.5], [['Pine_4', 'Pine_5'], 0.5]],
   core: [[DEAD, 0.8], [['Pine_5'], 0.2]],
   moonlit: [[TW, 0.5], [['CommonTree_3'], 0.25], [['Pine_4'], 0.25]],
-  snag: [[DEAD, 1]], // 구역 꾸밈(v3.58)의 선 채 마른 나무
+  snag: [[DEAD, 1]],
+  town: [[['CommonTree_3', 'CommonTree_5'], 0.85], [['Pine_4'], 0.15]], // 마을 그늘 나무(v3.66) // 구역 꾸밈(v3.58)의 선 채 마른 나무
 };
 // 본섬 밖 구역 꾸밈(v3.58): 6m 칸마다 놓을 확률. snag 마른 나무, log 쓰러진 나무, rock 큰 바위, peb 잔돌 무더기,
 // bush 덤불, tall 키 큰 풀, wisp 마른 풀. 초록 덤불·풀은 눈·재 땅에 두지 않는다

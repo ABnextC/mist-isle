@@ -417,3 +417,48 @@ export function cliffFace(seed = 1) {
   addRock(add, seed % 2 ? 'face_a' : 'face_b', { y: -0.6, ry: (R() - 0.5) * 0.4, s: 1.0 });
   return { parts };
 }
+
+// 장작더미(v3.66): 집 옆벽에 기대 쌓은 장작 + 기둥 둘과 널 지붕. 1.6m × 0.6m, 벽 쪽이 -z
+export function woodpile(seed = 1) {
+  const { parts, add } = kit();
+  const R = rng(seed + 6700);
+  const L = 1.5;
+  const rows = 4 + (seed % 2);
+  for (let r = 0; r < rows; r++) {
+    const n = 7 - Math.floor(r * 0.6);
+    for (let i = 0; i < n; i++) {
+      const rad = 0.075 + R() * 0.03;
+      const x = (R() - 0.5) * 0.08;
+      const y = 0.09 + r * 0.17;
+      const z = -0.22 + (i / (n - 1 || 1)) * 0.5 - 0.05 + (R() - 0.5) * 0.03;
+      const len = L - R() * 0.12;
+      add('barkDark', cyl(rad, rad, len, 7, { x, y, z, rz: Math.PI / 2, rx: R() * 3 }));
+      for (const s of [-1, 1]) add('planks', cyl(rad * 0.86, rad * 0.86, 0.01, 7, { x: x + s * (len / 2 + 0.004), y, z, rz: Math.PI / 2 }));
+    }
+  }
+  const H = 0.17 * rows + 0.35;
+  for (const s of [-1, 1]) add('planksDark', box(0.08, H, 0.08, { x: s * 0.86, y: H / 2, z: 0.2 }));
+  add('planksDark', box(1.9, 0.05, 0.8, { y: H + 0.02, z: 0.02, rx: 0.22 }));
+  add('planks', box(1.9, 0.06, 0.09, { y: H - 0.06, z: 0.42 }));
+  return { parts };
+}
+
+// 화분 무리(v3.66): 문 옆 흙 화분 둘·셋, 잎과 꽃
+export function flowerPots(seed = 1) {
+  const { parts, add } = kit();
+  const R = rng(seed + 6900);
+  const n = 2 + (seed % 2);
+  for (let i = 0; i < n; i++) {
+    const sc = 0.75 + R() * 0.5;
+    const x = (i - (n - 1) / 2) * 0.42 + (R() - 0.5) * 0.08;
+    const z = (R() - 0.5) * 0.2;
+    const h = 0.32 * sc;
+    add('clay', xf(lathe([[0, 0], [0.12 * sc, 0], [0.16 * sc, h * 0.85], [0.19 * sc, h * 0.88], [0.19 * sc, h], [0.15 * sc, h], [0, h]], 12), { x, z }));
+    add('painted', cyl(0.145 * sc, 0.145 * sc, 0.02, 10, { x, y: h - 0.03, z }, 0x3a2a1c));
+    const sub = (m, gg) => add(m, xf(gg, { x, y: h - 0.03, z }));
+    bladeBundle(sub, R, { n: 8, hMin: 0.18 * sc, hMax: 0.36 * sc, spread: 0.07, bend: 0.14, width: 0.08, hue: 0.26, sat: 0.45, lig: 0.26, lean: 0.9 });
+    const col = FLOWER[(seed + i * 3) % FLOWER.length];
+    for (let k = 0; k < 4; k++) add('painted', P(new THREE.SphereGeometry(0.045, 6, 4), col, { x: x + (R() - 0.5) * 0.18, y: h + 0.2 * sc + R() * 0.1, z: z + (R() - 0.5) * 0.16, sy: 0.7 }));
+  }
+  return { parts };
+}

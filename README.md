@@ -85,6 +85,7 @@ Node 18 이상. 코어와 도구는 외부 패키지가 없다.
 - 먼 곳 AO 끄기(v3.71): GTAO를 60~140m에 걸쳐 끈다(gfx/post.js). 촬영 도구 shoot.py는 PRE로 장면 전 JS를 돌린다.
 - 카메라 앞 탑·잎(v3.72): 마을 물체는 시선 앞부분 6m 둘레까지, 잎은 10분의 1만 남기고 비운다.
 - 잎 덩어리 비우기(v3.73): 잎은 화면 점무늬 대신 0.45m 칸 통째로 비운다(gfx/materials.js NEAR_FADE_LEAF).
+- 물에 비친 구름 덜기(v3.74): 내려다보는 가까운 물만 밝은 하늘 반사를 누른다(gfx/water.js).
 - 짐승(v3.60): Quaternius Ultimate Animated Animal Pack(CC0, quaternius.com)의 Deer·Stag·Wolf. tools/beastforge/beastforge.py가 client/assets/beasts/로 바꾼다.
 - PC 화질(v3.59): 새 외부 자료 없음. cliff_side·cobblestone_floor_01을 2K 원본에서 다시 굽고(phtex.py 다섯째 인자), 바위·나무 질감 크기를 두 배로 올렸다.
 - 지역 숲(v3.56): 같은 Nature MegaKit의 TwistedTree_1·3·5, DeadTree_1·2·4(CC0). natforge.py가 줄기를 묶어 nature.glb에 더한다.

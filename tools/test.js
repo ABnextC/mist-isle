@@ -5129,6 +5129,21 @@ test('자연 키트(v3.52): nature.glb 모형·먼 판·재질 열쇠·질감 �
   ok(buf.length < 6e6, `파일 ${buf.length}B`);
 });
 
+test('Blender LOD(v3.80): 나무 세 단계(원래·중간·먼), 화질마다 원래 모형 반경 < 가까운 나무 반경, blendforge 도구', () => {
+  const fl = readFileSync(new URL('../client/game/gfx/flora.js', import.meta.url), 'utf8');
+  ok(/put\(name \+ '_mid'/.test(fl) && /d < fullR \? 2 : d < nearR \? 1 : 0/.test(fl), 'flora가 중간 판을 거리로 고른다');
+  ok(/natModel\(Object\.keys\(trees\)\[0\] \+ '_mid'\)/.test(fl), '중간 판 없는 옛 묶음은 두 단계');
+  const q = readFileSync(new URL('../client/game/gfx/quality.js', import.meta.url), 'utf8');
+  for (const id of ['ultra', 'high', 'medium']) {
+    const m = q.match(new RegExp(`id: '${id}'[\\s\\S]*?nearCrown: (\\d+), fullCrown: (\\d+)`));
+    ok(m && +m[2] < +m[1], `${id} fullCrown < nearCrown`);
+  }
+  const nk = readFileSync(new URL('../client/game/gfx/natkit.js', import.meta.url), 'utf8');
+  ok(/byMesh\.has\(nd\.mesh\)/.test(nk), '같은 메시를 가리키는 노드는 기하 하나');
+  for (const f of ['lod.py', 'glbio.py', 'preview.py', 'lod_shot.py', 'README.md']) ok(existsSync(new URL(`blendforge/${f}`, import.meta.url)), `blendforge/${f}`);
+  ok(/import lod as blod/.test(readFileSync(new URL('natforge/natforge.py', import.meta.url), 'utf8')), 'natforge가 Blender LOD를 쓴다');
+});
+
 test('마을 키트(v3.53): village.glb 모듈·재질 열쇠·질감, 집·내부 모형이 부르는 모듈, 크기 한도', () => {
   const dir = new URL('../client/assets/village/', import.meta.url);
   const buf = readFileSync(new URL('village.glb', dir));

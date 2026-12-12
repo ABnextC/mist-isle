@@ -13,11 +13,13 @@
     "economy": "node tools/economy.js --days 60 --seed 7",
     "combat": "node tools/combat.js --trials 30",
     "lint": "eslint .",
-    "codemap": "bash tools/dev/codemap.sh"
+    "codemap": "bash tools/dev/codemap.sh",
+    "deadcode": "knip --no-progress --no-exit-code"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.16.0",
-    "globals": "^17.15.0"
+    "globals": "^17.15.0",
+    "knip": "^6.55.0"
   }
 }

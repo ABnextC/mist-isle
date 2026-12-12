@@ -1,0 +1,6 @@
+{
+  "entry": ["client/game/main.js", "client/debug/debug.js", "tools/**/*.js"],
+  "project": ["client/**/*.js", "core/**/*.js", "server/**/*.js", "tools/**/*.js"],
+  "ignore": ["vendor/**"],
+  "ignoreDependencies": ["three", "three-addons"]
+}

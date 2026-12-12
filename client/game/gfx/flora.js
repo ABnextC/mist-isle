@@ -690,9 +690,13 @@ function natFlora(scene, { R, tier, pineLists, bushLists, fernLists, flowers, ro
   }
   // 낮은 화질은 가까운 나무도 줄인 판으로 그린다
   const nearR = tier.rank >= 1 ? (tier.nearCrown ?? 55) : 0;
+  // 세 단계 LOD(v3.80): fullR 안은 원래 모형, nearR 안은 Blender로 줄인 중간 판(_mid, 줄기 35%), 그 밖은 먼 판(_far).
+  // 중간 판이 없는 옛 묶음(natforge --grid)은 예전처럼 두 단계로 돈다
+  const fullR = natModel(Object.keys(trees)[0] + '_mid') ? Math.min(nearR, tier.fullCrown ?? 32) : nearR;
   const tmp = new THREE.Object3D();
   const sets = Object.entries(trees).map(([name, list]) => {
     const near = put(name, list, { shadow: shadowHi });
+    const mid = fullR < nearR ? put(name + '_mid', list, { shadow: shadowHi }) : [];
     const far = put(name + '_far', list, { shadow: false }); // 먼 나무는 그림자 범위(60m) 밖이다
     const m4 = list.map((t) => {
       tmp.position.set(t.x, t.y, t.z);
@@ -701,7 +705,7 @@ function natFlora(scene, { R, tier, pineLists, bushLists, fernLists, flowers, ro
       tmp.updateMatrix();
       return tmp.matrix.clone();
     });
-    return { list, near, far, m4, isNear: new Uint8Array(list.length).fill(2) };
+    return { list, near, mid, far, m4, isNear: new Uint8Array(list.length).fill(3) };
   });
   // 덤불: 꽃 덤불 넷에 하나
   const bushes = bushLists.flat();
@@ -757,29 +761,26 @@ function natFlora(scene, { R, tier, pineLists, bushLists, fernLists, flowers, ro
       let changed = false;
       for (let i = 0; i < S.list.length; i++) {
         const t = S.list[i];
-        const v = Math.hypot(t.x - px, t.z - pz) < nearR ? 1 : 0;
+        const d = Math.hypot(t.x - px, t.z - pz);
+        const v = d < fullR ? 2 : d < nearR ? 1 : 0; // 2 원래 · 1 중간 · 0 먼 판
         if (v !== S.isNear[i]) {
           S.isNear[i] = v;
           changed = true;
         }
       }
       if (!changed) continue;
-      let n = 0;
-      let f = 0;
+      const cnt = [0, 0, 0];
+      const arrs = [S.far, S.mid, S.near];
       for (let i = 0; i < S.list.length; i++) {
-        if (S.isNear[i]) {
-          for (const m of S.near) m.setMatrixAt(n, S.m4[i]);
-          n++;
-        } else {
-          for (const m of S.far) m.setMatrixAt(f, S.m4[i]);
-          f++;
-        }
+        const v = S.isNear[i];
+        for (const m of arrs[v]) m.setMatrixAt(cnt[v], S.m4[i]);
+        cnt[v]++;
       }
-      for (const [arr, c] of [[S.near, n], [S.far, f]]) {
-        for (const m of arr) {
-          m.count = c;
+      for (let v = 0; v < 3; v++) {
+        for (const m of arrs[v]) {
+          m.count = cnt[v];
           m.instanceMatrix.clearUpdateRanges();
-          if (c) m.instanceMatrix.addUpdateRange(0, c * 16);
+          if (cnt[v]) m.instanceMatrix.addUpdateRange(0, cnt[v] * 16);
           m.instanceMatrix.needsUpdate = true;
         }
       }

@@ -87,6 +87,7 @@ Node 18 이상. 코어와 도구는 외부 패키지가 없다.
 - 잎 덩어리 비우기(v3.73): 잎은 화면 점무늬 대신 0.45m 칸 통째로 비운다(gfx/materials.js NEAR_FADE_LEAF).
 - 물에 비친 구름 덜기(v3.74): 내려다보는 가까운 물만 밝은 하늘 반사를 누른다(gfx/water.js).
 - 먼 산 바램 덜기(v3.75): 낮 안개를 엷게 하고 가까운 곳은 맑게 둔다(scene.js·gfx/fog.js).
+- 비우기 자국 덜기(v3.76): 카메라 앞·시선 비우기 띠를 바깥 끝으로 좁혀 망사 점무늬를 없앴다(gfx/materials.js).
 - 짐승(v3.60): Quaternius Ultimate Animated Animal Pack(CC0, quaternius.com)의 Deer·Stag·Wolf. tools/beastforge/beastforge.py가 client/assets/beasts/로 바꾼다.
 - PC 화질(v3.59): 새 외부 자료 없음. cliff_side·cobblestone_floor_01을 2K 원본에서 다시 굽고(phtex.py 다섯째 인자), 바위·나무 질감 크기를 두 배로 올렸다.
 - 지역 숲(v3.56): 같은 Nature MegaKit의 TwistedTree_1·3·5, DeadTree_1·2·4(CC0). natforge.py가 줄기를 묶어 nature.glb에 더한다.

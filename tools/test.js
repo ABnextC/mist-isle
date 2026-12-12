@@ -5407,8 +5407,8 @@ test('카메라 앞 물체(v3.69): 마을 물체 재질도 카메라 가까이·
   const src = readFileSync(new URL('../client/game/gfx/materials.js', import.meta.url), 'utf8');
   ok(/export function addNearFade\(m, \{ near = null \} = \{\}\)/.test(src), '재질마다 가까운 거리 따로');
   ok(/addNearFade\(m\[k\], \{ near: \[0\.8, 2\.8, 3\.5, 6\.0, 0\.35, 0\.5\] \}\)/.test(src), '마을 물체는 2.8m 안·시선 6m 둘레 카메라 쪽 앞부분만 비움(v3.72)');
-  ok(/max\(lf, 0\.1\)/.test(src) && /Vector4\(3\.5, 6\.0, 1\.6, 3\.2\)/.test(src), '잎은 10분의 1만 남기고 3.5~6m에서 비움(v3.72)');
-  ok(/smoothstep\(uNearFade\.z, uNearFade\.w, dl\)/.test(src), '시선 둘레 반지름을 재질마다');
+  ok(/nf = min\(nf, lf\)/.test(src) && /Vector4\(3\.5, 6\.0, 1\.6, 3\.2\)/.test(src), '시선 둘레 비우기는 3.5~6m 범위(v3.72, v3.76부터 남김 없이 비움)');
+  ok(/smoothstep\(mix\(uNearFade\.z, uNearFade\.w, 0\.85\), uNearFade\.w, dl\)/.test(src), '시선 둘레 반지름을 재질마다(v3.76부터 바깥 띠만)');
   for (const k of ['planks', 'plaster', 'stone', 'shingle', 'cloth', 'clothBlue']) ok(new RegExp(`'${k}'`).test(src.slice(src.lastIndexOf('v3.69'))), k + ' 포함');
 });
 
@@ -5448,6 +5448,13 @@ test('먼 산 바램 덜기(v3.75): 낮 안개를 엷게 하고 가까운 곳은
   ok(/lerp\(lerp\(0\.0013, 0\.0028, st\.gold\), 0\.0085, night\)/.test(sc), '낮 안개 0.0013(밤 0.0085 그대로)');
   ok(/float fogStart = 80\.0 \* min\(1\.0, pow\(0\.0013 \/ max\(fogDensity, 1e-4\), 2\.0\)\)/.test(fg), '엷은 안개일수록 멀리서 시작(늪·밤은 가까이)');
   ok(/max\(fogDist - fogStart, 0\.0\)/.test(fg), '시작 거리만큼 빼고 셈');
+});
+
+test('비우기 자국 덜기(v3.76): 비우는 띠를 바깥 끝 15%로 좁히고 안쪽은 남김 없이 비운다', () => {
+  const src = readFileSync(new URL('../client/game/gfx/materials.js', import.meta.url), 'utf8');
+  ok(/smoothstep\(mix\(uNearFade\.x, uNearFade\.y, 0\.85\), uNearFade\.y, vCamZ\)/.test(src), '카메라 앞 띠 좁힘');
+  ok(/smoothstep\(mix\(uNearFade\.z, uNearFade\.w, 0\.85\), uNearFade\.w, dl\)/.test(src) && /mix\(\$\{t0\}, \$\{t1\}, 0\.85\)/.test(src), '시선 둘레 띠 좁힘');
+  ok(/nf = min\(nf, lf\);/.test(src) && !/max\(lf, 0\.1\)/.test(src), '남기던 10분의 1 점 없앰');
 });
 
 console.log(`\n${pass}개 통과, ${fail}개 실패`);

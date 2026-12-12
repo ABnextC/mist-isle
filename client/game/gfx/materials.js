@@ -181,14 +181,15 @@ export function rockMaterial(t, { moss = 0.6, copper = false, iron = false, wet 
 // 카메라 가까이·시선 둘레 나무 비우기(v3.66): 잎과 나무껍질이 같은 점무늬로 사라진다
 const nearFadeGlsl = (t0 = '0.85', t1 = '1.0', cell = false) => `
         {
-          float nf = smoothstep(uNearFade.x, uNearFade.y, vCamZ);
+          // v3.76: 비우는 띠를 바깥쪽 끝으로 좁혀 안쪽은 깨끗이 비운다(넓은 띠에 반쯤 남은 점이 망사처럼 보였다)
+          float nf = smoothstep(mix(uNearFade.x, uNearFade.y, 0.85), uNearFade.y, vCamZ);
           // 카메라 → 내 캐릭터 시선 둘레(나무 반지름 1.6~3.2m, 마을 물체는 카메라 쪽 절반만)의 잎도 4분의 3을 비운다
           if (uFocus.w > 0.5) {
             vec3 ab = uFocus.xyz - cameraPosition;
             float tl = clamp(dot(vLeafW - cameraPosition, ab) / max(dot(ab, ab), 1e-3), 0.0, 1.0);
             float dl = length(vLeafW - (cameraPosition + ab * tl));
-            float lf = max(smoothstep(uNearFade.z, uNearFade.w, dl), smoothstep(${t0}, ${t1}, tl));
-            nf = min(nf, max(lf, 0.1)); // v3.72: 4분의 1 남기던 것을 10분의 1로(반쯤 남은 점무늬가 거칠어 보였다)
+            float lf = max(smoothstep(mix(uNearFade.z, uNearFade.w, 0.85), uNearFade.w, dl), smoothstep(mix(${t0}, ${t1}, 0.85), ${t1}, tl));
+            nf = min(nf, lf); // v3.76: 남기던 10분의 1 점도 없앤다(테두리 띠만 남아 무엇이 있었는지 보인다)
           }
           ${cell ? `// 잎은 화면 점무늬 대신 0.45m 덩어리로 비운다(v3.73): 반쯤 빈 곳이 망사처럼 보이지 않고 성긴 잎처럼 보인다
           vec3 cq = floor(vLeafW * 2.2);

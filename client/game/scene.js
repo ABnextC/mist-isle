@@ -129,7 +129,7 @@ export function createScene(canvas, { tier, textures }) {
     scene.fog.color.copy(sky.fogColor);
     // 늪(v0.6)에선 안개가 짙다: fogMul을 천천히 따라간다
     fogNow += (fogMul - fogNow) * 0.02;
-    scene.fog.density = lerp(lerp(0.0026, 0.0042, st.gold), 0.0085, night) * fogNow * (1 - 0.85 * indoor);
+    scene.fog.density = lerp(lerp(0.0013, 0.0028, st.gold), 0.0085, night) * fogNow * (1 - 0.85 * indoor);
     scene.environmentIntensity = lerp(lerp(0.7, 1.0, st.gold), 1.2, night) * (1 - 0.7 * indoor);
     renderer.toneMappingExposure = lerp(lerp(0.66, 1.1, st.gold), 1.3, night) * (1 + 0.45 * indoor);
     return st;

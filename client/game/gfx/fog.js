@@ -42,7 +42,9 @@ export function installHeightFog() {
     float hp = max(vFogWorldPos.y, -1.0);
     float dh = hp - hc;
     float integ = abs(dh) > 0.05 ? (exp(-FALL * hc) - exp(-FALL * hp)) / (FALL * dh) : exp(-FALL * hc);
-    float fogFactor = 1.0 - exp(-fogDensity * fogDist * (0.35 + integ));
+    // v3.75: 가까운 곳은 맑게 두고 안개를 조금 뒤에서 시작한다(엷은 낮 안개일수록 멀리서, 짙은 늪·밤 안개는 가까이서)
+    float fogStart = 80.0 * min(1.0, pow(0.0013 / max(fogDensity, 1e-4), 2.0));
+    float fogFactor = 1.0 - exp(-fogDensity * max(fogDist - fogStart, 0.0) * (0.35 + integ));
   #else
     float fogFactor = smoothstep(fogNear, fogFar, vFogDepth);
   #endif

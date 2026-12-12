@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { NOISE } from './glsl.js';
 
-export const G = { uTime: { value: 0 }, uWind: { value: 1 }, uDay: { value: 1 }, uSeason: { value: new THREE.Vector4(1, 1, 1, 0) }, uFrost: { value: 0 }, uRecolor: { value: 0 }, uNearFade: { value: new THREE.Vector2(2.5, 7.5) }, uFocus: { value: new THREE.Vector4(0, 0, 0, 0) } };
+export const G = { uTime: { value: 0 }, uWind: { value: 1 }, uDay: { value: 1 }, uSeason: { value: new THREE.Vector4(1, 1, 1, 0) }, uFrost: { value: 0 }, uRecolor: { value: 0 }, uNearFade: { value: new THREE.Vector4(2.5, 7.5, 1.6, 3.2) }, uFocus: { value: new THREE.Vector4(0, 0, 0, 0) } };
 // 계절 색(v1.8): 초록빛을 계절 색으로 옮긴다. green=1이면 초록 여부를 묻지 않고 다 옮긴다(땅 풀빛)
 export const SEASON_GLSL = `
   uniform vec4 uSeason;
@@ -179,21 +179,22 @@ export function rockMaterial(t, { moss = 0.6, copper = false, iron = false, wet 
 // 잎·갈대: 알파 테스트 카드, 바람에 흔들림, 뒷면이 어두워지지 않게 한쪽 노멀을 쓴다.
 // sway: 높이 1m당 흔들림(m). 키가 클수록 많이 흔들린다.
 // 카메라 가까이·시선 둘레 나무 비우기(v3.66): 잎과 나무껍질이 같은 점무늬로 사라진다
-const NEAR_FADE_GLSL = `
+const nearFadeGlsl = (t0 = '0.85', t1 = '1.0') => `
         {
           float nf = smoothstep(uNearFade.x, uNearFade.y, vCamZ);
-          // 카메라 → 내 캐릭터 시선 둘레(반지름 1.6~3.2m)의 잎도 4분의 3을 비운다
+          // 카메라 → 내 캐릭터 시선 둘레(나무 반지름 1.6~3.2m, 마을 물체는 카메라 쪽 절반만)의 잎도 4분의 3을 비운다
           if (uFocus.w > 0.5) {
             vec3 ab = uFocus.xyz - cameraPosition;
             float tl = clamp(dot(vLeafW - cameraPosition, ab) / max(dot(ab, ab), 1e-3), 0.0, 1.0);
             float dl = length(vLeafW - (cameraPosition + ab * tl));
-            float lf = max(smoothstep(1.6, 3.2, dl), smoothstep(0.85, 1.0, tl));
+            float lf = max(smoothstep(uNearFade.z, uNearFade.w, dl), smoothstep(${t0}, ${t1}, tl));
             nf = min(nf, max(lf, 0.25));
           }
           float hz = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
           if (hz > nf) discard;
         }
 `;
+const NEAR_FADE_GLSL = nearFadeGlsl();
 const NEAR_FADE_VS = `
         vCamZ = -mvPosition.z;
         {
@@ -204,21 +205,24 @@ const NEAR_FADE_VS = `
           vLeafW = (modelMatrix * lw).xyz;
         }`;
 // 나무껍질 같은 보통 재질에 붙인다
-export function addNearFade(m) {
+// near: [시작, 끝, 시선 반지름 안, 밖] m을 주면 그 재질만의 범위(v3.69: 마을 물체는 0.4~1.4m, 시선 둘레는 나무와 같고 카메라 쪽 절반만: 다섯째·여섯째 값이 시선 위 비율 0.45~0.7)
+export function addNearFade(m, { near = null } = {}) {
   const prev = m.onBeforeCompile;
+  const uNear = near ? { value: new THREE.Vector4(near[0], near[1], near[2] ?? 1.6, near[3] ?? 3.2) } : G.uNearFade;
+  const glsl = near && near[4] != null ? nearFadeGlsl(near[4].toFixed(2), near[5].toFixed(2)) : NEAR_FADE_GLSL;
   m.onBeforeCompile = (sh, r) => {
     if (prev) prev(sh, r);
-    sh.uniforms.uNearFade = G.uNearFade;
+    sh.uniforms.uNearFade = uNear;
     sh.uniforms.uFocus = G.uFocus;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying float vCamZ;\nvarying vec3 vLeafW;')
       .replace('#include <project_vertex>', '#include <project_vertex>' + NEAR_FADE_VS);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec2 uNearFade;\nuniform vec4 uFocus;\nvarying float vCamZ;\nvarying vec3 vLeafW;')
-      .replace('#include <alphatest_fragment>', NEAR_FADE_GLSL + '\n#include <alphatest_fragment>');
+      .replace('#include <common>', '#include <common>\nuniform vec4 uNearFade;\nuniform vec4 uFocus;\nvarying float vCamZ;\nvarying vec3 vLeafW;')
+      .replace('#include <alphatest_fragment>', glsl + '\n#include <alphatest_fragment>');
   };
   const key = (m.customProgramCacheKey && m.customProgramCacheKey()) || m.type;
-  m.customProgramCacheKey = () => key + '|nearFade';
+  m.customProgramCacheKey = () => key + '|nearFade' + (near ? near.join(',') : '');
   return m;
 }
 
@@ -260,7 +264,7 @@ export function foliageMaterial({ map = null, color = 0xffffff, sway = 0.08, alp
           transformed += normal * sin(uTime * 6.0 + ph * 3.0 + transformed.y * 4.0) * 0.012 * hgt * uWind;
         }`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uDay;\nuniform vec2 uNearFade;\nuniform vec4 uFocus;\nvarying float vCamZ;\nvarying vec3 vLeafW;' + SEASON_GLSL)
+      .replace('#include <common>', '#include <common>\nuniform float uDay;\nuniform vec4 uNearFade;\nuniform vec4 uFocus;\nvarying float vCamZ;\nvarying vec3 vLeafW;' + SEASON_GLSL)
       .replace('#include <color_fragment>', `#include <color_fragment>
         ${seasonal ? 'diffuseColor.rgb = seasonize(diffuseColor.rgb, 0.0);' : ''}`)
       // 멀리서 밉맵이 알파를 깎아 잎이 듬성해지지 않게, 밉 단계만큼 알파를 키운다
@@ -363,5 +367,9 @@ export function makeMaterials(tex, ctex) {
   };
   m.plasterTint = m.plaster;
   m.wreckWood = boxMaterial(tex.driftwood, { scale: 1.5, tint: 0x8a7a66 });
+  // 카메라와 나 사이 마을 물체(기둥·깃발·탑·가로등·벽)를 점무늬로 비운다(v3.69). 카메라 1.4m 안은 뚫고 들어가지 않게 비운다
+  for (const k of ['planks', 'planksDark', 'plaster', 'stone', 'shingle', 'shingleWood', 'woodBox', 'barkDark', 'birch', 'iron', 'metal', 'copperMetal', 'cloth', 'clothRed', 'clothDyed', 'clothBlue', 'clothGreen', 'sailBlack', 'rope', 'painted', 'sack', 'leather', 'clay']) {
+    if (m[k]) addNearFade(m[k], { near: [0.4, 1.4, 1.6, 3.2, 0.45, 0.7] });
+  }
   return m;
 }

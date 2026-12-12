@@ -5470,5 +5470,13 @@ test('비운 줄기 안쪽(v3.78): 양면 재질은 뒷면을 조금 넓게 함�
   ok(/if \(!gl_FrontFacing\) nf = min\(nf, smoothstep\(uNearFade\.y \+ 1\.0, uNearFade\.y \+ 1\.5, vCamZ\)\)/.test(src), '카메라 앞 뒷면도 넓게');
 });
 
+test('물 반사 다시 손보기(v3.79): 바다는 더 세게 누르고, 개울도 같은 누르기와 옅은 가장자리', () => {
+  const w = readFileSync(new URL('../client/game/gfx/water.js', import.meta.url), 'utf8');
+  const r = readFileSync(new URL('../client/game/gfx/rivers.js', import.meta.url), 'utf8');
+  ok(/max\(sl - 0\.015, 0\.0\) \* 30\.0\), down\)/.test(w), '바다 반사 누름 강화');
+  ok(/#include <lights_fragment_end>/.test(r) && /max\(sl - 0\.015, 0\.0\) \* 30\.0\), down\)/.test(r), '개울도 내려다보는 반사 누름');
+  ok(/mix\(0\.82, 0\.25, smoothstep\(0\.35, 1\.0, edge\)\)/.test(r), '개울 가장자리는 얕은 물처럼 옅게');
+});
+
 console.log(`\n${pass}개 통과, ${fail}개 실패`);
 if (fail) process.exit(1);

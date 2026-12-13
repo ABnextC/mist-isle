@@ -98,7 +98,15 @@ export function createRivers(scene, { rivers, tex, tier }) {
         float fn = fbm3(vec2(vAlong * 0.35 - uTime * 0.9, vAcross * 2.0));
         gFoam = smoothstep(0.62, 0.95, edge + fn * 0.35 - 0.1) * 0.8;
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.94, 0.94), gFoam);
-        diffuseColor.a = clamp(0.8 + gFoam * 0.2, 0.0, 1.0) * vFade * (1.0 - smoothstep(0.82, 1.0, edge) * 0.65);`)
+        // v3.79: 가장자리는 얕은 물처럼 옅게(바닥 자갈이 비친다). 칼로 자른 듯한 파란 띠로 보이던 것
+        diffuseColor.a = clamp(mix(0.82, 0.25, smoothstep(0.35, 1.0, edge)) + gFoam * 0.3, 0.0, 1.0) * vFade;`)
+      // v3.79: 바다(v3.74)처럼 내려다보는 물의 밝은 하늘 반사를 누른다. 개울이 하늘빛 파란 띠로 떠 보였다
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        {
+          float sl = dot(reflectedLight.indirectSpecular, vec3(0.2126, 0.7152, 0.0722));
+          float down = smoothstep(0.2, 0.55, abs(dot(geometryNormal, geometryViewDir)));
+          reflectedLight.indirectSpecular *= mix(1.0, 1.0 / (1.0 + max(sl - 0.015, 0.0) * 30.0), down);
+        }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, 0.7, gFoam);')
       .replace('#include <normal_fragment_maps>', `
         vec2 q1 = vec2(vAlong / 5.0 - uTime * 0.45, vAcross * 0.6);

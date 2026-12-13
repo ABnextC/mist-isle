@@ -90,6 +90,7 @@ Node 18 이상. 코어와 도구는 외부 패키지가 없다.
 - 비우기 자국 덜기(v3.76): 카메라 앞·시선 비우기 띠를 바깥 끝으로 좁혀 망사 점무늬를 없앴다(gfx/materials.js).
 - 심장부 영맥(v3.77): 짙푸른 구역 덧칠은 검은 돌흙 바탕에 가는 푸른 금으로 그린다(gfx/terrain.js).
 - 비운 줄기 안쪽(v3.78): 양면 재질 뒷면도 조금 넓게 함께 비워 안쪽이 검게 드러나지 않는다(gfx/materials.js).
+- 물 반사 다시 손보기(v3.81): 바다 반사 누름 강화, 개울도 같은 누름과 옅은 가장자리(gfx/water.js·rivers.js).
 - 짐승(v3.60): Quaternius Ultimate Animated Animal Pack(CC0, quaternius.com)의 Deer·Stag·Wolf. tools/beastforge/beastforge.py가 client/assets/beasts/로 바꾼다.
 - PC 화질(v3.59): 새 외부 자료 없음. cliff_side·cobblestone_floor_01을 2K 원본에서 다시 굽고(phtex.py 다섯째 인자), 바위·나무 질감 크기를 두 배로 올렸다.
 - 지역 숲(v3.56): 같은 Nature MegaKit의 TwistedTree_1·3·5, DeadTree_1·2·4(CC0). natforge.py가 줄기를 묶어 nature.glb에 더한다.

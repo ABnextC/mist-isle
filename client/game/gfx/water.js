@@ -159,7 +159,7 @@ export function createWater(scene, { hf, tex, tier, still = 1e9 }) {
           float sl = dot(reflectedLight.indirectSpecular, vec3(0.2126, 0.7152, 0.0722));
           // 내려다보는 가까운 물만 누른다. 비스듬한 먼 바다는 하늘빛을 그대로 비춘다
           float down = smoothstep(0.2, 0.55, dot(geometryNormal, geometryViewDir));
-          reflectedLight.indirectSpecular *= mix(1.0, 1.0 / (1.0 + max(sl - 0.03, 0.0) * 12.0), down);
+          reflectedLight.indirectSpecular *= mix(1.0, 1.0 / (1.0 + max(sl - 0.015, 0.0) * 30.0), down);
         }`)
       .replace('#include <normal_fragment_maps>', `
         vec2 r1 = texture2D(tRipple, vWPos.xz / 9.0 + vec2(uTime * 0.021, uTime * 0.013)).xy * 2.0 - 1.0;

@@ -1,0 +1,46 @@
+{
+ "version": "3.82",
+ "topic": "먼 언덕 숲",
+ "shots": [
+  "coast1",
+  "coast2",
+  "h1",
+  "valley"
+ ],
+ "before": "/tmp/r5 (v3.78 5바퀴 점검)",
+ "perf_high": {
+  "before": {
+   "town": [
+    2491,
+    "8341k"
+   ],
+   "forest": [
+    1752,
+    "8092k"
+   ],
+   "field": [
+    2298,
+    "8279k"
+   ]
+  },
+  "after": {
+   "town": [
+    2492,
+    "8368k"
+   ],
+   "forest": [
+    1752,
+    "8116k"
+   ],
+   "field": [
+    2287,
+    "8262k"
+   ]
+  }
+ },
+ "personas": "seed 2026, 3일, 7명: ms만 다르고 같음",
+ "tests": {
+  "new": "먼 언덕 숲(v3.82) 통과",
+  "lint": "새 오류 0"
+ }
+}

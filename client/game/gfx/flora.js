@@ -858,7 +858,7 @@ function farForest(scene, renderer, region, tier, O) {
       if (!g || g.h < 3 || g.ny < 0.72) continue; // 바닷가·바위 벽은 비운다(v3.71: 0.85 → 0.72, 비탈에도 숲)
       // 숲과 빈 풀밭이 덩어리로 갈리게: 느린 물결 두 개를 곱한 밀도
       const dens = 0.5 + 0.5 * Math.sin(px * 0.011 + Math.sin(pz * 0.013) * 2.2) * Math.cos(pz * 0.009 - Math.sin(px * 0.008) * 1.8);
-      if (r > 0.15 + dens * 1.1) continue;
+      if (r > 0.3 + dens * 1.2) continue; // v3.82: 0.15+1.1 → 0.3+1.2, 성긴 언덕을 숲 덩어리로
       if (g.h > 48 && r < smoothstep(48, 80, g.h) + 0.15) continue; // 높은 능선 위로는 드물게
       const fam = kinds[ki].split('_')[0];
       lists[ki].push({ x: px, y: g.h - 0.8, z: pz, ry: s0 * 6.28, s: (1.0 + s0 * 0.5) * TREE_SCALE[fam] });

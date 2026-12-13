@@ -367,6 +367,9 @@ function terrainMaterial(tex, paths, canopy, tier, zone = [1e9, 10], zone2 = nul
         vec4 pathT = texture2D(tPath, auv);
         float path = pathT.r;
         float canopy = texture2D(tCanopy, auv).r;
+        ${outer && tier.farForest ? `// 먼 숲 판자 아래 숲 바닥(v3.82): flora farForest와 같은 밀도 물결로 낙엽·그늘을 깐다
+        float fdn = 0.5 + 0.5 * sin(xz.x * 0.011 + sin(xz.y * 0.013) * 2.2) * cos(xz.y * 0.009 - sin(xz.x * 0.008) * 1.8);
+        canopy = max(canopy, smoothstep(0.3, 0.7, fdn) * (1.0 - smoothstep(0.24, 0.3, slope)) * smoothstep(3.0, 5.0, hgt) * (1.0 - smoothstep(48.0, 80.0, hgt)) * 0.85);` : ''}
         float zoneF = smoothstep(uZone.x - uZone.y, uZone.x + uZone.y, vWPos.z + (m1 - 0.5) * 10.0);
         float zoneF2 = smoothstep(uZone2.x - uZone2.y, uZone2.x + uZone2.y, vWPos.z + (m1 - 0.5) * 10.0);
         // 층 비율(groundAt과 같은 규칙)

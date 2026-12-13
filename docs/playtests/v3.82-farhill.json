@@ -5,7 +5,11 @@
   "coast1",
   "coast2",
   "h1",
-  "valley"
+  "valley",
+  "gate",
+  "ash",
+  "moonlit",
+  "aerial"
  ],
  "before": "/tmp/r5 (v3.78 5바퀴 점검)",
  "perf_high": {
@@ -25,16 +29,16 @@
   },
   "after": {
    "town": [
-    2492,
-    "8368k"
+    2501,
+    "8435k"
    ],
    "forest": [
-    1752,
-    "8116k"
+    1750,
+    "8178k"
    ],
    "field": [
     2287,
-    "8262k"
+    "8326k"
    ]
   }
  },
@@ -42,5 +46,6 @@
  "tests": {
   "new": "먼 언덕 숲(v3.82) 통과",
   "lint": "새 오류 0"
- }
+ },
+ "billboard": "판 세 장(60°씩), 뒷면은 감김 뒤집은 복사본, FrontSide"
 }

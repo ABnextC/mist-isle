@@ -788,7 +788,7 @@ function natFlora(scene, { R, tier, pineLists, bushLists, fernLists, flowers, ro
   };
 }
 
-// 먼 숲 판자(v3.59, 최고·높음): 섬 밖 먼 산줄기에 나무를 엇갈린 판 두 장으로 세운다(나무 하나에 삼각형 4개).
+// 먼 숲 판자(v3.59, 최고·높음): 섬 밖 먼 산줄기에 나무를 엇갈린 판으로 세운다(v3.82: 세 장 앞뒤, 나무 하나에 삼각형 12개).
 // 판 그림은 불러올 때 먼 나무 모형(_far)을 옆에서 한 번 찍어 만든다. 빛 없이 바탕색만 찍고, 빛은 장면에서 받는다.
 const FAR_KINDS = { band: ['Pine_4', 'Pine_5', 'CommonTree_3', 'CommonTree_5'], ash: ['DeadTree_1', 'Pine_5'], storm: ['DeadTree_2', 'Pine_4'], moonlit: ['TwistedTree_1', 'CommonTree_3'] };
 function bakeBillboard(renderer, name) {
@@ -825,18 +825,25 @@ function bakeBillboard(renderer, name) {
   renderer.setClearColor(prevC, prevA);
   renderer.shadowMap.autoUpdate = prevSh;
   for (const m of tmpMats) m.dispose();
-  // 엇갈린 판 두 장. 법선은 위쪽으로 기울여 해가 높을 때 수관처럼 밝게 받는다
+  // 엇갈린 판 세 장. 법선은 위쪽으로 기울여 해가 높을 때 수관처럼 밝게 받는다
   const w = 2 * hw;
   const h = 4 * hw;
   const a = new THREE.PlaneGeometry(w, h);
   a.translate(cx, box.min.y + h / 2, 0);
-  const b = a.clone();
-  b.rotateY(Math.PI / 2);
-  const geo = merge([a, b]);
+  // v3.82: 판 세 장(60°씩)이라 옆에서 봐도 얇은 선이 안 남는다. 뒷면은 감김을 뒤집은 복사본으로 따로 둔다
+  // (DoubleSide는 뒷면 법선을 아래로 뒤집어 반쪽이 시커멓게 보였다)
+  const back = a.clone();
+  const ix = back.index.array;
+  for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; }
+  const bn = back.attributes.normal;
+  for (let i = 0; i < bn.count; i++) bn.setZ(i, -bn.getZ(i));
+  const planes = [];
+  for (let k = 0; k < 3; k++) for (const g of [a, back]) { const c = g.clone(); c.rotateY((k * Math.PI) / 3); planes.push(c); }
+  const geo = merge(planes);
   const nor = geo.attributes.normal;
   for (let i = 0; i < nor.count; i++) nor.setXYZ(i, nor.getX(i) * 0.35, 0.94, nor.getZ(i) * 0.35);
   // 찍은 바탕색은 그늘 없는 잎빛이라 실제 숲보다 밝다. 숲 속 그늘만큼 눌러 준다
-  const mat = new THREE.MeshLambertMaterial({ map: rt.texture, color: new THREE.Color(0.55, 0.58, 0.55), alphaTest: 0.4, side: THREE.DoubleSide });
+  const mat = new THREE.MeshLambertMaterial({ map: rt.texture, color: new THREE.Color(0.55, 0.58, 0.55), alphaTest: 0.4 });
   return { geo, mat };
 }
 function farForest(scene, renderer, region, tier, O) {

@@ -868,7 +868,14 @@ function farForest(scene, renderer, region, tier, O) {
       if (r > 0.3 + dens * 1.2) continue; // v3.82: 0.15+1.1 → 0.3+1.2, 성긴 언덕을 숲 덩어리로
       if (g.h > 48 && r < smoothstep(48, 80, g.h) + 0.15) continue; // 높은 능선 위로는 드물게
       const fam = kinds[ki].split('_')[0];
-      lists[ki].push({ x: px, y: g.h - 0.8, z: pz, ry: s0 * 6.28, s: (1.0 + s0 * 0.5) * TREE_SCALE[fam] });
+      // v3.82: 나무마다 빛깔을 달리(밝기 0.5~1.6, 누런 초록~푸른 초록, 활엽수는 밝고 따뜻하게), 큰 무리 단위로도 한 번 더 갈린다
+      const hv = (Math.sin(px * 12.9898 + pz * 78.233) * 43758.5453) % 1;
+      const h1 = Math.abs(hv), h2 = Math.abs((hv * 7.13) % 1);
+      const grove = 0.5 + 0.5 * Math.sin(px * 0.031 + 1.7) * Math.sin(pz * 0.027 - 0.6);
+      const broad = fam === 'CommonTree' || fam === 'TwistedTree';
+      const lum = (broad ? 0.95 : 0.7) + h1 * 0.5 + (grove - 0.5) * 0.36;
+      const warm = (h2 - 0.5) * 0.6 + (grove - 0.5) * 0.4 + (broad ? 0.25 : -0.1);
+      lists[ki].push({ x: px, y: g.h - 0.8, z: pz, ry: s0 * 6.28, s: (1.0 + s0 * 0.5) * TREE_SCALE[fam], c: [lum * (1 + warm), lum * (1 + warm * 0.25), lum * (1 - warm * 1.5)] });
     }
   }
   let n = 0;
@@ -876,6 +883,9 @@ function farForest(scene, renderer, region, tier, O) {
     if (!bd || !lists[i].length) return;
     const m = instanced(scene, bd.geo, bd.mat, lists[i], { shadow: false });
     m.receiveShadow = false;
+    const col = new THREE.Color();
+    lists[i].forEach((t, j) => m.setColorAt(j, col.setRGB(t.c[0], t.c[1], t.c[2])));
+    m.instanceColor.needsUpdate = true;
     n += lists[i].length;
   });
   return n;

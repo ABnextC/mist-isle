@@ -11,3 +11,7 @@
 - `npm run deadcode`(2026-12-13 도입): Knip으로 아무도 안 쓰는 파일·내보내기를 찾는다(약 1초).
   보고만 하고 실패로 치지 않는다. 진입점은 knip.json에 있다. 새 진입 html·도구를 더하면 거기에 적는다.
   나온 이름을 지우기 전에 grep으로 테스트·도구에서 쓰는지 한 번 더 본다.
+- `npm run glbcheck`(2026-12-15 도입): Khronos glTF Validator로 client/assets의 glb를 표준대로 점검한다(약 0.5초).
+  보고만 한다(`-- --strict`면 오류 때 실패). forge 스크립트로 glb를 새로 굽거나 Blender 내보내기를 바꾼 뒤 돌린다.
+  알려진 것: rockforge·natforge·vkforge가 굽는 glb는 법선을 BYTE로 줄여 넣고 KHR_mesh_quantization을 밝히지 않아 오류로 나온다.
+  게임 파서는 읽지만 다른 도구(Blender·three GLTFLoader)는 거부할 수 있다.

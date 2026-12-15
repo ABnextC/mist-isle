@@ -5507,7 +5507,7 @@ test('먼 언덕 숲(v3.82): 먼 숲 판자를 촘촘히·세 장으로, 판자 
   ok(/charNear: 60, farForest: 6,/.test(q) && /charNear: 26, farForest: 8,/.test(q), '최고 6m·높음 8m 칸');
   ok(/if \(r > 0\.3 \+ dens \* 1\.2\) continue;/.test(fl), '숲 덩어리 문턱 올림');
   ok(/for \(let k = 0; k < 3; k\+\+\) for \(const g of \[a, back\]\)/.test(fl) && /alphaTest: 0\.4 \}\);\n  return \{ geo, mat \};/.test(fl), '판 세 장, 뒷면은 감김 뒤집은 복사본(DoubleSide 어둠 없음)');
-  ok(/m\.setColorAt\(j, col\.setRGB\(t\.c\[0\], t\.c\[1\], t\.c\[2\]\)\)/.test(fl) && /const broad = fam === 'CommonTree'/.test(fl), '나무마다 빛깔(활엽수 밝고 따뜻하게)');
+  ok(/m\.setColorAt\(j, col\.setRGB\(t\.c\[0\], t\.c\[1\], t\.c\[2\]\)\)/.test(fl) && /const broad = fam === 'CommonTree'/.test(fl) && /const cone = broad \? 0 : h2 < 0\.35 \? -1 : h2 > 0\.75 \? 1 : 0;/.test(fl), '나무마다 빛깔(활엽수 따뜻하게, 침엽수 세 갈래)');
   ok(/outer && tier\.farForest \?/.test(tr) && /xz\.x \* 0\.011 \+ sin\(xz\.y \* 0\.013\) \* 2\.2/.test(tr), '바깥 땅이 같은 밀도 물결로 숲 바닥을 깖');
 });
 

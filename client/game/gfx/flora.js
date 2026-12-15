@@ -873,8 +873,10 @@ function farForest(scene, renderer, region, tier, O) {
       const h1 = Math.abs(hv), h2 = Math.abs((hv * 7.13) % 1);
       const grove = 0.5 + 0.5 * Math.sin(px * 0.031 + 1.7) * Math.sin(pz * 0.027 - 0.6);
       const broad = fam === 'CommonTree' || fam === 'TwistedTree';
-      const lum = (broad ? 0.95 : 0.7) + h1 * 0.5 + (grove - 0.5) * 0.36;
-      const warm = (h2 - 0.5) * 0.6 + (grove - 0.5) * 0.4 + (broad ? 0.25 : -0.1);
+      // 침엽수는 세 갈래로 나눈다: 검푸른 가문비(35%) · 보통 · 누런 소나무(25%)
+      const cone = broad ? 0 : h2 < 0.35 ? -1 : h2 > 0.75 ? 1 : 0;
+      const lum = (broad ? 0.95 : 0.66 + cone * 0.16) + h1 * 0.6 + (grove - 0.5) * 0.36;
+      const warm = (h2 - 0.5) * 0.6 + (grove - 0.5) * 0.4 + (broad ? 0.25 : -0.1 + cone * 0.28);
       lists[ki].push({ x: px, y: g.h - 0.8, z: pz, ry: s0 * 6.28, s: (1.0 + s0 * 0.5) * TREE_SCALE[fam], c: [lum * (1 + warm), lum * (1 + warm * 0.25), lum * (1 - warm * 1.5)] });
     }
   }

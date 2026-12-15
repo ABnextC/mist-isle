@@ -5511,5 +5511,12 @@ test('먼 언덕 숲(v3.82): 먼 숲 판자를 촘촘히·세 장으로, 판자 
   ok(/outer && tier\.farForest \?/.test(tr) && /xz\.x \* 0\.011 \+ sin\(xz\.y \* 0\.013\) \* 2\.2/.test(tr), '바깥 땅이 같은 밀도 물결로 숲 바닥을 깖');
 });
 
+test('늪 옛 탑 비운 자리(v3.83): 시선 비우기는 원뿔, 카메라는 탑 둘레 1.6m 밖', () => {
+  const m = readFileSync(new URL('../client/game/gfx/materials.js', import.meta.url), 'utf8');
+  const mn = readFileSync(new URL('../client/game/main.js', import.meta.url), 'utf8');
+  ok(/\/ mix\(0\.45, 1\.0, smoothstep\(0\.0, 0\.6, tl\)\);/.test(m), '카메라 쪽 시선 반지름 0.45배');
+  ok(/const SOLID_PAD = \{ lighthouse: 1\.6, tower_old: 1\.6, watchtower: 1\.0 \};/.test(mn) && /\+ \(SOLID_PAD\[s\.kind\] \|\| 0\)/.test(mn), '높은 탑 둘레 여유');
+});
+
 console.log(`\n${pass}개 통과, ${fail}개 실패`);
 if (fail) process.exit(1);

@@ -326,7 +326,9 @@ async function boot() {
   const SOLID_H = { house: 8, cabin: 5.5, stable: 4.5, lighthouse: 22, watchtower: 12, tower_old: 12, tent: 3 }; // 가림 높이(v3.64, 어림)
   let solids = null;
   let solidsN = -1;
-  const inSolid = (s, x, z) => Math.hypot(x - s.x, z - s.z) < s.r * SOLID[s.kind];
+  // v3.83: 높은 탑은 카메라가 벽에 붙어도 반쯤 잘려 보인다(가까운 물체 비우기). 둘레 1.6m까지 막힌 것으로 친다
+  const SOLID_PAD = { lighthouse: 1.6, tower_old: 1.6, watchtower: 1.0 };
+  const inSolid = (s, x, z) => Math.hypot(x - s.x, z - s.z) < s.r * SOLID[s.kind] + (SOLID_PAD[s.kind] || 0);
   const cam = createCamera(view.camera, ground.hf, (x, z, tx, tz) => {
     const b = game.interiorAt(x, z);
     if (b && b !== game.interiorAt(tx, tz)) return true;

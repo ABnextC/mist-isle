@@ -788,7 +788,7 @@ function natFlora(scene, { R, tier, pineLists, bushLists, fernLists, flowers, ro
   };
 }
 
-// 먼 숲 판자(v3.59, 최고·높음): 섬 밖 먼 산줄기에 나무를 엇갈린 판 두 장으로 세운다(나무 하나에 삼각형 4개).
+// 먼 숲 판자(v3.59, 최고·높음): 섬 밖 먼 산줄기에 나무를 엇갈린 판으로 세운다(v3.82: 세 장 앞뒤, 나무 하나에 삼각형 12개).
 // 판 그림은 불러올 때 먼 나무 모형(_far)을 옆에서 한 번 찍어 만든다. 빛 없이 바탕색만 찍고, 빛은 장면에서 받는다.
 const FAR_KINDS = { band: ['Pine_4', 'Pine_5', 'CommonTree_3', 'CommonTree_5'], ash: ['DeadTree_1', 'Pine_5'], storm: ['DeadTree_2', 'Pine_4'], moonlit: ['TwistedTree_1', 'CommonTree_3'] };
 function bakeBillboard(renderer, name) {
@@ -825,18 +825,25 @@ function bakeBillboard(renderer, name) {
   renderer.setClearColor(prevC, prevA);
   renderer.shadowMap.autoUpdate = prevSh;
   for (const m of tmpMats) m.dispose();
-  // 엇갈린 판 두 장. 법선은 위쪽으로 기울여 해가 높을 때 수관처럼 밝게 받는다
+  // 엇갈린 판 세 장. 법선은 위쪽으로 기울여 해가 높을 때 수관처럼 밝게 받는다
   const w = 2 * hw;
   const h = 4 * hw;
   const a = new THREE.PlaneGeometry(w, h);
   a.translate(cx, box.min.y + h / 2, 0);
-  const b = a.clone();
-  b.rotateY(Math.PI / 2);
-  const geo = merge([a, b]);
+  // v3.82: 판 세 장(60°씩)이라 옆에서 봐도 얇은 선이 안 남는다. 뒷면은 감김을 뒤집은 복사본으로 따로 둔다
+  // (DoubleSide는 뒷면 법선을 아래로 뒤집어 반쪽이 시커멓게 보였다)
+  const back = a.clone();
+  const ix = back.index.array;
+  for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; }
+  const bn = back.attributes.normal;
+  for (let i = 0; i < bn.count; i++) bn.setZ(i, -bn.getZ(i));
+  const planes = [];
+  for (let k = 0; k < 3; k++) for (const g of [a, back]) { const c = g.clone(); c.rotateY((k * Math.PI) / 3); planes.push(c); }
+  const geo = merge(planes);
   const nor = geo.attributes.normal;
   for (let i = 0; i < nor.count; i++) nor.setXYZ(i, nor.getX(i) * 0.35, 0.94, nor.getZ(i) * 0.35);
   // 찍은 바탕색은 그늘 없는 잎빛이라 실제 숲보다 밝다. 숲 속 그늘만큼 눌러 준다
-  const mat = new THREE.MeshLambertMaterial({ map: rt.texture, color: new THREE.Color(0.55, 0.58, 0.55), alphaTest: 0.4, side: THREE.DoubleSide });
+  const mat = new THREE.MeshLambertMaterial({ map: rt.texture, color: new THREE.Color(0.55, 0.58, 0.55), alphaTest: 0.4 });
   return { geo, mat };
 }
 function farForest(scene, renderer, region, tier, O) {
@@ -858,10 +865,19 @@ function farForest(scene, renderer, region, tier, O) {
       if (!g || g.h < 3 || g.ny < 0.72) continue; // 바닷가·바위 벽은 비운다(v3.71: 0.85 → 0.72, 비탈에도 숲)
       // 숲과 빈 풀밭이 덩어리로 갈리게: 느린 물결 두 개를 곱한 밀도
       const dens = 0.5 + 0.5 * Math.sin(px * 0.011 + Math.sin(pz * 0.013) * 2.2) * Math.cos(pz * 0.009 - Math.sin(px * 0.008) * 1.8);
-      if (r > 0.15 + dens * 1.1) continue;
+      if (r > 0.3 + dens * 1.2) continue; // v3.82: 0.15+1.1 → 0.3+1.2, 성긴 언덕을 숲 덩어리로
       if (g.h > 48 && r < smoothstep(48, 80, g.h) + 0.15) continue; // 높은 능선 위로는 드물게
       const fam = kinds[ki].split('_')[0];
-      lists[ki].push({ x: px, y: g.h - 0.8, z: pz, ry: s0 * 6.28, s: (1.0 + s0 * 0.5) * TREE_SCALE[fam] });
+      // v3.82: 나무마다 빛깔을 달리(밝기 0.5~1.6, 누런 초록~푸른 초록, 활엽수는 밝고 따뜻하게), 큰 무리 단위로도 한 번 더 갈린다
+      const hv = (Math.sin(px * 12.9898 + pz * 78.233) * 43758.5453) % 1;
+      const h1 = Math.abs(hv), h2 = Math.abs((hv * 7.13) % 1);
+      const grove = 0.5 + 0.5 * Math.sin(px * 0.031 + 1.7) * Math.sin(pz * 0.027 - 0.6);
+      const broad = fam === 'CommonTree' || fam === 'TwistedTree';
+      // 침엽수는 세 갈래로 나눈다: 검푸른 가문비(35%) · 보통 · 누런 소나무(25%)
+      const cone = broad ? 0 : h2 < 0.35 ? -1 : h2 > 0.75 ? 1 : 0;
+      const lum = (broad ? 0.95 : 0.66 + cone * 0.16) + h1 * 0.6 + (grove - 0.5) * 0.36;
+      const warm = (h2 - 0.5) * 0.6 + (grove - 0.5) * 0.4 + (broad ? 0.25 : -0.1 + cone * 0.28);
+      lists[ki].push({ x: px, y: g.h - 0.8, z: pz, ry: s0 * 6.28, s: (1.0 + s0 * 0.5) * TREE_SCALE[fam], c: [lum * (1 + warm), lum * (1 + warm * 0.25), lum * (1 - warm * 1.5)] });
     }
   }
   let n = 0;
@@ -869,6 +885,9 @@ function farForest(scene, renderer, region, tier, O) {
     if (!bd || !lists[i].length) return;
     const m = instanced(scene, bd.geo, bd.mat, lists[i], { shadow: false });
     m.receiveShadow = false;
+    const col = new THREE.Color();
+    lists[i].forEach((t, j) => m.setColorAt(j, col.setRGB(t.c[0], t.c[1], t.c[2])));
+    m.instanceColor.needsUpdate = true;
     n += lists[i].length;
   });
   return n;

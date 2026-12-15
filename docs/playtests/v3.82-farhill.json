@@ -1,0 +1,52 @@
+{
+ "version": "3.82",
+ "topic": "먼 언덕 숲",
+ "shots": [
+  "coast1",
+  "coast2",
+  "h1",
+  "valley",
+  "gate",
+  "ash",
+  "moonlit",
+  "aerial"
+ ],
+ "before": "/tmp/r5 (v3.78 5바퀴 점검)",
+ "perf_high": {
+  "before": {
+   "town": [
+    2491,
+    "8341k"
+   ],
+   "forest": [
+    1752,
+    "8092k"
+   ],
+   "field": [
+    2298,
+    "8279k"
+   ]
+  },
+  "after": {
+   "town": [
+    2489,
+    "8434k"
+   ],
+   "forest": [
+    1749,
+    "8178k"
+   ],
+   "field": [
+    2289,
+    "8365k"
+   ]
+  }
+ },
+ "personas": "seed 2026, 3일, 7명: ms만 다르고 같음",
+ "tests": {
+  "new": "먼 언덕 숲(v3.82) 통과",
+  "lint": "새 오류 0"
+ },
+ "billboard": "판 세 장(60°씩), 뒷면은 감김 뒤집은 복사본, FrontSide",
+ "color": "instanceColor: 밝기 0.5~1.6, 활엽수 따뜻하게(+0.25), 침엽수 푸르게(-0.1), 무리 물결"
+}

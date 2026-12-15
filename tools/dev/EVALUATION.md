@@ -69,3 +69,12 @@ npm run codemap      # 코드 지도 → graphify-out/
 - **gltfpack 69점, 보류**: glb 4개 5.4MB→1.0MB(-cc). 다만 이름이 사라지고 meshopt 해독기가 필요해 지금 파서로 못 읽는다.
   이름 유지·무손실(-noq -kn -km)은 12%만 준다. 로더를 손볼 때 다시 본다.
 - 함께 고친 것: `npm run lint`가 main에서 1건 실패하던 `tools/test.js` 정규식 공백(no-regex-spaces). 뜻은 같다.
+
+## 주간 평가 2026-12-15
+전체 표는 ABnextC/game `tools/dev/EVALUATION.md`. 안개섬에 든 것만 적는다.
+- **glTF Validator 71점, 도입**: `npm run glbcheck`. Apache-2.0(npm 2.0.0-dev.3.10). 설치 2초, glb 4개 점검 0.45초.
+  rocks·village·nature.glb에서 오류 143건(모두 NORMAL이 BYTE 정규화 VEC4인데 KHR_mesh_quantization 선언 없음). props.glb(Blender 내보내기)는 0건.
+  게임 에셋·forge 스크립트는 고치지 않았다. 고치려면 세 forge의 glb JSON에 extensionsUsed·extensionsRequired를 넣고 다시 굽는다.
+- **madge 64점, 보류**: core에서 순환 import 28묶음(quests↔bonds↔factions 등)을 1.4초에 찾았다. 게임은 잘 돈다. npm 마지막 배포 2024-08.
+- **jscpd 68점, 보류**: 겹친 코드 22곳·280줄(0.65%), 0.2초. 대부분 10여 줄짜리라 고칠 값이 작다.
+- **TypeScript checkJs 61점, 탈락**: 4.4초에 170건. 대부분 three 모듈 못 찾음·동적 객체 추론이라 잡음이다.

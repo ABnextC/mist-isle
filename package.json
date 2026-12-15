@@ -14,12 +14,14 @@
     "combat": "node tools/combat.js --trials 30",
     "lint": "eslint .",
     "codemap": "bash tools/dev/codemap.sh",
-    "deadcode": "knip --no-progress --no-exit-code"
+    "deadcode": "knip --no-progress --no-exit-code",
+    "glbcheck": "node tools/dev/glbcheck.js"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.16.0",
     "globals": "^17.15.0",
+    "gltf-validator": "^2.0.0-dev.3.10",
     "knip": "^6.55.0"
   }
 }

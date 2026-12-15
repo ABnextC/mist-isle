@@ -187,7 +187,9 @@ const nearFadeGlsl = (t0 = '0.85', t1 = '1.0', cell = false) => `
           if (uFocus.w > 0.5) {
             vec3 ab = uFocus.xyz - cameraPosition;
             float tl = clamp(dot(vLeafW - cameraPosition, ab) / max(dot(ab, ab), 1e-3), 0.0, 1.0);
-            float dl = length(vLeafW - (cameraPosition + ab * tl));
+            // v3.83: 시선 둘레를 원기둥 대신 원뿔로(카메라 쪽은 반지름 0.45배). 카메라 옆 큰 물체(늪 옛 탑)가
+            // 시선을 가리지도 않는데 반쯤 잘려 빨간 띠·반쪽 고리만 떠 보였다
+            float dl = length(vLeafW - (cameraPosition + ab * tl)) / mix(0.45, 1.0, smoothstep(0.0, 0.6, tl));
             float lf = max(smoothstep(mix(uNearFade.z, uNearFade.w, 0.85), uNearFade.w, dl), smoothstep(mix(${t0}, ${t1}, 0.85), ${t1}, tl));
             nf = min(nf, lf); // v3.76: 남기던 10분의 1 점도 없앤다(테두리 띠만 남아 무엇이 있었는지 보인다)
             // v3.78: 양면 재질(나무껍질)은 앞면을 비우면 뒷벽 안쪽이 검게 드러났다. 뒷면은 시선 둘레를 1.5m·시선 끝 너머까지 넓혀 함께 비운다

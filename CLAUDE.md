@@ -15,3 +15,6 @@
   보고만 한다(`-- --strict`면 오류 때 실패). forge 스크립트로 glb를 새로 굽거나 Blender 내보내기를 바꾼 뒤 돌린다.
   알려진 것: rockforge·natforge·vkforge가 굽는 glb는 법선을 BYTE로 줄여 넣고 KHR_mesh_quantization을 밝히지 않아 오류로 나온다.
   게임 파서는 읽지만 다른 도구(Blender·three GLTFLoader)는 거부할 수 있다.
+- 커밋 직전 점검(2026-12-22 도입, lefthook): `npm install`을 하면 git pre-commit 훅이 저절로 깔린다.
+  올리는 JS 파일만 ESLint로 보고(1초 안팎) 결함이 있으면 커밋을 멈춘다. 설정은 lefthook.yml.
+  급할 때만 `git commit --no-verify`. npm install을 안 한 세션에서는 훅이 없어 그냥 커밋된다.

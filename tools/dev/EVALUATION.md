@@ -78,3 +78,17 @@ npm run codemap      # 코드 지도 → graphify-out/
 - **madge 64점, 보류**: core에서 순환 import 28묶음(quests↔bonds↔factions 등)을 1.4초에 찾았다. 게임은 잘 돈다. npm 마지막 배포 2024-08.
 - **jscpd 68점, 보류**: 겹친 코드 22곳·280줄(0.65%), 0.2초. 대부분 10여 줄짜리라 고칠 값이 작다.
 - **TypeScript checkJs 61점, 탈락**: 4.4초에 170건. 대부분 three 모듈 못 찾음·동적 객체 추론이라 잡음이다.
+
+## 주간 평가 2026-12-22 (사용자 요청으로 앞당겨 12-22 04시 KST에 실행)
+- **lefthook 78점, 도입**: 커밋 직전 ESLint 훅. main에 lint 오류 1건이 들어와 있었다
+  (`tools/test.js` 5509줄 no-regex-spaces, v3.82 병합 때). 훅을 켠 시험 저장소에서 이 파일 커밋을 1.0초 만에 막았다.
+  오류는 `eslint --fix`로 고쳤고 그 테스트만 다시 돌려 통과했다. MIT, npm 2.3.3(2026-12-14 배포).
+- **ambientCG 67점, 보류**: CC0 재질 2,072개, API(ambientcg.com)는 1.2초에 열린다.
+  내려받기는 acg-download.struffelproductions.com으로 넘어가는데 이 환경 망에서 막혔다(403).
+  이 주소를 허용하면 Poly Haven에 없는 벽면·지붕 재질을 phtex.py 같은 방식으로 쓸 수 있다.
+- **sharp 52점, 탈락**: webp 122장(18.1MB)을 q85로 다시 구워 16.2MB(−11%), 262초. 이미 손실 압축본이라 화질만 깎인다.
+  texpack.py·phtex.py가 PIL로 이미 같은 일을 한다.
+- **html-validate 53점, 탈락**: patchnotes.html 350건(tbody·인라인 스타일 같은 모양 문제). 화면은 JS가 짓는 부분이 많아 잡을 게 적다.
+- **stylelint 55점, 탈락**: game.css 989줄에서 같은 선택자 107곳(뒤에서 덮어쓰는 의도된 층). 실제 결함은 0건.
+- **oxlint 60점, 탈락**: 0.1초로 빠르다. 쓰지 않는 변수·스프레드 같은 모양 경고 51건, `decor.js` 38줄 `* 0.0` 1건. ESLint와 겹친다.
+- **Lighthouse 45점, 탈락**: index.html에서 150초 넘게 멈췄다(GPU 없는 헤드리스). 성능은 이미 자체 점검으로 잰다.

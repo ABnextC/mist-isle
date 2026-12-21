@@ -88,7 +88,7 @@ npm run codemap      # 코드 지도 → graphify-out/
   이 주소를 허용하면 Poly Haven에 없는 벽면·지붕 재질을 phtex.py 같은 방식으로 쓸 수 있다.
 - **sharp 52점, 탈락**: webp 122장(18.1MB)을 q85로 다시 구워 16.2MB(−11%), 262초. 이미 손실 압축본이라 화질만 깎인다.
   texpack.py·phtex.py가 PIL로 이미 같은 일을 한다.
-- **html-validate 50점, 탈락**: patchnotes.html 350건(tbody·인라인 스타일 같은 모양 문제). 화면은 JS가 짓는 부분이 많아 잡을 게 적다.
+- **html-validate 53점, 탈락**: patchnotes.html 350건(tbody·인라인 스타일 같은 모양 문제). 화면은 JS가 짓는 부분이 많아 잡을 게 적다.
 - **stylelint 55점, 탈락**: game.css 989줄에서 같은 선택자 107곳(뒤에서 덮어쓰는 의도된 층). 실제 결함은 0건.
 - **oxlint 60점, 탈락**: 0.1초로 빠르다. 쓰지 않는 변수·스프레드 같은 모양 경고 51건, `decor.js` 38줄 `* 0.0` 1건. ESLint와 겹친다.
 - **Lighthouse 45점, 탈락**: index.html에서 150초 넘게 멈췄다(GPU 없는 헤드리스). 성능은 이미 자체 점검으로 잰다.

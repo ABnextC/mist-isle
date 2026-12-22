@@ -92,3 +92,16 @@ npm run codemap      # 코드 지도 → graphify-out/
 - **stylelint 55점, 탈락**: game.css 989줄에서 같은 선택자 107곳(뒤에서 덮어쓰는 의도된 층). 실제 결함은 0건.
 - **oxlint 60점, 탈락**: 0.1초로 빠르다. 쓰지 않는 변수·스프레드 같은 모양 경고 51건, `decor.js` 38줄 `* 0.0` 1건. ESLint와 겹친다.
 - **Lighthouse 45점, 탈락**: index.html에서 150초 넘게 멈췄다(GPU 없는 헤드리스). 성능은 이미 자체 점검으로 잰다.
+
+## 주간 평가 2026-12-22 저녁 (정기, 19:30 KST)
+새 후보 7개. 전체 표와 근거는 ABnextC/game의 같은 파일에 있다. 여기에는 안개섬에 걸리는 것만 적는다.
+
+- **Ruff 79점, 도입**: `npm run lint:py`와 커밋 훅. 파이썬 122개 파일을 0.1초에 본다. 결함 규칙만 켰다.
+  `tools/icons/emoji_map.py`의 같은 키 '🦉' 1쌍을 지웠다(값이 같아 표 294개는 그대로).
+- **trimesh 73점, 도입**: `npm run meshcheck`. glb 4개를 1.7초에 보고 넓이 없는·겹친 삼각형을 센다.
+  props.glb 1,570건(8.0%). 쪽배 널이 1,480건이고 자루 둘이 90건이다. rocks 7건, village 10건, nature 0건.
+  쪽배는 `tools/propforge/props.py` 341줄 `solidify` 앞에 `tmp.normal_update()`가 없어 널 두께 1.8cm가 사라졌다(bpy로 확인).
+  고치면 삼각형 수는 같고 두께가 생긴다. glb를 다시 구워야 하므로 이번에는 고치지 않았다.
+- **odiff 67점, 보류**: 같은 커밋을 두 번 찍어도 마을 1.7%·해안 5.4%가 다르다. 작은 결함이 묻힌다.
+- **xatlas 63점, 보류**: UV 펴기는 잘 된다. 노멀 질감을 굽기로 하면 다시 본다.
+- 탈락: oxipng 59, threejs-game-skills 56, MaterialX 47.

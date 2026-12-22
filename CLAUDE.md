@@ -18,3 +18,8 @@
 - 커밋 직전 점검(2026-12-22 도입, lefthook): `npm install`을 하면 git pre-commit 훅이 저절로 깔린다.
   올리는 JS 파일만 ESLint로 보고(1초 안팎) 결함이 있으면 커밋을 멈춘다. 설정은 lefthook.yml.
   급할 때만 `git commit --no-verify`. npm install을 안 한 세션에서는 훅이 없어 그냥 커밋된다.
+- `npm run lint:py`(2026-12-22 도입): Ruff로 파이썬의 정의 안 된 이름·같은 키 두 번만 잡는다(약 0.1초). 설정은 ruff.toml.
+  커밋 훅도 올리는 .py를 같이 본다. ruff가 없으면 uvx로 받고, 둘 다 없으면 건너뛴다.
+- `npm run meshcheck`(2026-12-22 도입): trimesh로 glb에서 넓이 없는·겹친 삼각형을 센다(약 2초, uv가 받아 준다).
+  보고만 한다. forge 스크립트로 glb를 새로 구운 뒤 glbcheck와 함께 돌린다.
+  알려진 것: 쪽배 널은 props.py의 solidify 앞에 normal_update()가 빠져 두께가 없다(다음 props 굽기 때 고칠 것).

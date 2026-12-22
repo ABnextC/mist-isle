@@ -15,7 +15,7 @@ M.update({
 '📊':'chart-bar','🎬':'clapperboard','💾':'save','💫':'sparkles','🏋':'dumbbell','🍳':'cooking-pot','🏛':'landmark','🔔':'bell','🤺':'swords','🏕':'tent','👁':'eye','📣':'megaphone','⛰':'mountain',
 '🪝':'anchor','👃':'wind','⚰':'cross','🧹':'brush','🔭':'telescope','🌅':'sunrise','🌧':'cloud-rain','🕸':'bug','☄':'flame','🍄':'leaf','🥩':'beef','🏏':'gavel','🧢':'hard-hat','🧕':'user-round',
 '🍱':'utensils','🥓':'ham','🦉':'bird','🍯':'cookie','📯':'megaphone','🥣':'soup','🌼':'flower','🌸':'flower-2','🍢':'utensils','🖼':'image','🪴':'flower','🎐':'bell','🧂':'salad','☀':'sun','🧘':'brain',
-'🐍':'worm','🦉':'bird','🔍':'search','🍞':'croissant','🍎':'apple','🥕':'carrot','🥚':'egg','🧀':'cuboid','🌽':'wheat','🍷':'wine','🥛':'milk','🐑':'paw-print','🐇':'rabbit','🐦':'bird','🦅':'bird',
+'🐍':'worm','🔍':'search','🍞':'croissant','🍎':'apple','🥕':'carrot','🥚':'egg','🧀':'cuboid','🌽':'wheat','🍷':'wine','🥛':'milk','🐑':'paw-print','🐇':'rabbit','🐦':'bird','🦅':'bird',
 '🐝':'bug','🦇':'bird','🧙':'wand','👑':'crown','🛶':'sailboat','🚢':'ship','⚜':'shield-half','🎨':'palette','🎵':'music','🎶':'music','🕯':'flame-kindling','💡':'lightbulb','🔑':'key','🗝':'key-round',
 '🪤':'grid-2x2','🧤':'hand','🥾':'footprints','👢':'footprints','🧥':'shirt','👕':'shirt','🎖':'medal','🏅':'medal','🥇':'medal','🌡':'thermometer','🌕':'moon','🌑':'moon','🌍':'globe','🏞':'mountain',
 '🛖':'tent','🌳':'tree-deciduous','🌴':'tree-palm','🪷':'flower','🍃':'leaf','🧿':'eye','🐾':'paw-print','🦴':'bone','🦷':'bone','🪦':'cross','🕳':'circle-dashed','⛓':'link-2','🎲':'dices','🧩':'puzzle',

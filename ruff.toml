@@ -1,0 +1,9 @@
+# 파이썬 결함 점검(Ruff). ESLint와 같은 뜻으로, 실제 결함이 될 것만 잡고 모양 규칙은 끈다.
+# F63·F7·F82: 잘못된 비교·문법·정의 안 된 이름, F601·F811: 같은 키·같은 정의 두 번, F50~F52: 서식 문자열,
+# E9: 읽을 수 없는 파일, PLE: 실행하면 터지는 코드.
+[lint]
+select = ["E9", "F50", "F52", "F601", "F63", "F7", "F811", "F82", "PLE"]
+
+[lint.per-file-ignores]
+# emoji_icons.py가 exec로 읽는 표라 M이 여기에 없다
+"tools/icons/emoji_map.py" = ["F821"]

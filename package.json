@@ -15,7 +15,9 @@
     "lint": "eslint .",
     "codemap": "bash tools/dev/codemap.sh",
     "deadcode": "knip --no-progress --no-exit-code",
-    "glbcheck": "node tools/dev/glbcheck.js"
+    "glbcheck": "node tools/dev/glbcheck.js",
+    "lint:py": "bash tools/dev/pylint.sh",
+    "meshcheck": "uv run --quiet tools/dev/meshcheck.py"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

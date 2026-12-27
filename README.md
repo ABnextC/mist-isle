@@ -35,7 +35,7 @@ Node 18 이상. 코어와 도구는 외부 패키지가 없다.
 
 ## 조작
 
-- PC: WASD 이동 · 마우스 끌기 시점 · 휠 거리 · E 상호작용·대화 · J 일지 · H 귀환 · V 탈것 · I 가방 · C 제작 · K 스킬 · L 기록 · Esc 닫기
+- PC: WASD 이동 · 마우스 끌기 시점 · 휠 거리 · E 상호작용·대화 · J 일지 · H 귀환 · V 탈것 · I 가방 · C 제작 · K 스킬 · L 기록 · M 지도 · Esc 닫기
 - 거래소(마을 서쪽 좌판)·마을 게시판(주문·마을 사업·산지 소문)·대장간(제작·수리)은 앞에 서서 E로 연다
 - 정착지(v0.4): 등대 마을에서 북쪽 길 끝이 숲머리다. 창고·거래소·게시판은 마을마다 따로다. 가방 창의 🚚로 다른 마을 창고에 보내고, ‘귀환 지점으로’로 귀환할 마을을 정한다
 - 전투(v0.3): 왼쪽 클릭 약공 · 길게 눌렀다 떼면 강공 · 오른쪽 버튼이나 Q 막기 · Space 구르기 · 쓰러뜨린 짐승 앞에서 E 손질. 휴대폰은 ⚔️🛡️🌀 단추
@@ -92,6 +92,7 @@ Node 18 이상. 코어와 도구는 외부 패키지가 없다.
 - 비운 줄기 안쪽(v3.78): 양면 재질 뒷면도 조금 넓게 함께 비워 안쪽이 검게 드러나지 않는다(gfx/materials.js).
 - 물 반사 다시 손보기(v3.81): 바다 반사 누름 강화, 개울도 같은 누름과 옅은 가장자리(gfx/water.js·rivers.js).
 - 먼 언덕 숲(v3.82): 먼 숲 판자 칸 높음 8m·최고 6m·판 세 장, 판자 아래 숲 바닥(gfx/flora.js·terrain.js·quality.js).
+- 큰 지도(v3.84): M이나 미니맵을 누르면 카메라가 하늘로 올라가 실제 섬을 내려다본다. 휠로 당기면 표시가 섬 전체·지역·마을·발밑 네 단계로 바뀐다(worldmap.js, scene.js setMap).
 - 실사 숲 시험(2026-12-27, 기본 꺼짐): `?trial=real`(실사)·`?trial=now`(지금 그래픽)은 같은 숲에서 시작하고 저장하지 않는다. `?real=1`은 내 섬 그대로 켠다. 설정 gfx/real.js, 자료 client/assets/real(Poly Haven, CC0), 굽는 도구 tools/realforge(README). 바위·건물 질감·마을 소품·집 안 가구·채집물도 스캔이나 촘촘한 새 모형으로 바뀐다(models/realkit.js·realnodes.js), 캐릭터는 MakeHuman 몸(`?qtchar`면 예전 몸).
 - 짐승(v3.60): Quaternius Ultimate Animated Animal Pack(CC0, quaternius.com)의 Deer·Stag·Wolf. tools/beastforge/beastforge.py가 client/assets/beasts/로 바꾼다.
 - PC 화질(v3.59): 새 외부 자료 없음. cliff_side·cobblestone_floor_01을 2K 원본에서 다시 굽고(phtex.py 다섯째 인자), 바위·나무 질감 크기를 두 배로 올렸다.

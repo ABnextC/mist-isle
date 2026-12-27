@@ -43,6 +43,7 @@ import { createInput } from './input.js';
 import { createHud, BULK_KEEP } from './hud.js';
 import { refPrice, npcPrice, bestBid, bookOf, entryStar as marketStar } from '../../core/market.js';
 import { createMinimap } from './minimap.js';
+import { createWorldMap } from './worldmap.js';
 import { createGuide } from './guide.js';
 import { createPerf } from './perf.js';
 import { TRIAL, TRIAL_SPOT, TRIAL_SEED, guardTrialStorage, trialPanel } from './gfx/real.js';
@@ -196,7 +197,7 @@ async function boot() {
   const floaters = document.createElement('div');
   floaters.id = 'floaters';
   document.body.appendChild(floaters);
-  const mobsView = createMobsView(view.scene, game, ground.hf, floaters, { posOf: actorsView.positionOf, wakeHint: (type) => canWake(type, game.state.actors[PID]) });
+  const mobsView = createMobsView(view.scene, game, ground.hf, floaters, { posOf: actorsView.positionOf, wakeHint: (type) => canWake(type, game.state.actors[PID]), hides: (m) => window.__mist.worldmap?.hides(m) });
   const rivalLabels = createRivalLabels(floaters, game, actorsView.positionOf, PID);
   const siegeView = createSiegeView(view.scene, game, ground.hf);
   window.__mist.mobsView = mobsView;
@@ -673,6 +674,7 @@ async function boot() {
       case 'char': hud.toggle('char'); break;
       case 'exped': hud.toggle('exped'); break;
       case 'territory': hud.toggle('territory'); break;
+      case 'map': worldmap.toggle(); break;
       case 'war-declare': game.dispatch({ type: 'WAR_DECLARE', actor: PID, settlement: v }); break;
       case 'war-seed': game.dispatch({ type: 'SEED_PLANT', actor: PID, settlement: v }); break;
       case 'war-supply': {
@@ -918,6 +920,9 @@ async function boot() {
   trialPanel(perf);
   const input = createInput(canvas, { joyEl: hud.joyEl, knobEl: hud.knobEl });
   const minimap = createMinimap(hud.minimapCanvas, game, game.terrain);
+  const worldmap = createWorldMap({ game, view, hf: ground.hf, pid: PID, hud });
+  window.__mist.worldmap = worldmap;
+  hud.minimapCanvas.addEventListener('click', () => worldmap.toggle());
 
   game.on('eat', (ev) => actorsView.onEvent(ev));
   // 도구가 닿을 때마다 작게 튄다(나무 부스러기·돌 조각·잎·열매), 나무·덤불은 잠깐 떤다(v0.4.9)
@@ -1538,11 +1543,12 @@ async function boot() {
     // 탈것(v3.2): 타면 시선이 안장 높이만큼 올라가고(부드럽게) 조금 뒤로 물러난다
     ui.rideY = (ui.rideY || 0) + ((me().riding ? 0.9 : 0) - (ui.rideY || 0)) * Math.min(1, dt * 4);
     cam.update(dt, p.x, p.y + ui.rideY, p.z, ov);
-    focusVec.set(p.x, p.y, p.z);
+    const mapAt = worldmap.update(dt); // 큰 지도: 카메라가 하늘로 가고 둘레 그리기도 그 밑을 따른다
+    focusVec.copy(mapAt || p);
     const t = game.state.t;
     const sec = now / 1000;
     G.uTime.value = sec;
-    G.uFocus.value.set(p.x, p.y + 1.1 + (ui.rideY || 0), p.z, ov ? 0 : 1); // 카메라와 나 사이 잎 비우기(v3.66), 대화 카메라에선 끔
+    G.uFocus.value.set(p.x, p.y + 1.1 + (ui.rideY || 0), p.z, ov || mapAt ? 0 : 1); // 카메라와 나 사이 잎 비우기(v3.66), 대화 카메라에선 끔
     G.uWind.value = 0.75 + 0.35 * Math.sin(sec * 0.13) * Math.sin(sec * 0.051 + 1.3);
     const sky = view.setTime(game.clock.phase(t), game.clock.dayFrac, focusVec, sec, now);
     // 계절 색(v1.8): 계절이 바뀌면 천천히 옮긴다
@@ -1565,12 +1571,12 @@ async function boot() {
     water.update(sec, view.camera);
     rivers.update(sec);
     grass.update(sec, focusVec, G.uWind.value, firstFrame ? 999 : touch ? 1 : 2, firstFrame ? 1e9 : touch ? 1.5 : 2.5);
-    flora.update(p.x, p.z);
+    flora.update(focusVec.x, focusVec.z);
     lantern.position.set(p.x, p.y + 1.9, p.z);
     lantern.intensity = 7 * nightK;
     nodesView.update();
     townView.update(sec, nightK, dt, focusVec);
-    view.setIndoor(townView.indoor);
+    view.setIndoor(mapAt ? 0 : townView.indoor);
     ui.target = a.ai?.on ? null : findTarget(a);
     const tg = ui.target;
     fx.setTarget(tg ? tg.x : null, tg ? ground.hf.height(tg.x, tg.z) : 0, tg?.z, tg && !tg.why && !tg.idle, tg?.radius);
@@ -1590,6 +1596,7 @@ async function boot() {
       minimap.draw(PID, cam.st.yaw, goal, now / 1000);
       lastMap = now;
     }
+    worldmap.draw(goal, now / 1000);
     perf.lap('hud');
     perf.drawBegin();
     // 초상화(v2.0)

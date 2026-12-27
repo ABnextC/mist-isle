@@ -19,7 +19,7 @@ import { openProjects, projectOpen, needLeft, silverLeft, projectProgress, shipF
 import { zoneAt, regionAt } from '../../core/terrain.js';
 import { ENGINE_VERSION } from '../../core/state.js';
 // 화면 판(v3.63): 그래픽 패치는 규칙(엔진 판)을 바꾸지 않아 메뉴에 옛 엔진 판만 보였다. 패치노트 번호를 함께 보인다
-const CLIENT_VERSION = '3.82';
+const CLIENT_VERSION = '3.84';
 import { giverNow, strandedQuests, stepText, talkDue, talkReady, boardOffers, available, TALK_RANGE, takeMet, takeProgress, stepSay, npcOffers, npcShown } from '../../core/systems/quests.js';
 import { factionOf, rankOf, tasksOf, taskDone } from '../../core/systems/factions.js';
 import { comfortOf, restValue } from '../../core/systems/housing.js';
@@ -712,6 +712,7 @@ export function createHud(root, game, { touch, onAct }) {
       ${tile('exped', icon('flame'), '원정', 'O', runOf(qctxL(), a) ? '진행 중' : '')}
       ${tile('territory', icon('shield'), '영지', 'T', warsOf(qctxL(), tagOf(qctxL(), a) || '-').length ? '전쟁 중' : '')}
       ${tile('skills', icon('skills'), '생활 스킬', 'K')}
+      ${tile('map', icon('map'), '지도', 'M')}
       ${tile('journal', icon('journal'), '일지', 'J')}
       ${tile('survey', '🧭', '탐사', '', toolOf({ data }, a) ? '' : '도구 필요')}
       ${tile('log', icon('log'), '기록', 'L')}
@@ -719,7 +720,7 @@ export function createHud(root, game, { touch, onAct }) {
       ${tile('recall', icon('recall'), '귀환', 'H', cd > 0 ? `${Math.ceil(cd / 60)}분 뒤` : esc(townName(a.home)), cd > 0 || a.action?.type === 'recall')}
       ${tile('menu', icon('settings'), '설정', '')}
     </div>
-    ${touch ? '' : `<h3>조작</h3><p class="muted keyhelp">WASD 이동 · 마우스 끌기 시점 · 휠 거리 · E 상호작용 · 왼쪽 클릭 공격(길게 강공) · 오른쪽·Q 막기 · Space 구르기 · 1·2·3 무기 스킬 · X 무기 바꾸기 · G 물약 · V 탈것 · T 영지 · Esc 창 닫기/메뉴</p>`}
+    ${touch ? '' : `<h3>조작</h3><p class="muted keyhelp">WASD 이동 · 마우스 끌기 시점 · 휠 거리 · E 상호작용 · 왼쪽 클릭 공격(길게 강공) · 오른쪽·Q 막기 · Space 구르기 · 1·2·3 무기 스킬 · X 무기 바꾸기 · G 물약 · V 탈것 · T 영지 · M 지도 · Esc 창 닫기/메뉴</p>`}
     <div class="row"><a href="patchnotes.html">패치노트</a><span class="muted">v${CLIENT_VERSION} · 규칙 ${ENGINE_VERSION}</span></div>`;
   }
 

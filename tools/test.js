@@ -5563,6 +5563,23 @@ test('실사 짐승(2026-12-27): 털 층·곰·멧돼지는 실사에서만, 뼈
   ok(/q\.fur\.visible = v\.pos\.distanceTo\(camera\.position\) < \d+/.test(read('../client/game/mobs-view.js')), '먼 짐승은 털을 끈다');
 });
 
+test('큰 지도(2026-12-27): 높이에 따라 네 단계, 짐승·노드는 미니맵과 같은 범위만', () => {
+  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  const wm = read('../client/game/worldmap.js');
+  const above = [...wm.matchAll(/\{ above: (\d+), name: '([^']+)'/g)].map((m) => [Number(m[1]), m[2]]);
+  eq(above.length, 4, '네 단계');
+  ok(above.every((v, i) => !i || v[0] < above[i - 1][0]) && above[3][0] === 0, '당길수록 다음 단계');
+  const mini = read('../client/game/minimap.js');
+  ok(/mark \? 130 : 70/.test(mini) && /'lantern_mark'\) \? 130 : 70/.test(wm), '노드가 보이는 범위가 미니맵과 같다');
+  ok(/Math\.abs\(m\.x - a\.x\) > 60/.test(mini) && /mob: 60/.test(wm), '짐승이 보이는 범위가 미니맵과 같다');
+  ok(/hides\?\.\(m\)/.test(read('../client/game/mobs-view.js')), '멀리 있는 짐승은 모형도 숨긴다');
+  ok(/m: 'map'/.test(read('../client/game/input.js')) && /case 'map': worldmap\.toggle\(\)/.test(read('../client/game/main.js')), 'M 글쇠');
+  // 새 건물 종류를 더했는데 지도에 이름이 없으면 알아챈다
+  const regions = JSON.parse(read('../data/regions.json'));
+  const kinds = new Set(regions.flatMap((r) => r.settlements.flatMap((s) => (s.structures || []).map((x) => x.kind))));
+  for (const k of ['lighthouse', 'house', 'board', 'market', 'stable']) ok(!kinds.has(k) || new RegExp(`\\b${k}: '`).test(wm), `${k} 이름`);
+});
+
 test('먼 언덕 숲(v3.82): 먼 숲 판자를 촘촘히·세 장으로, 판자 아래엔 숲 바닥', () => {
   const q = readFileSync(new URL('../client/game/gfx/quality.js', import.meta.url), 'utf8');
   const fl = readFileSync(new URL('../client/game/gfx/flora.js', import.meta.url), 'utf8');

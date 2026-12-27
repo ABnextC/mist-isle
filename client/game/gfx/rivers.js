@@ -106,6 +106,12 @@ export function createRivers(scene, { rivers, tex, tier }) {
           float sl = dot(reflectedLight.indirectSpecular, vec3(0.2126, 0.7152, 0.0722));
           float down = smoothstep(0.2, 0.55, abs(dot(geometryNormal, geometryViewDir)));
           reflectedLight.indirectSpecular *= mix(1.0, 1.0 / (1.0 + max(sl - 0.015, 0.0) * 30.0), down);
+          // 큰 지도(M)처럼 높은 데서 곧장 내려다볼 때: 하늘빛 대신 물빛과 흐름 결이 보이게
+          float high = smoothstep(28.0, 80.0, length(vViewPosition)) * smoothstep(0.55, 0.8, abs(dot(geometryNormal, geometryViewDir)));
+          float flow = fbm3(vec2(vAlong * 0.22 - uTime * 0.5, vAcross * 2.6 + 5.0));
+          reflectedLight.indirectSpecular *= 1.0 - 0.85 * high;
+          reflectedLight.indirectDiffuse += vec3(0.012, 0.085, 0.095) * high * (0.55 + 0.9 * flow) * (1.0 - 0.35 * abs(vAcross));
+          reflectedLight.indirectDiffuse += vec3(0.16, 0.2, 0.2) * high * smoothstep(0.56, 0.8, flow);
         }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, 0.7, gFoam);')
       .replace('#include <normal_fragment_maps>', `

@@ -1,5 +1,7 @@
 // 얼굴 변주(v3.31): 시드마다 얼굴 모프 24축의 값(−1~+1)을 정한다. 같은 시드는 늘 같은 얼굴이다.
 // 모프 표적은 tools/charforge/facemorph.py가 몸 묶음에 넣고, actor.js의 setFace가 입힌다.
+import { REAL } from '../gfx/real.js';
+
 export const FACE_KEYS = ['fFaceLen', 'fJaw', 'fChin', 'fCheekFull', 'fCheekBone', 'fNoseW', 'fNoseL', 'fNoseProj', 'fNoseTip', 'fNoseBridge',
   'fMouthW', 'fLips', 'fMouthY', 'fMouthTilt', 'fBrow', 'fBrowAngle', 'fForehead', 'fEyeSize', 'fEyeSpace', 'fEyeTilt', 'fEyeOpen', 'fEar',
   'fAge', 'fHeadW', 'fHeadShape'];
@@ -18,19 +20,26 @@ const BIAS = {
     fNoseW: -0.5, fNoseL: -0.2, fNoseProj: 0.05, fNoseTip: 0.35, fNoseBridge: -0.35, fBrow: 0.15, fForehead: -0.4, fMouthW: -0.05, fFaceLen: -0.15, fEar: -0.5, fMouthTilt: 0.25, fHeadShape: 0.3 },
 };
 
+// 실사(2026-12-27): 예쁘게 다듬은 쏠림을 걷고 실제 사람 비율로. 눈은 반쯤 뜨고, 코·턱·귀는 사람마다 제 크기
+const BIAS_REAL = {
+  m: { fJaw: 0.2, fBrow: 0.1, fChin: 0.1, fLips: -0.1, fCheekFull: -0.35, fCheekBone: 0.15, fEyeSize: -0.3, fEyeOpen: -0.45, fForehead: -0.1, fEar: -0.2, fNoseProj: 0.15, fNoseBridge: 0.1 },
+  f: { fJaw: -0.25, fLips: 0.05, fCheekFull: -0.2, fCheekBone: 0.1, fEyeSize: -0.15, fEyeOpen: -0.35, fEyeTilt: 0.1, fChin: -0.15, fNoseW: -0.15, fForehead: -0.15, fEar: -0.3 },
+};
+
 /** seed → { fFaceLen: 0.3, ... }. opt.age(0~1)는 fAge를, opt.set은 축 값을 덮어쓴다 */
 export function faceOf(seed, female, opt = {}) {
   const out = {};
-  const bias = BIAS[female ? 'f' : 'm'];
+  const bias = (REAL ? BIAS_REAL : BIAS)[female ? 'f' : 'm'];
   FACE_KEYS.forEach((k, i) => {
     const u = hash01(seed, i + 1) + hash01(seed, i + 101) - 1; // 삼각 분포(−1~1): 가운데가 흔하다
-    out[k] = Math.max(-1, Math.min(1, u * 0.5 + (bias[k] || 0)));
+    out[k] = Math.max(-1, Math.min(1, u * (REAL ? 0.75 : 0.5) + (bias[k] || 0)));
   });
   // 나이는 따로: 기본은 젊은 쪽에 몰린다
   out.fAge = opt.age !== undefined ? opt.age * 2 - 1 : Math.max(-0.35, Math.min(0.45, out.fAge * 0.5 + 0.05));
   out.fEyeSize = Math.max(-0.4, Math.min(0.5, out.fEyeSize)); // 눈이 너무 작아 감겨 보이지 않게
   out.fFaceLen = Math.max(-0.7, out.fFaceLen);
-  out.fNoseW = Math.min(0.1, out.fNoseW); out.fNoseL = Math.min(0.15, out.fNoseL); out.fJaw = Math.min(0.45, out.fJaw); // 미형: 큰 코·각진 턱 제외
+  if (!REAL) out.fNoseW = Math.min(0.1, out.fNoseW); out.fNoseL = Math.min(0.15, out.fNoseL); out.fJaw = Math.min(0.45, out.fJaw); // 미형: 큰 코·각진 턱 제외
+  if (REAL) { out.fEyeOpen = Math.min(-0.1, out.fEyeOpen); out.fEyeSize = Math.min(0.05, out.fEyeSize); }
   if (opt.set) Object.assign(out, opt.set);
   return out;
 }
@@ -45,6 +54,9 @@ export function makeupOf(seed, female, age = 0.4, tone = null) {
   const pick = (arr, k) => arr[Math.floor(r(k) * arr.length) % arr.length];
   const young = 1 - Math.max(0, Math.min(1, (age - 0.35) / 0.5)); // 나이 들수록 진한 색은 줄인다
   const bold = 0.55 + 0.45 * r(9);
+  if (REAL) { // 맨얼굴에 가깝게: 입술 혈색과 볼의 붉은 기만
+    return { lip: pick(LIP_M, 1), blush: pick(BLUSH, 2), shadow: pick(SHADOW, 3), amt: [(female ? 0.32 : 0.12) + 0.12 * r(4), 0.16 + 0.12 * r(5), female ? 0.1 * r(5) : 0, 0] };
+  }
   if (female) {
     return { lip: pick(LIP_F, 1), blush: pick(BLUSH, 2), shadow: pick(SHADOW, 3),
       amt: [0.5 + 0.35 * bold * (0.6 + 0.4 * young), 0.28 + 0.22 * r(4), 0.2 + 0.32 * r(5) * bold, 0.3 + 0.28 * r(6)] };

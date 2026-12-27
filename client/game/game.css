@@ -911,5 +911,4 @@ em.bind { color: #e89a9a; font-style: normal; font-size: calc(10.5px * var(--fs,
 .worldmap nav button:hover, .worldmap nav button:focus-visible { background: rgba(46, 70, 76, .92); }
 .worldmap footer { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); padding: 6px 14px; border-radius: 8px; background: rgba(10, 16, 20, .6); color: #dfe7e4; font-size: 12.5px; pointer-events: none; }
 body.map-open > *:not(.worldmap):not(canvas):not(script) { visibility: hidden; }
-body.map-open > canvas { transform: scaleX(-1); }
 .minimap { cursor: pointer; }

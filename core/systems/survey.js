@@ -4,9 +4,9 @@ import { regionAt } from '../terrain.js';
 import { questNote } from './quests.js';
 
 const DIRS = ['동', '북동', '북', '북서', '서', '남서', '남', '남동'];
-// z가 커지는 쪽이 북(지도 위), x가 커지는 쪽이 동
+// z가 커지는 쪽이 북(지도 위), x가 작아지는 쪽이 동(3D 화면에서 북쪽을 볼 때 오른쪽)
 export function dirOf(dx, dz) {
-  const ang = Math.atan2(dz, dx);
+  const ang = Math.atan2(dz, -dx);
   return DIRS[((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8];
 }
 const stepRound = (v, s) => Math.round(v / s) * s;

@@ -18,7 +18,8 @@ if (!new URLSearchParams(location.search).has('bake')) await loadBeasts(); // ba
 if (new URLSearchParams(location.search).has('bake')) await new Promise(() => {});
 const L = (q.get('set') || 'deer,moon_stag,wolf').split(',');
 const gap = +(q.get('gap') || 2);
-L.forEach((t, i) => { const c = makeCreature(t, 3 + i); c.root.position.x = (i - (L.length - 1) / 2) * gap; c.root.rotation.y = +(q.get('yaw') || 0.9); if (c.acts?.Idle) { c.acts.Idle.play(); c.mixer.update(0.4); } S.add(c.root); });
+const { makeMount } = await import('../../client/game/models/mounts.js');
+L.forEach((t, i) => { const c = t.startsWith('mount:') ? makeMount(t.slice(6), 3 + i) : makeCreature(t, 3 + i); if (q.has('walk')) for (const l of c.legs || []) { l.g.rotation.x = Math.sin(l.ph) * 0.1 + (l.ph ? 0.45 : -0.45); l.kn.rotation.x = l.ph ? 0.5 : 0.1; } if (q.has('walk') && c.neck) c.neck.rotation.x += 0.5; c.root.position.x = (i - (L.length - 1) / 2) * gap; c.root.rotation.y = +(q.get('yaw') || 0.9); if (c.acts?.Idle) { c.acts.Idle.play(); c.mixer.update(0.4); } S.add(c.root); });
 const cam = new THREE.PerspectiveCamera(32, 2, 0.05, 100); cam.position.set(0, +(q.get('h') || 1.2), +(q.get('dist') || 6)); cam.lookAt(0, +(q.get('ty') || 0.75), 0);
 R.render(S, cam); window.__done = R.info.render.triangles;
 </script>

@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { merge, rng } from './build.js';
 import { quadruped, mesh, ell, cyl, cone } from './creatures.js';
+import { REAL } from '../gfx/real.js';
+import { realMount, realSaddle } from './realbeasts.js';
 
 const C = (h) => new THREE.Color(h);
 
@@ -38,6 +40,7 @@ function horseLike(seed, { L, H, R, lr, legLen, headLen, coat, mane, dark, belly
 }
 
 function saddle(q, fine) {
+  if (REAL) return realSaddle(q, fine);
   const S = new THREE.Group();
   const top = q.rad * 0.9;
   const col = fine ? C(0x6e2a22) : C(0x5a3820);
@@ -141,9 +144,26 @@ const MAKERS = {
   },
 };
 
+// 실사(2026-12-27): 빚은 몸(realbeasts.js)에 털빛만 고른다. [털빛 후보, 갈기]
+const REAL_COATS = {
+  pony: [[0x7a4a28, 0x5a3a26, 0xa07848, 0x3e302a], 0x1e1611], horse: [[0x4e2c1a, 0x26201c, 0x8a6a48, 0xb8aa9a], 0x14100d],
+  storm: [[0x202c42], 0x8cc4ee], goat: [[0xb8ae9e], 0xd8d0c2], mist_deer: [[0x6c7c88], 0xc4ced6],
+};
+function realRide(look, seed) {
+  const [coats, mane] = REAL_COATS[look];
+  const glow = look === 'mist_deer' ? new THREE.MeshStandardMaterial({ color: 0xcfe8ff, emissive: 0x6ab4ff, emissiveIntensity: 1.2, roughness: 0.4 }) : null;
+  const q = realMount(look, seed, { coat: coats[Math.floor(rng(seed)() * coats.length)], mane, glow });
+  if (look === 'storm') {
+    // 번개빛은 갈기와 꼬리 가닥에서 난다
+    q.hairM.emissive.setHex(0x2f7ac0);
+    q.glow = q.hairM;
+  }
+  return q;
+}
+
 // look: 탈것 모양, gear: { saddle, shoes } 아이템 id(안장 모양만 다르다)
 export function makeMount(look, seed = 1, gear = null) {
-  const q = (MAKERS[look] || MAKERS.pony)(seed);
+  const q = REAL ? realRide(REAL_COATS[look] ? look : 'pony', seed) : (MAKERS[look] || MAKERS.pony)(seed);
   q.look = look;
   q.saddleTop = saddle(q, gear?.saddle === 'mg_saddle_fine') + q.H; // 뿌리 기준
   q.root.traverse((o) => {

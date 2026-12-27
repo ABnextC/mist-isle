@@ -16,8 +16,10 @@ OUT = pathlib.Path(__file__).resolve().parents[2] / 'client/assets/real'
 BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8790'
 JS = """async () => {
   const { makeCreature } = await import('/client/game/models/creatures.js');
+  const { makeMount } = await import('/client/game/models/mounts.js');
   const { packSculpts } = await import('/client/game/models/realbeasts.js');
   for (const t of ['crab', 'stone_haetae', 'imugi', 'mist_wraith']) makeCreature(t, 3);
+  for (const t of ['pony', 'horse', 'storm', 'goat', 'mist_deer']) makeMount(t, 3);
   const { meta, bin } = packSculpts();
   let s = '';
   for (let i = 0; i < bin.length; i += 32768) s += String.fromCharCode(...bin.subarray(i, i + 32768));

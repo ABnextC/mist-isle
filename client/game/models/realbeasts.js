@@ -569,3 +569,239 @@ export function realWraith(seed) {
   tail.add(cloth(once('wr-tail', () => drape((t) => [0.2 - t * 0.06, 0.15 - t * 0.04, 0.35 - t * 0.75], { rows: 30, folds: 7, deep: 0.3, seed: 11, color: 0x6c7780, fade: (t) => 0.75 * (1 - t) }))));
   return { m, root, torso, legs: [], neck: null, head, tail, arms, glow, face, R, float: true, alpha: 0.8, emis: [0.1, 0.14, 0.18], L: 0.6 };
 }
+
+// ── 탈것 ───────────────────────────────────────────
+const coatMat = () => detail({ roughness: 0.62, sheen: 0.35, sheenRoughness: 0.45, sheenColor: 0x8a7a66 }, 'coat1', `
+  float st = rbN(vRP * vec3(420.0, 420.0, 90.0)), f = rbF(vRP * 5.0);
+  h = st * 0.0009 * lod;
+  col *= (0.8 + 0.36 * f) * mix(1.0, 0.82 + 0.34 * st, lod);
+  gRo = 0.85 + 0.3 * st;`);
+const maneMat = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, side: THREE.DoubleSide });
+// 털 가닥 다발: roots [x,y,z] 자리에서 dir로 나와 아래로 처지는 가는 띠
+function locks(R, n, at, { len, w = 0.006, color, down = [0, -1, 0], segs = 6 }) {
+  const pos = [], nor = [], col = [], idx = [], si = [], sw = [];
+  const c0 = new THREE.Color(color);
+  const d = new V3(...down);
+  for (let i = 0; i < n; i++) {
+    const { p, dir, l = 1, skin } = at(i / n, R);
+    const q = new V3(...p);
+    const v = new V3(...dir).normalize();
+    const L = len * l * (0.7 + 0.5 * R());
+    const side = new V3(R() - 0.5, R() - 0.5, R() - 0.5).normalize();
+    const k = 0.65 + R() * 0.7;
+    const b0 = pos.length / 3;
+    for (let s = 0; s <= segs; s++) {
+      const t = s / segs;
+      const x = new V3().crossVectors(v, side).normalize();
+      const ww = w * (1 - t * 0.85) * (0.7 + 0.6 * R());
+      const nn = new V3().crossVectors(x, v).normalize();
+      for (const g of [-1, 1]) { pos.push(q.x + x.x * ww * g, q.y + x.y * ww * g, q.z + x.z * ww * g); nor.push(nn.x, nn.y, nn.z); const e = k * (0.75 + 0.4 * t); col.push(c0.r * e, c0.g * e, c0.b * e); if (skin) { si.push(...skin[0]); sw.push(...skin[1]); } }
+      if (s < segs) { const o = b0 + s * 2; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
+      q.addScaledVector(v, L / segs);
+      v.lerp(d, 0.34).normalize();
+      v.x += (R() - 0.5) * 0.12;
+      v.z += (R() - 0.5) * 0.12;
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  if (si.length) {
+    g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(si, 4));
+    g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+  }
+  g.setIndex(idx);
+  return g;
+}
+// 살갗에서 털 뿌리를 고른다: ok(x,y,z)인 꼭짓점과 그 법선. 털은 뒤로 눕는다
+function skinRoots(g, ok) {
+  const P = g.attributes.position;
+  const N = g.attributes.normal;
+  const S = g.attributes.skinIndex;
+  const W = g.attributes.skinWeight;
+  const list = [];
+  for (let i = 0; i < P.count; i++) if (ok(P.getX(i), P.getY(i), P.getZ(i))) list.push(i);
+  return (t, r) => { const i = list[Math.floor(r() * list.length)]; return { p: [P.getX(i), P.getY(i), P.getZ(i)], dir: [N.getX(i) * 0.8, N.getY(i) * 0.6, N.getZ(i) * 0.6 - 0.6], l: 0.6 + r() * 0.6, skin: [S.array.slice(i * 4, i * 4 + 4), W.array.slice(i * 4, i * 4 + 4)] }; };
+}
+// 빚을 때는 흰 털(색은 재질 색으로 입힌다)과 검은 발굽·주둥이만 가른다
+const W0 = 0xffffff;
+const HOOF = 0x2a2420;
+const RIDE = {
+  pony: { L: 1.3, H: 0.95, R: 0.3, lr: 0.072, legLen: 0.82, headLen: 0.42, stout: 1.12 },
+  horse: { L: 1.65, H: 1.25, R: 0.35, lr: 0.075, legLen: 1.08, headLen: 0.54, stout: 1 },
+  storm: { L: 1.75, H: 1.32, R: 0.36, lr: 0.078, legLen: 1.14, headLen: 0.56, stout: 1 },
+  goat: { L: 1.25, H: 0.95, R: 0.33, lr: 0.075, legLen: 0.8, headLen: 0.36, stout: 1.05, neckUp: 0.7, nl: 0.36, slim: 0.62 },
+  mist_deer: { L: 1.45, H: 1.15, R: 0.3, lr: 0.058, legLen: 1.05, headLen: 0.4, stout: 0.88, neckUp: 0.95, nl: 0.68, slim: 0.56 },
+};
+export function realMount(look, seed, { coat, mane, glow = null }) {
+  const d = RIDE[look];
+  const { L, H, R, lr, legLen, headLen, stout } = d;
+  const hoofed = !d.slim;
+  const nk = d.slim || 1; // 목 굵기
+  const nl = d.nl || headLen * 1.45;
+  const neckUp = d.neckUp ?? 1.0;
+  const l1 = legLen * 0.55;
+  const l2 = legLen * 0.45;
+  const hip = H - R * 0.2;
+  const ext = Math.max(0.01, hip - legLen);
+  const m = coatMat();
+  m.color.set(coat);
+  const root = new THREE.Group();
+  const torso = group(root, 0, H, 0);
+  const T = (k) => `mt-${look}-${k}`;
+  const wob = (x, y, z) => (noise3(x * 9, y * 9, z * 9) - 0.5) * 0.012;
+  // 몸통·다리·목을 한 덩어리로 빚어 뼈(그룹)에 묶는다. 따로 빚으면 어깨와 무릎이 인형 관절처럼 갈라져 보인다
+  const sU = Math.sin(neckUp);
+  const cU = Math.cos(neckUp);
+  const N = (y, z) => [0, R * 0.35 + y * cU + z * sU, L * 0.45 - y * sU + z * cU]; // 목 좌표 → 몸통 좌표
+  const legAt = [[-1, 1, 0], [1, 1, Math.PI], [-1, -1, Math.PI], [1, -1, 0]];
+  const bodyGeo = once(T('body'), () => {
+    const p = [
+      E(R * 0.9 * stout, R * 0.96 * stout, L * 0.4, [0, -R * 0.02, 0], W0), E(R * 0.78, R * 0.94, R * 0.85, [0, -R * 0.02, L * 0.34], W0), E(R * 0.84, R * 0.95, R * 0.98, [0, R * 0.08, -L * 0.33], W0),
+      E(R * 0.24, R * 0.3, L * 0.17, [0, R * 0.7, L * 0.24], W0), E(R * 0.16, R * 0.2, R * 0.3, [0, R * 0.42, -L * 0.33 - R * 0.8], W0),
+      K(N(-R * 0.2, -0.16), N(-R * 0.05, nl * 0.86), R * 0.62 * nk, R * 0.3 * Math.sqrt(nk), W0), K(N(R * 0.2 * nk, -0.16), N(R * 0.14, nl * 0.84), R * 0.4 * nk, R * 0.2 * nk, W0), K(N(0, nl * 0.8), N(-R * 0.02, nl * 0.93), R * 0.28 * Math.sqrt(nk), R * 0.24, W0),
+    ];
+    for (const s of [-1, 1]) p.push(E(R * 0.34, R * 0.74, R * 0.46, [s * R * 0.48, -R * 0.1, L * 0.34], W0, { rx: 0.35 }), E(R * 0.4, R * 0.8, R * 0.62, [s * R * 0.44, -R * 0.12, -L * 0.35], W0, { rx: -0.3 }), E(R * 0.2, R * 0.22, R * 0.24, [s * R * 0.24, -R * 0.5, L * 0.44], W0), E(R * 0.16, R * 0.14, R * 0.3, [s * R * 0.5, R * 0.56, -L * 0.22], W0));
+    const LOW = hoofed ? 0x8a7c70 : 0xb8a898;
+    for (const [sx, sz] of legAt) {
+      const back = sz < 0 ? 1 : 0;
+      const at = (x, y, z) => [sx * R * 0.55 + x, -R * 0.2 + y, sz * L * 0.36 + z];
+      const ky = -l1;
+      const by = -l1 - l2 - ext;
+      p.push(
+        E(lr * (1.35 + back * 0.45), l1 * 0.42, lr * (1.8 + back * 0.8), at(0, -l1 * 0.2, 0), W0), K(at(0, -l1 * 0.25, 0), at(0, ky, back * -0.03), lr * (1.12 + back * 0.2), lr * 0.6, W0),
+        E(lr * 0.66, lr * 1.0, lr * 0.74, at(0, ky, back * -0.03 + (1 - back) * 0.006), W0, { k: 0.03 }), K(at(0, ky, back * -0.03), at(0, by + 0.17, 0), lr * 0.5, lr * 0.4, LOW, { k: 0.03 }), K(at(0, ky - lr, -lr * 0.42 + back * -0.03), at(0, by + 0.17, -lr * 0.34), lr * 0.24, lr * 0.26, LOW, { k: 0.02 }),
+        E(lr * 0.52, lr * 0.56, lr * 0.6, at(0, by + 0.15, 0), LOW, { k: 0.03 }), K(at(0, by + 0.14, 0), at(0, by + 0.075, lr * 0.42), lr * 0.42, lr * 0.52, LOW, { k: 0.03 }),
+      );
+      if (back) p.push(K(at(0, ky * 0.62, -lr * 0.9), at(0, ky + lr * 0.3, -0.03 - lr * 0.85), lr * 0.3, lr * 0.34, W0, { k: 0.05 }));
+      if (hoofed) p.push(K(at(0, by + 0.07, lr * 0.5), at(0, by + 0.028, lr * 0.68), lr * 0.62, lr * 0.84, HOOF, { k: 0.01 }), E(lr * 2, 0.05, lr * 3, at(0, by - 0.05, 0), HOOF, { sub: true, k: 0.004 }));
+      else for (const s of [-1, 1]) p.push(E(lr * 0.36, lr * 0.62, lr * 0.85, at(s * lr * 0.3, by + 0.04, lr * 0.5), HOOF, { k: 0.008, rx: 0.25 }));
+    }
+    return sculpt(p, { res: 0.0135, k: 0.085, bump: (x, y, z) => wob(x, y, z) + 0.004 * Math.sin(z * 60) * Math.max(0, 1 - Math.abs(z + 0.02) * 4) * Math.max(0, Math.min(1, (0.1 - y) * 6)) });
+  });
+  const legs = [];
+  for (const [sx, sz, ph] of legAt) {
+    const g = group(torso, sx * R * 0.55, -R * 0.2, sz * L * 0.36);
+    const kn = group(g, 0, -l1, 0);
+    legs.push({ g, kn, ph, front: sz > 0, sx, l1, l2, hip });
+  }
+  const neck = group(torso, 0, R * 0.35, L * 0.45);
+  neck.rotation.x = -neckUp;
+  // 뼈 번호: 0 몸통, 1~4 허벅지, 5~8 정강이, 9 목
+  if (!bodyGeo.attributes.skinIndex) {
+    const P = bodyGeo.attributes.position;
+    const si = new Uint8Array(P.count * 4);
+    const sw = new Float32Array(P.count * 4);
+    const ss = THREE.MathUtils.smoothstep;
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i);
+      const y = P.getY(i);
+      const z = P.getZ(i);
+      const li = (z > 0 ? 0 : 2) + (x > 0 ? 1 : 0);
+      const ly = -R * 0.2 - y; // 엉덩이·어깨에서 내려온 거리
+      const wn = ss((y - R * 0.35) * sU + (z - L * 0.45) * cU, -0.12, 0.22) * (y > -R * 0.5 ? 1 : 0);
+      const wl = (1 - wn) * ss(ly, -0.02, l1 * 0.5) * (1 - ss(Math.abs(z - (z > 0 ? 1 : -1) * L * 0.36), R * 0.55, R * 0.95));
+      const wk = ss(ly, l1 - lr * 1.1, l1 + lr * 1.1);
+      si.set([0, 1 + li, 5 + li, 9], i * 4);
+      sw.set([1 - wn - wl, wl * (1 - wk), wl * wk, wn], i * 4);
+    }
+    bodyGeo.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
+    bodyGeo.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+  }
+  root.updateMatrixWorld(true);
+  const skel = new THREE.Skeleton([torso, ...legs.map((l) => l.g), ...legs.map((l) => l.kn), neck]);
+  const skinned = (geo, mat) => {
+    const o = new THREE.SkinnedMesh(geo, mat);
+    o.castShadow = o.receiveShadow = true;
+    o.boundingSphere = new THREE.Sphere(new V3(0, 0, 0), L * 1.3 + 0.4);
+    torso.add(o);
+    o.updateMatrixWorld(true);
+    o.bind(skel);
+  };
+  skinned(bodyGeo, m);
+  const head = group(neck, 0, 0, d.slim ? nl * 0.84 : nl * 0.85);
+  head.rotation.x = neckUp * 0.8 + 0.42; // 콧등이 비스듬히 아래로
+  const q0 = hoofed ? R : R * 0.82; // 머리 굵기 자
+  head.add(mesh(once(T('head'), () => {
+    const h = headLen;
+    const p = [
+      E(q0 * 0.3, q0 * 0.33, h * 0.34, [0, 0.01, h * 0.06], W0), K([0, 0.0, h * 0.2], [0, -h * 0.1, h * 0.78], q0 * 0.3, q0 * 0.2, W0),
+      E(q0 * 0.21, q0 * 0.22, q0 * 0.24, [0, -h * 0.13, h * 0.84], 0x6a5e54), E(q0 * 0.14, q0 * 0.1, q0 * 0.17, [0, -h * 0.16 - q0 * 0.17, h * 0.84], 0x5a5048, { k: 0.02 }),
+      E(q0 * 0.3, 0.004, q0 * 0.3, [0, -h * 0.16 - q0 * 0.1, h * 0.95], 0x1a1412, { sub: true, k: 0.008, rx: 0.2 }),
+    ];
+    for (const s of [-1, 1]) p.push(
+      E(q0 * 0.13, q0 * 0.32, h * 0.25, [s * q0 * 0.17, -q0 * 0.2, h * 0.12], W0, { k: 0.05 }), E(q0 * 0.1, q0 * 0.1, q0 * 0.14, [s * q0 * 0.25, q0 * 0.12, h * 0.24], W0, { k: 0.03 }), E(0.026, 0.021, 0.026, [s * q0 * 0.33, q0 * 0.095, h * 0.25], HOOF, { sub: true, k: 0.008 }),
+      E(q0 * 0.045, q0 * 0.07, q0 * 0.06, [s * q0 * 0.17, -h * 0.145, h * 0.94], 0x120e0c, { sub: true, k: 0.02 }), K([s * q0 * 0.21, q0 * 0.02, h * 0.34], [s * q0 * 0.15, -q0 * 0.12, h * 0.62], q0 * 0.05, q0 * 0.025, W0, { k: 0.03 }),
+      K([s * q0 * 0.2, q0 * 0.24, -0.02], [s * q0 * (hoofed ? 0.27 : 0.62), q0 * (hoofed ? 0.66 : 0.42), -0.02], q0 * 0.1, q0 * 0.025, W0, { k: 0.03 }), E(q0 * 0.045, q0 * 0.15, q0 * 0.05, [s * q0 * (hoofed ? 0.25 : 0.42), q0 * (hoofed ? 0.46 : 0.36), 0.025], 0x4a3a30, { sub: true, k: 0.012, rz: -s * (hoofed ? 0.15 : 1.0) }),
+    );
+    if (look === 'goat') for (const s of [-1, 1]) {
+      let a = [s * q0 * 0.14, q0 * 0.26, 0.02];
+      for (let i = 1; i <= 22; i++) { const t = i / 22; const w = t * 4.4; const r = 0.13 * (1 - t * 0.35); const b = [s * (q0 * 0.14 + t * 0.2), q0 * 0.26 + Math.sin(w) * r + 0.02, 0.02 - (1 - Math.cos(w)) * r]; p.push(K(a, b, 0.047 * (1 - t * 0.8) + (i % 2) * 0.005, 0.045 * (1 - t * 0.8), 0x8a7a5e, { k: 0.008 })); a = b; }
+    }
+    return sculpt(p, { res: 0.0088, k: 0.05, bump: (x, y, z) => (noise3(x * 30, y * 30, z * 30) - 0.5) * 0.003 });
+  }), m));
+  const eyeM = new THREE.MeshPhysicalMaterial({ color: 0x140c07, roughness: 0.08, clearcoat: 1 });
+  for (const s of [-1, 1]) { const e = mesh(once('mt-eye', () => new THREE.SphereGeometry(0.0225, 18, 12)), eyeM); e.position.set(s * q0 * 0.285, q0 * 0.098, headLen * 0.25); head.add(e); }
+  const tail = group(torso, 0, R * 0.3, -L * 0.5);
+  const hairM = maneMat();
+  const hair = (parent, key, make) => parent.add(mesh(once(`${T(key)}-${seed % 4}`, make), hairM));
+  const fur = (key, make) => skinned(once(`${T(key)}-${seed % 4}`, make), hairM);
+  const Rn = rng(seed + 7);
+  if (hoofed) {
+    hair(neck, 'mane', () => locks(Rn, 2000, (t, r) => ({ p: [(r() - 0.5) * 0.03, R * 0.44 - t * R * 0.13, -0.1 + t * (nl + 0.06)], dir: [r() > 0.12 ? 0.9 : -0.8, 0.5, 0.1], l: 0.75 + 0.5 * Math.sin(t * 3) }), { len: look === 'pony' ? 0.34 : 0.42, color: mane, down: [0.12, -Math.cos(neckUp), -Math.sin(neckUp)] }));
+    hair(head, 'fore', () => locks(Rn, 130, (t, r) => ({ p: [(r() - 0.5) * 0.05, q0 * 0.33, 0.0 + r() * 0.03], dir: [(r() - 0.5) * 0.7, 0.5, 1] }), { len: 0.2, color: mane, down: [0, -0.45, 0.9] }));
+    hair(tail, 'tail', () => locks(Rn, 1200, (t, r) => ({ p: [(r() - 0.5) * 0.05, (r() - 0.5) * 0.04, -r() * 0.08], dir: [(r() - 0.5) * 0.5, 0.15, -1], l: 0.75 + 0.4 * r() }), { len: legLen * 0.75, w: 0.007, color: mane, segs: 9 }));
+    // 굴레: 콧등·볼·이마 가죽 끈
+    const strap = new THREE.MeshStandardMaterial({ color: 0x3a2114, roughness: 0.55 });
+    const ring = (z, y, rx, ry, tilt) => { const o = mesh(once(`${T('strap')}${z}`, () => { const pts = []; for (let i = 0; i < 40; i++) { const a = (i / 40) * Math.PI * 2; pts.push(new V3(Math.sin(a) * rx, y + Math.cos(a) * ry, z + Math.cos(a) * tilt)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 80, 0.0075, 6, true); }), strap); head.add(o); };
+    ring(headLen * 0.6, -headLen * 0.085, q0 * 0.235, q0 * 0.235, 0.02);
+    ring(headLen * 0.02, -q0 * 0.06, q0 * 0.335, q0 * 0.43, -0.02);
+  } else if (look === 'goat') {
+    fur('fleece', () => locks(Rn, 6500, skinRoots(bodyGeo, (x, y, z) => y > -R * 1.25 && y < R * 1.5 && !(y > R * 0.75 && Math.abs(z) < L * 0.2)), { len: 0.17, w: 0.0075, color: mane, segs: 5 }));
+    hair(head, 'beard', () => locks(Rn, 160, (t, r) => ({ p: [(r() - 0.5) * 0.04, -headLen * 0.16 - q0 * 0.22, headLen * (0.62 + r() * 0.2)], dir: [(r() - 0.5) * 0.3, -1, 0] }), { len: 0.18, color: mane, down: [0, -0.8, -0.5] }));
+    hair(tail, 'tail', () => locks(Rn, 160, (t, r) => ({ p: [(r() - 0.5) * 0.05, 0, 0], dir: [(r() - 0.5) * 0.5, 0.4, -1] }), { len: 0.16, color: mane }));
+  } else {
+    hair(tail, 'tail', () => locks(Rn, 220, (t, r) => ({ p: [(r() - 0.5) * 0.05, 0, 0], dir: [(r() - 0.5) * 0.6, 0.1, -1] }), { len: 0.2, color: 0xe8eef2 }));
+    fur('ruff', () => locks(Rn, 1500, skinRoots(bodyGeo, (x, y, z) => z > L * 0.44 && y > -R * 0.3 && y < R * 0.35 + nl * 0.5), { len: 0.12, color: 0xb4c0ca, segs: 5 }));
+    const ant = new THREE.Mesh(once('mt-antler', () => {
+      const p = [];
+      for (const s of [-1, 1]) {
+        let a = [s * 0.05, 0.08, -0.02];
+        for (let i = 1; i <= 8; i++) { const t = i / 8; const b = [s * (0.05 + Math.sin(t * 1.9) * 0.3), 0.08 + t * 0.62, -0.02 - Math.sin(t * 2.6) * 0.18]; p.push(K(a, b, 0.021 - t * 0.012, 0.02 - t * 0.013, W0, { k: 0.02 })); if (i === 2 || i === 4 || i === 6) p.push(K(b, [b[0] + s * 0.02, b[1] + 0.17, b[2] + 0.17 - i * 0.01], 0.013, 0.003, W0, { k: 0.025 })); a = b; }
+      }
+      return sculpt(p, { res: 0.0095, k: 0.02, pad: 0.03 });
+    }), glow || m);
+    head.add(ant);
+  }
+  return { m, root, torso, legs, neck, head, tail, R: rng(seed), L, H, rad: R, glow, hairM };
+}
+// 안장: 양털 깔개 위에 가죽 안장. 앞가지·뒷가지가 솟고 등자끈이 옆구리를 따라 늘어진다. 돌려주는 값은 몸통 기준 앉는 높이
+export function realSaddle(q, fine) {
+  const S = new THREE.Group();
+  const r = q.rad;
+  const top = r * 0.93;
+  const k = `sd-${q.L.toFixed(2)}`;
+  const leather = detail({ roughness: 0.5, clearcoat: 0.15, clearcoatRoughness: 0.5, vertexColors: false, color: fine ? 0x5a2019 : 0x4c2d18 }, 'saddle1', `
+    float g = rbN(vRP * 240.0), f = rbF(vRP * 14.0);
+    h = (g * 0.0009 + f * 0.0015) * lod; col *= 0.62 + 0.75 * f; gRo = 0.8 + 0.5 * f;`);
+  const wool = detail({ roughness: 1, vertexColors: false, color: fine ? 0x2b4468 : 0x8d7f63 }, 'wool1', `
+    float g = rbN(vRP * 170.0); h = g * 0.004 * lod; col *= 0.55 + 0.7 * g;`);
+  const flap = (w, l, th, drop) => { const p = []; for (let i = -7; i <= 7; i++) { const a = (i / 7) * drop; p.push(E(w, th, l, [Math.sin(a) * r * 0.97, Math.cos(a) * r * 0.97 + 0.01, -0.01], W0, { rz: -a, k: 0.03 })); } return p; };
+  S.add(mesh(once(k + 'pad', () => sculpt(flap(0.07, q.L * 0.2, 0.018, 1.25), { res: 0.013, k: 0.03 })), wool));
+  S.add(mesh(once(k + 'seat', () => sculpt([...flap(0.06, q.L * 0.135, 0.024, 1.05).map((e) => ({ ...e, y: e.y + 0.012 })), E(r * 0.42, 0.045, q.L * 0.15, [0, top + 0.045, 0], W0), E(r * 0.2, 0.075, 0.035, [0, top + 0.1, q.L * 0.125], W0, { rx: 0.35 }), E(0.03, 0.03, 0.04, [0, top + 0.175, q.L * 0.14], W0), E(r * 0.42, 0.07, 0.035, [0, top + 0.09, -q.L * 0.135], W0, { rx: -0.45 })], { res: 0.011, k: 0.04 })), leather));
+  const iron = new THREE.MeshStandardMaterial({ color: fine ? 0xb08a3a : 0x6a6a6a, metalness: 0.85, roughness: 0.38 });
+  for (const s of [-1, 1]) {
+    const y0 = top - r * 0.62;
+    const y1 = top - q.H * 0.55;
+    const strap = mesh(once(k + 'strap', () => new THREE.BoxGeometry(0.007, y0 - y1, 0.032, 1, 8, 1)), leather);
+    strap.position.set(s * r * 1.02, (y0 + y1) / 2, 0.02);
+    S.add(strap);
+    const st = mesh(once('sd-stirrup', () => { const pts = []; for (let i = 0; i <= 20; i++) { const a = -2.2 + (i / 20) * 4.4; pts.push(new V3(0, Math.cos(a) * 0.065, Math.sin(a) * 0.06)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 48, 0.007, 8, true); }), iron);
+    st.position.set(s * r * 1.02, y1 - 0.055, 0.02);
+    S.add(st);
+  }
+  q.torso.add(S);
+  q.saddle = S;
+  return top + 0.1;
+}

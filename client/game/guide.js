@@ -35,6 +35,7 @@ function chevronGeo(w, len, th) {
 
 export function createGuide(scene, hf) {
   const root = new THREE.Group();
+  root.name = 'guide'; // 촬영 도구가 이름으로 숨긴다
   scene.add(root);
   const gold = new THREE.Color(0xffcf5a);
   const chevGeo = chevronGeo(0.58, 0.6, 0.21);

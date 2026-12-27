@@ -138,6 +138,7 @@ export function createFx(scene, { textures, hf, town, terrain, region }) {
   ring.rotation.x = -Math.PI / 2;
   ring.visible = false;
   ring.renderOrder = 4;
+  ring.name = 'target-ring';
   scene.add(ring);
 
   // 스킬 파문(v1.1): 땅 위로 퍼지며 옅어지는 고리

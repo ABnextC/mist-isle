@@ -5627,23 +5627,30 @@ test('실사 배(2026-12-27): 난파선·돛배는 실사에서만 새로 짜고
   }
 });
 
-test('실사 사람(2026-12-27): 가닥 머리·맨얼굴은 실사에서만', () => {
+test('실사 얼굴(v3.86): 사람마다 정해진 생김새, 머리 묶음·살갗·머리 모양 자료가 다 있다', async () => {
+  const { personOf } = await import('../client/game/models/realhead.js');
   const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
-  const ac = read('../client/game/models/actor.js');
-  ok(/hairMaterial\(B\.hair, !REAL, REAL\)/.test(ac) && /REAL \? strandGeometry\(g\) : g/.test(ac) && /REAL \? slimCards\(g\) : g/.test(ac), '기본 화면은 예전 카드 머리');
-  ok(/const f = dist < 14;/.test(ac), '가닥은 가까이서만');
-  ok(/\(REAL \? BIAS_REAL : BIAS\)/.test(read('../client/game/models/face.js')), '기본 얼굴 비율은 그대로');
-  // 가닥 나누기가 기대하는 모양: [왼, 오] 점 쌍이 뿌리(uv.y 1)에서 끝으로
-  for (const f of ['pioneer_m-hair-swept', 'pioneer_f-hair-flong']) {
-    const m = JSON.parse(read(`../client/assets/char/${f}.json`)).meshes.find((x) => x.name === 'hair');
-    const bin = readFileSync(new URL(`../client/assets/char/${f}.bin`, import.meta.url));
-    const uv = m.attributes.uv;
-    const y = (i) => bin.readUInt16LE(uv.offset + i * 4 + 2);
-    ok(uv.type === 'u16n' && y(0) === 65535, `${f} 뿌리부터`);
-    let pairs = true;
-    for (let i = 0; i < uv.count; i += 2) if (y(i) !== y(i + 1)) pairs = false;
-    ok(pairs, `${f} 점 쌍`);
+  const has = (n) => existsSync(new URL(`../client/assets/real/${n}`, import.meta.url));
+  eq(JSON.stringify(personOf(43, 'm')), JSON.stringify(personOf(43, 'm')), '같은 씨앗이면 같은 얼굴');
+  const seen = { race: new Set(), skin: new Set(), style: new Set() };
+  for (let s = 1; s < 400; s++) for (const k of ['m', 'f']) for (const age of [undefined, 0.5, 0.9]) {
+    const p = personOf(s, k, age);
+    seen.race.add(p.race); seen.skin.add(k + p.skin); seen.style.add(k + p.style);
+    if (!has(`hd_${k}_s${p.skin}.webp`) || !has(`he_${p.eye}.webp`)) throw new Error(`자료 없음 ${s} ${k} ${age}`);
+    if (!has(`hd_${k}-${p.style}.bin`)) throw new Error(`머리 모양 없음 ${p.style}`);
   }
+  eq(seen.race.size, 3, '세 갈래 생김새');
+  ok(seen.skin.size >= 18 && seen.style.size === 13, `살갗 ${seen.skin.size}·머리 모양 ${seen.style.size}`);
+  ok(personOf(5, 'f', 0.95).morph.rOld > 0.7 && personOf(5, 'f', 0.2).morph.rOld === 0, '나이는 주름·처짐으로');
+  for (const k of ['m', 'f']) {
+    const J = JSON.parse(read(`../client/assets/real/hd_${k}.json`));
+    eq(statSync(new URL(`../client/assets/real/hd_${k}.bin`, import.meta.url)).size, J.bytes, `hd_${k} 크기`);
+    ok(['skin', 'lashes', 'brow0', 'brow1', 'brow2', 'eyeL', 'eyeR', 'corneaL', 'corneaR'].every((n) => J.meshes[n] || Object.values(J.meshes).some((m) => m.name === n)), `hd_${k} 조각`);
+  }
+  const ac = read('../client/game/models/actor.js');
+  ok(/const HD = BASE\.heads\?\.\[kind\] \|\| null/.test(ac), '못 읽으면 예전 머리로 그린다');
+  ok(ac.indexOf('new THREE.Skeleton(bones)') < ac.indexOf('root.scale.set(build.w'), '키는 뼈대 기준 자세를 잰 뒤에 바꾼다(먼저 하면 모자·눈이 어긋난다)');
+  ok(/HD \? hatMaterial\(kindH, col\)/.test(ac), '예전 그래픽의 모자는 그대로');
 });
 
 test('큰 지도(2026-12-27): 높이에 따라 네 단계, 짐승·노드는 미니맵과 같은 범위만', () => {

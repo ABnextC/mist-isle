@@ -1,0 +1,40 @@
+<!doctype html><meta charset="utf-8"><title>얼굴 줄 세우기</title>
+<style>body{margin:0;background:#888}canvas{display:block}</style>
+<script type="importmap">{ "imports": { "three": "../../vendor/three/three.module.min.js", "three-addons": "../../vendor/three/addons.min.js" } }</script>
+<canvas id="c"></canvas>
+<script type="module">
+// 사용: heads.html?real=1&set=m:4:0.3:crop,f:7&yaw=0.35&dist=0.75&cols=4  (몸:씨앗:나이:머리모양:머리색), wear=light|heavy|robe는 머리·몸통 장비, set=npcs면 데이터의 NPC
+import * as THREE from 'three';
+import { prepareActorBase, makeActorModel } from '../../client/game/models/actor.js';
+const q = new URLSearchParams(location.search);
+let L = (q.get('set') || 'm:2,m:5,m:9:0.5,m:12:0.9,f:1,f:4,f:7:0.5,f:10:0.9').split(',').map((s) => {
+  const [body, seed, age, hairStyle, hairColor] = s.split(':');
+  return { body, seed: +seed, age: age ? +age : undefined, hairStyle: hairStyle || null, hairColor: hairColor ? +hairColor : undefined, hat: 'none', ...(q.get('wear') ? { o: { head: q.get('wear'), chest: q.get('wear') } } : {}) };
+});
+if (q.get('set') === 'npcs') {
+  const d = await (await fetch('../../data/npcs.json')).json();
+  L = (Array.isArray(d) ? d : d.npcs || Object.values(d)).filter((n) => n.look).slice(+(q.get('off') || 0)).slice(0, 8)
+    .map((n) => ({ body: n.look.body || 'm', seed: n.look.seed ?? 5, hat: n.look.hat, hairStyle: n.look.hair, age: n.look.age, hairColor: n.look.hairColor, o: { head: n.look.head || null } }));
+}
+const cols = +(q.get('cols') || Math.min(4, L.length)), rows = Math.ceil(L.length / cols), cw = +(q.get('cw') || 400), ch = Math.round(cw * 1.1);
+const R = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+R.setSize(cols * cw, rows * ch); R.toneMapping = THREE.ACESFilmicToneMapping; R.shadowMap.enabled = true; R.setScissorTest(true);
+await prepareActorBase();
+const cam = new THREE.PerspectiveCamera(22, cw / ch, 0.05, 20);
+const yaw = +(q.get('yaw') || 0.35), dist = +(q.get('dist') || 1.05), dark = q.has('night');
+let i = 0;
+for (const c of L) {
+  const S = new THREE.Scene(); S.background = new THREE.Color(dark ? 0x1a2028 : 0x8f9aa2);
+  S.add(new THREE.HemisphereLight(0xdfe8ff, 0x6a5a48, dark ? 0.35 : 1.5));
+  const sun = new THREE.DirectionalLight(dark ? 0xffa860 : 0xfff0dc, 2.8); sun.position.set(1.6, 3.4, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.004;
+  Object.assign(sun.shadow.camera, { left: -0.5, right: 0.5, top: 0.5, bottom: -0.5, near: 0.5, far: 9 }); S.add(sun, sun.target);
+  const m = makeActorModel({ tunic: 0x2a6e68, build: q.get('h') ? { h: +q.get('h'), w: 1.04 } : null, ...c }); m.setOutfit(c.o || {}); S.add(m.root);
+  await m.hairWait(); await new Promise((r) => setTimeout(r, 60));
+  m.root.rotation.y = yaw; m.root.updateMatrixWorld(true);
+  const h = m.root.getObjectByName('head').getWorldPosition(new THREE.Vector3());
+  h.y += 0.075; sun.target.position.copy(h); sun.position.add(h).y -= 1; cam.position.set(h.x, h.y + 0.02, h.z + dist); cam.lookAt(h);
+  const x = (i % cols) * cw, y = (rows - 1 - Math.floor(i / cols)) * ch; R.setViewport(x, y, cw, ch); R.setScissor(x, y, cw, ch);
+  R.render(S, cam); i++;
+}
+window.__done = R.info.render.triangles || 1;
+</script>

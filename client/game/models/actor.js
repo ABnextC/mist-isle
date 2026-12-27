@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { P, merge } from './build.js';
 import { REAL } from '../gfx/real.js';
-import { strandGeometry, slimCards } from './realhair.js';
+import { loadHeads, personOf, skinTexture, eyeTexture, hairPack, cardMaterial, eyeMaterials, lashMaterialReal, RACES, hatMaterial, peakGeometry, tailGeometry } from './realhead.js';
 import { loadPack } from './charpack.js';
 import { skinMaterial, clothMaterial, eyeMaterial, lashMaterial, hairMaterial } from './charmat.js';
 import { buildAcc, WRAP_COLORS } from './acc.js';
@@ -88,6 +88,7 @@ export function prepareActorBase() {
       if (T.hair) hair = await loadTex(BASE_URL + T.hair, false);
       out.bodies[k] = { pk, A, B, M, hair };
     }));
+    if (REAL && MH_CHAR) out.heads = await loadHeads(Object.keys(BODIES));
     out.ms = Math.round(performance.now() - t0);
     BASE = out;
     return out;
@@ -255,12 +256,13 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
   if (!BASE) throw new Error('prepareActorBase()를 먼저 기다려야 한다');
   const kind = body || (seed % 3 === 1 ? 'f' : 'm');
   const B = BASE.bodies[kind] || BASE.bodies.m;
-  const pk = B.pk;
+  const HD = BASE.heads?.[kind] || null; // 실사 머리(realhead.js)
+  const who = HD ? personOf(seed, kind, age, hairStyle) : null;
+  const pk = HD ? { ...B.pk, meshes: { ...B.pk.meshes, ...HD.pk.meshes } } : B.pk;
+  if (HD) delete pk.meshes.hair;
   const meta = pk.meta;
   const root = new THREE.Group();
   root.rotation.order = 'YXZ';
-  // 체격(v3.30): 키·몸집을 조금씩 달리한다. 발은 땅(y=0)에 붙은 채 늘고 줄어든다.
-  if (build) root.scale.set(build.w, build.h, build.w);
   // 뼈: 세계축 정렬, 위치만 부모 기준
   const bones = meta.bones.map((b) => {
     const o = new THREE.Bone();
@@ -275,10 +277,13 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
   const by = Object.fromEntries(meta.bones.map((b, i) => [b.name, bones[i]]));
   root.updateMatrixWorld(true);
   const skeleton = new THREE.Skeleton(bones);
+  // 체격(v3.30): 키·몸집을 조금씩 달리한다. 발은 땅(y=0)에 붙은 채 늘고 줄어든다.
+  // 뼈대의 기준 자세를 잰 뒤에 키운다(v3.86). 먼저 키우면 살갗만 원래 크기로 남아 눈·머리카락·모자가 최대 10cm 어긋났다.
+  if (build) root.scale.set(build.w, build.h, build.w);
 
   const tone = c3(SKIN_TONES[(seed * 7) % SKIN_TONES.length]);
   const female = kind === 'f';
-  const hcIdx = hairColor ?? (age > 0.62 ? 8 + (seed % 2) : (seed * 3 + 1) % 8);
+  const hcIdx = hairColor ?? (age > 0.62 ? 8 + (seed % 2) : who?.dark ? [2, 0, 2, 4][seed % 4] : (seed * 3 + 1) % 8);
   const hairC = c3(HAIR_COLORS[hcIdx % HAIR_COLORS.length]);
   const QT = !!meta.extra?.qt; // Quaternius 몸(v3.51)
   const qtOk = (st) => st && (st === meta.extra?.hairDefault || meta.extra?.hairs?.[st]);
@@ -287,13 +292,20 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
   const Q = B.qt || {};
   const qmat = (map, n, orm, o = {}) => new THREE.MeshStandardMaterial({ map: map || null, normalMap: n || null, roughnessMap: orm || null, metalnessMap: orm || null,
     roughness: orm ? 1 : 0.72, metalness: orm ? 1 : 0, side: THREE.DoubleSide, normalScale: new THREE.Vector2(1, -1), ...o }); // 법선 지도는 Unreal(DirectX) 방식이라 초록을 뒤집는다
-  const skinM = QT ? qmat(Q.skin, Q.skinN, null, { roughness: 0.62 }) : skinMaterial(B.A, B.B, BASE.tex.micro, B.M);
+  const skinM = QT ? qmat(Q.skin, Q.skinN, null, { roughness: 0.62 }) : skinMaterial(HD ? HD.skin : B.A, B.B, BASE.tex.micro, HD ? null : B.M);
   if (QT) {
     skinM.color.copy(tone);
   } else {
     applyMakeup(skinM.userData.u, makeupOf(seed, female, age, tone));
     skinM.userData.u.uTone.value.copy(tone);
     skinM.userData.u.uHair.value.copy(hairC);
+    if (HD) {
+      skinM.userData.u.uTone.value.setScalar(who.tone);
+      skinM.userData.u.uStub.value = who.stub;
+      skinM.userData.u.uSat.value = [0.88, 0.76, who.age > 0.68 ? 0.4 : 0.55][who.race];
+      skinM.userData.u.uScalp.value = 0.6 * (1 - 0.6 * Math.min(1, Math.max(0, (hairC.r + hairC.g + hairC.b) / 3 - 0.15) * 3)); // 흰머리는 두피가 비친다
+      skinM.userData.u.uEyeY.value = HD.pk.meshes.eyeL.info.pivot[1];
+    }
   }
   const qtM = {};
   let npcTint = null; // NPC가 정해 둔 칸 색(setTints)
@@ -343,9 +355,10 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
   set(8, lin(0xc8a868));
   set(9, lin(0x2a221c));
   set(10, lin(0x3e2a1c));
-  const eyeM = eyeMaterial(BASE.tex.eye);
-  eyeM.userData.u.uIris.value.copy(c3(IRIS_COLORS[(seed * 5 + 2) % 8 % IRIS_COLORS.length]));
-  const lashM = lashMaterial(BASE.tex.lash);
+  const eyeR = HD && eyeMaterials(HD.eye);
+  const eyeM = eyeR ? eyeR.eye : eyeMaterial(BASE.tex.eye);
+  if (!HD) eyeM.userData.u.uIris.value.copy(c3(IRIS_COLORS[(seed * 5 + 2) % 8 % IRIS_COLORS.length]));
+  const lashM = HD ? lashMaterialReal(HD.lash, female) : lashMaterial(BASE.tex.lash);
 
   // 갑옷 칸 색(v0.4.5)
   set(11, lin(ROBES[seed % ROBES.length]));
@@ -404,6 +417,12 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
   }
   const lashes = add('lashes', lashM);
   if (lashes) lashes.castShadow = false;
+  const brow = HD ? add(`brow${who.brow}`, cardMaterial(HD.brows[who.brow], true, true)) : null;
+  if (brow) {
+    brow.castShadow = false;
+    brow.renderOrder = 1;
+    brow.material.userData.u.uHair.value.copy(hairC).multiplyScalar(0.7);
+  }
   // Quaternius 얼굴 조각(눈썹·눈알): 전신 갑옷이면 숨긴다
   const qtFace = QT ? ['brows', 'eyes'].map((k) => add(k, qtMatOf(pk.meshes[k]?.info.material))).filter(Boolean) : [];
   for (const o of qtFace) o.castShadow = false;
@@ -422,30 +441,60 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
     o.castShadow = false;
     o.receiveShadow = true;
     piv.add(o);
+    if (HD) {
+      const c = new THREE.Mesh(pk.meshes[k.replace('eye', 'cornea')].geometry, eyeR.cornea);
+      c.renderOrder = 1;
+      piv.add(c);
+    }
     eyes.push(piv);
   }
   // 머리카락(머리 뼈에 고정)
   let hair = null;
   let hairReady = true;
   let hairWait = Promise.resolve();
-  if (pk.meshes.hair && B.hair) {
+  if (HD) {
+    const col = hairC.clone();
+    const empty = new THREE.BufferGeometry();
+    hair = new THREE.Mesh(empty, cardMaterial(HD.brows[0], false));
+    const soft = new THREE.Mesh(empty, cardMaterial(HD.brows[0], true));
+    hair.castShadow = hair.receiveShadow = soft.receiveShadow = true;
+    soft.renderOrder = 2;
+    hair.userData.soft = soft;
+    for (const o of [hair, soft]) {
+      o.visible = false;
+      o.material.userData.u.uHair.value.copy(col);
+      by.head.add(o);
+    }
+    hairReady = false;
+    hairWait = Promise.all([hairPack(kind, who.style), skinTexture(kind, who.skin), eyeTexture(who.eye)]).then(([h, sk, ey]) => {
+      skinM.map = sk;
+      eyeR.eye.map = ey;
+      hair.geometry = soft.geometry = h.geometry;
+      for (const o of [hair, soft]) {
+        o.material.map = h.tex;
+        o.updateMorphTargets();
+      }
+      setFace(faceNow);
+      hairReady = true;
+      if (hat !== undefined) { buildHat(); if (hat) hat.visible = !want.head && !knOn; }
+      hair.visible = hairOn && hairReady;
+      soft.visible = hair.visible && near;
+    }).catch((e) => console.warn('실사 머리 조각을 못 읽음', e));
+  } else if (pk.meshes.hair && B.hair) {
     // 2단: 속(알파 자르기, 그림자·깊이) + 겉(부드러운 가닥 끝, 반투명)
     const hm = hairMaterial(B.hair);
     hm.userData.u.uHair.value.copy(hairC);
-    const hs = hairMaterial(B.hair, !REAL, REAL);
-    const cards = (g) => (REAL ? slimCards(g) : g);
-    const fine = (g) => (REAL ? strandGeometry(g) : g);
+    const hs = hairMaterial(B.hair, true);
     hs.userData.u.uHair.value.copy(hairC);
     const hk = `${kind}:${hStyle}`;
     const custom = hStyle !== meta.extra?.hairDefault && meta.extra?.hairs?.[hStyle];
     if (custom && !hairLoaded[hk]) hairReady = false;
     const g0 = custom && hairLoaded[hk] ? hairLoaded[hk].meshes.hair.geometry : pk.meshes.hair.geometry;
-    hair = new THREE.Mesh(cards(g0), hm);
-    if (REAL) hm.userData.u.uTip.value = 0.42;
+    hair = new THREE.Mesh(g0, hm);
     hair.castShadow = true;
     hair.receiveShadow = true;
     by.head.add(hair);
-    const soft = new THREE.Mesh(custom && !hairLoaded[hk] ? pk.meshes.hair.geometry : fine(g0), hs);
+    const soft = new THREE.Mesh(custom && !hairLoaded[hk] ? pk.meshes.hair.geometry : g0, hs);
     soft.receiveShadow = true;
     soft.renderOrder = 2;
     by.head.add(soft);
@@ -456,8 +505,8 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
       hairWait = loadHairPack(kind, hStyle).then((pk2) => {
         hairReady = true;
         if (pk2) {
-          hair.geometry = cards(pk2.meshes.hair.geometry);
-          soft.geometry = fine(pk2.meshes.hair.geometry);
+          hair.geometry = pk2.meshes.hair.geometry;
+          soft.geometry = pk2.meshes.hair.geometry;
         }
         if (hat !== undefined) { buildHat(); if (hat) hat.visible = !want.head && !knOn; }
         hair.visible = hairOn;
@@ -500,21 +549,34 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
   // 모자(v3.21, v3.28 손질): 맨머리 평민에게 모자를 씌운다. 챙 밑단을 눈썹 위로 올리고 앞을 들어 눈이 보이게 한다.
   // 머리 장비(투구·두건)를 입으면 숨긴다. hat 옵션: 'none'·'brim'·'cap'·'straw'·'wrap'(두건), 없으면 시드로 정한다.
   let hat = null;
+  const skullBox = () => {
+    const p = skinGeo.attributes.position, y0 = eyes[0].position.y + 0.045, m = 0.013;
+    const b = { sx0: 9, sx1: -9, sz0: 9, sz1: -9, sy1: -9 };
+    for (let i = 0; i < p.count; i++) {
+      const y = p.getY(i) - headPos[1];
+      if (y < y0) continue;
+      const x = p.getX(i) - headPos[0], z = p.getZ(i) - headPos[2];
+      b.sx0 = Math.min(b.sx0, x - m); b.sx1 = Math.max(b.sx1, x + m);
+      b.sz0 = Math.min(b.sz0, z - m); b.sz1 = Math.max(b.sz1, z + m);
+      b.sy1 = Math.max(b.sy1, y + 0.022);
+    }
+    return b;
+  };
   const buildHat = () => {
     if (hat) { by.head.remove(hat); hat.geometry.dispose(); hat = null; }
     const kinds = ['brim', 'cap', 'straw', null, null, null];
     const tied = hStyle === 'fbun' || hStyle === 'ftail' || hStyle === 'mtail' || (QT && (hStyle === 'buns' || hStyle === 'long')); // 묶음 머리는 모자 밑에 안 들어간다(쪽이 모자를 뚫음)
     const kindH = hatOpt === undefined || hatOpt === null ? (tied ? null : kinds[(seed * 5 + 1) % kinds.length]) : hatOpt === 'none' ? null : hatOpt;
-    const hg = hair ? hair.geometry : pk.meshes.hair?.geometry; // v3.44: 고른 머리 모양이 다 불러와진 뒤에 다시 맞춘다
-    const bb = hg && (hg.boundingBox || (hg.computeBoundingBox(), hg.boundingBox));
+    const hg = hair ? hair.geometry.attributes.position && hair.geometry : pk.meshes.hair?.geometry; // v3.44: 고른 머리 모양이 다 불러와진 뒤에 다시 맞춘다
+    const bb = HD ? skullBox() : hg && (hg.boundingBox || (hg.computeBoundingBox(), hg.boundingBox));
     if (kindH && bb) {
       const eyeY = eyes[0] ? eyes[0].position.y : meta.extra?.eyeY ?? 0.085; // Quaternius 몸은 눈알이 피부 묶음 안에 있어 눈 높이를 묶음에 적어 둔다
       let cx = 0;
       let cz = 0;
       // v3.44: 모자 크기는 머리카락 전체(긴 머리는 옆으로 퍼진다)가 아니라 두개골 위쪽 가닥만으로 잰다
-      const hp = hg.attributes.position;
+      const hp = HD ? null : hg.attributes.position;
       let sx0 = 9, sx1 = -9, sz0 = 9, sz1 = -9, sy1 = -9;
-      for (let i = 0; i < hp.count; i++) {
+      for (let i = 0; i < (hp?.count || 0); i++) {
         const py = hp.getY(i);
         if (py < eyeY + 0.045) continue;
         const px = hp.getX(i), pz = hp.getZ(i);
@@ -522,6 +584,7 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
         if (pz < sz0) sz0 = pz; if (pz > sz1) sz1 = pz;
         if (py > sy1) sy1 = py;
       }
+      if (HD) ({ sx0, sx1, sz0, sz1, sy1 } = bb); // 실사 머리는 두개골에 맞추고 모자 속 머리는 잘라 낸다
       let rw = Math.max(0.085, (sx1 - sx0) / 2) * 1.03;
       let rd = Math.max(0.095, (sz1 - sz0) / 2) * 1.03;
       const y0 = eyeY + (QT ? 0.035 : 0.05); // 챙 밑단: 눈 위 5cm(Quaternius 몸은 이마가 낮아 3.5cm)
@@ -555,13 +618,15 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
       } else if (kindH === 'wrap') {
         // 두건: 머리에 붙는 얕은 둥근 천. 뒤에 매듭 꼬리가 달린다.
         col = WRAP_COLORS[seed % WRAP_COLORS.length];
+        if (HD) col = new THREE.Color(col).lerp(new THREE.Color(0x4a4036), 0.35).getHex(); // 물 빠진 천
         const yw = eyeY + 0.05;
-        if (QT) {
+        if (QT || HD) {
           // v3.61: 둥근 머릿수건. 이마 위 말린 단 + 두개골을 따라 덮는 반구, 뒤로 기울여 뒤통수까지 덮는다(예전엔 곧은 통이라 모자처럼 떴다)
           const R0 = rw * 1.02;
           add(rw * 0.98, yw - 0.006); add(rw * 1.07, yw + 0.004); add(rw * 1.075, yw + 0.016); add(R0, yw + 0.024);
-          for (let i = 1; i <= 7; i++) {
-            const a = (i / 7) * Math.PI / 2;
+          const nr = HD ? 18 : 7;
+          for (let i = 1; i <= nr; i++) {
+            const a = (i / nr) * Math.PI / 2;
             add(Math.max(0.001, R0 * Math.pow(Math.cos(a), 0.8)), yw + 0.024 + (top + 0.014 - yw - 0.024) * Math.pow(Math.sin(a), 1.5));
           }
           wrapDrop = { yw, top };
@@ -569,6 +634,12 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
           add(rw * 1.0, yw - 0.004); add(rw * 1.03, yw + 0.012); add(rw * 1.02, yw + 0.04); add(rw * 1.0, top - 0.03);
           add(rw * 0.84, top + 0.006); add(rw * 0.5, top + 0.02); add(0.001, top + 0.024);
         }
+      } else if (HD) {
+        // 납작모자: 띠 위로 부푼 둥근 몸통
+        col = [0x5b5a50, 0x3a4a52, 0x6a5a44][seed % 3];
+        tilt = -0.06;
+        add(0.001, top + 0.022); add(rw * 0.4, top + 0.02); add(rw * 0.75, top + 0.008); add(rw * 1.0, top - 0.012); add(rw * 1.1, top - 0.034);
+        add(rw * 1.1, y0 + 0.03); add(rw * 1.03, y0 + 0.012); add(rw * 1.01, y0 - 0.004); add(rw * 0.97, y0 - 0.004); add(rw * 0.97, y0 + 0.02);
       } else {
         col = [0x5b5a50, 0x3a4a52, 0x6a5a44][seed % 3];
         add(0.001, top + 0.03); add(rw * 0.7, top + 0.025); add(rw * 1.0, top - 0.02); add(rw * 1.05, y0 + 0.01);
@@ -576,7 +647,8 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
       }
       // 모자 속 머리를 자를 자리: 두건은 천 선 위를 다, 다른 모자는 챙 밑단 조금 위부터(둘레는 모자보다 살짝 좁게)
       hatClip = kindH === 'wrap' && QT ? { y: eyeY + 0.07, slope: 0.6, cx, cz, rx: rw * 1.02, rz: rd * 1.1 } : kindH === 'wrap' ? { y: eyeY + 0.07, cx, cz, rx: rw * 1.02, rz: rd * 1.02 } : { y: y0 + 0.012, cx, cz, rx: rw * 0.97, rz: rd * 0.97 };
-      const geo = new THREE.LatheGeometry(prof, 28);
+      if (HD) hatClip = { cx, cz, rx: rw, rz: rd, cut: kindH === 'wrap' ? [eyeY + 0.066, 0, 0.082, 0.022] : [y0 + 0.012, -tilt * rd, 0, 0] };
+      const geo = new THREE.LatheGeometry(prof, HD ? 56 : 28);
       geo.scale(1, 1, rd / rw);
       if (tilt) { geo.translate(0, -tiltY, 0); geo.rotateX(tilt); geo.translate(0, tiltY, 0); } // 앞챙을 들어 올려 눈 앞을 비운다
       if (wrapDrop) {
@@ -587,28 +659,49 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
           const w = Math.pow(Math.min(1, Math.max(0, (wrapDrop.top - y) / (wrapDrop.top - wrapDrop.yw))), 1.4);
           const back = Math.max(0, -z / rd), side = Math.abs(x) / rw;
           gp.setY(i, y - w * (back * 0.085 + side * 0.025));
-          gp.setZ(i, z - w * back * 0.012);
+          let zz = z - w * back * 0.012;
+          if (HD) {
+            // 천 주름: 이마에서 뒤 매듭 쪽으로 비스듬히 모이는 골. 정수리로 갈수록 잦아든다
+            const an = Math.atan2(Math.abs(x), z), t = (y - wrapDrop.yw) / (wrapDrop.top - wrapDrop.yw);
+            const f = Math.sin(t * 15 + an * 2.6 + seed) * 0.6 + Math.sin(t * 27 - an * 3.7 + seed * 2.1 + Math.sign(x)) * 0.4;
+            const k = 1 + 0.03 * f * Math.min(1, Math.max(0, t) * 6) * Math.min(1, (1.02 - t) * 2.5) * (0.4 + 0.6 * Math.min(1, an / 1.5));
+            gp.setX(i, x * k);
+            zz *= k;
+          }
+          gp.setZ(i, zz);
         }
       }
       geo.translate(cx, 0, cz);
       geo.computeVertexNormals();
-      const hm = new THREE.MeshStandardMaterial({ color: col, roughness: 0.95, metalness: 0, side: THREE.DoubleSide });
+      if (HD) {
+        // 돌려 깎은 면의 이음매(정면)에서 법선이 갈라져 챙에 턱이 져 보였다
+        const n = geo.attributes.normal, k = prof.length, e = n.count - k;
+        for (let i = 0; i < k; i++) {
+          const v = new THREE.Vector3().fromBufferAttribute(n, i).add(new THREE.Vector3().fromBufferAttribute(n, e + i)).normalize();
+          n.setXYZ(i, v.x, v.y, v.z);
+          n.setXYZ(e + i, v.x, v.y, v.z);
+        }
+      }
+      const hm = HD ? hatMaterial(kindH, col) : new THREE.MeshStandardMaterial({ color: col, roughness: 0.95, metalness: 0, side: THREE.DoubleSide });
       hat = new THREE.Mesh(geo, hm);
       hat.castShadow = true;
       hat.receiveShadow = true;
       hat.userData.kind = kindH;
       if (kindH === 'cap') {
         // 앞챙(얼굴 쪽 +z): 눈썹 위에 얹고 살짝 든다
-        const pk2 = new THREE.Mesh(new THREE.BoxGeometry(rw * 1.45, 0.011, 0.05), hm);
-        pk2.position.set(cx, y0 + 0.016, cz + rd * 1.05 + 0.012);
-        pk2.rotation.x = -0.12;
+        const pk2 = HD ? new THREE.Mesh(peakGeometry(rw, rd), hm) : new THREE.Mesh(new THREE.BoxGeometry(rw * 1.45, 0.011, 0.05), hm);
+        if (HD) pk2.position.set(cx, y0 + 0.012 + 0.06 * rd, cz);
+        else {
+          pk2.position.set(cx, y0 + 0.016, cz + rd * 1.05 + 0.012);
+          pk2.rotation.x = -0.12;
+        }
         hat.add(pk2);
       }
       if (kindH === 'wrap') {
         const yw = eyeY + 0.05;
         for (const [dx, len, rz] of [[-0.012, 0.11, 0.12], [0.014, 0.085, -0.1]]) {
-          const tail = new THREE.Mesh(new THREE.BoxGeometry(0.024, len, 0.006), hm);
-          tail.position.set(cx + dx, yw + (QT ? -0.005 : 0.03) - len / 2, cz - rd * (QT ? 1.08 : 1.15) - 0.01);
+          const tail = new THREE.Mesh(HD ? tailGeometry(len, dx * 40) : new THREE.BoxGeometry(0.024, len, 0.006), hm);
+          tail.position.set(cx + dx, yw + (QT || HD ? -0.005 : 0.03) - len / 2, cz - rd * (QT || HD ? 1.08 : 1.15) - 0.01);
           tail.rotation.z = rz;
           hat.add(tail);
         }
@@ -619,6 +712,15 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
   };
   let hatClip = null;
   function applyHairClip() {
+    if (HD) {
+      const c = hat && hatClip;
+      hair.castShadow = !c; // 잘린 머리가 모자에 그림자를 드리우지 않게
+      for (const o of [hair, hair.userData.soft]) {
+        const u = o.material.userData.u;
+        if (c) { u.uCutC.value.set(c.cx, c.cz, c.rx, c.rz); u.uCut.value.set(...c.cut); } else u.uCut.value.set(9, 0, 0, 0);
+      }
+      return;
+    }
     if (!QT || !hair) return;
     const c = hat ? hatClip : null;
     if (c && !hair.material.userData.clip) hair.material = hairClipMaterial(hair.material);
@@ -640,22 +742,14 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
   let near = true;
   let hairOn = true;
   let knOn = false; // 전신 갑옷을 입었으면 눈·속눈썹·모자가 켜지지 않는다
-  let fineOn = true; // 실사 가닥은 14m 안에서만(한 사람에 삼각형 25만 안팎)
   const lod = (dist, nearD = 22) => {
-    if (REAL && hair?.userData.soft) {
-      const f = dist < 14;
-      if (f !== fineOn) {
-        fineOn = f;
-        hair.material.userData.u && (hair.material.userData.u.uTip.value = f ? 0.42 : 0);
-        hair.userData.soft.visible = f && hairOn && hairReady;
-      }
-    }
     const n = dist < nearD;
     if (n === near) return;
     near = n;
     if (lashes) lashes.visible = n && !knOn;
+    if (brow) brow.visible = n && !knOn;
     for (const e of eyes) e.visible = n && !knOn;
-    if (hair?.userData.soft) hair.userData.soft.visible = n && fineOn && hairOn && hairReady;
+    if (hair?.userData.soft) hair.userData.soft.visible = n && hairOn && hairReady;
   };
   // 옷 입히기(v0.4.5): 머리·몸통·다리 칸마다 갑옷 종류(robe·light·heavy) 또는 null(기본 옷·맨머리)
   let knightMesh = null;
@@ -714,7 +808,8 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
     }
     if (knightMesh) knightMesh.visible = kn;
     skin.visible = !kn;
-    if (lashes) lashes.visible = !kn;
+    if (lashes) lashes.visible = !kn && near;
+    if (brow) brow.visible = !kn && near;
     for (const e of eyes) e.visible = !kn;
     if (pieces.boots) pieces.boots.visible = !kn;
     for (const o of qtFace) o.visible = !kn;
@@ -727,7 +822,7 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
     if (skirt) skirt.visible = robeOn && !kn;
     if (hair) {
       hair.visible = hairOn && hairReady;
-      if (hair.userData.soft) hair.userData.soft.visible = hairOn && near && fineOn && hairReady;
+      if (hair.userData.soft) hair.userData.soft.visible = hairOn && near && hairReady;
     }
     return true;
   }
@@ -761,17 +856,29 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
   const morphIdx = {};
   (pk.meshes.skin?.morphs || []).forEach((n, i) => { morphIdx[n] = i; });
   const setMorph = (name, v) => {
+    if (HD) { // 조각마다 가진 모프가 다르다
+      for (const [o, names] of [[skin, pk.meshes.skin.morphs], [lashes, pk.meshes.lashes.morphs], [brow, pk.meshes[`brow${who.brow}`].morphs]]) {
+        const i = names.indexOf(name);
+        if (i >= 0) o.morphTargetInfluences[i] = v;
+      }
+      const hi = hair.geometry.userData.morphs?.indexOf(name) ?? -1;
+      if (hi >= 0) hair.morphTargetInfluences[hi] = hair.userData.soft.morphTargetInfluences[hi] = v;
+      return;
+    }
     const i = morphIdx[name];
     if (i === undefined) return;
     for (const o of [skin, lashes]) if (o && o.morphTargetInfluences) o.morphTargetInfluences[i] = v;
   };
 
   // 얼굴(v3.31): 모프 영향을 넣고, 눈알은 눈 둘레 피부가 움직인 만큼(이동·크기) 따라가게 한다
-  const faceEye = meta.extra.faceEye || {};
+  const faceEye = (HD ? HD.pk : pk).meta.extra.faceEye || {};
+  let faceNow = null;
   const eyeBase = eyes.map((p) => p.position.clone());
   const setFace = (f) => {
+    faceNow = f;
+    if (HD) f = { ...f, fAge: 0, ...who.morph };
     const t = [[0, 0, 0, 0], [0, 0, 0, 0]];
-    for (const k of FACE_KEYS) {
+    for (const k of HD ? FACE_KEYS.concat(RACES) : FACE_KEYS) {
       const v = f?.[k] || 0;
       setMorph(k, v);
       const fe = faceEye[k];

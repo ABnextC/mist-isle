@@ -349,6 +349,13 @@ function realObjects(m, tex) {
   m.mushroom = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, side: THREE.DoubleSide });
   m.birchLeaf = foliageMaterial({ color: 0xffffff, sway: 0.012, translucency: 1.0, vertexColors: true, roughness: 0.5 });
   m.birch.normalScale?.multiplyScalar(0.4); // 자작 껍질은 매끈하다(가로 숨구멍은 그림으로만)
+  m.rope.onBeforeCompile = (sh) => { // 세 가닥 꼬임. taperTube의 uv는 (둘레, 길이 m)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vTw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTw = uv;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vTw;').replace('#include <color_fragment>', `#include <color_fragment>
+      { float k = vTw.x * 3.0 + vTw.y * 13.0; float lod = clamp(1.3 - fwidth(vTw.y) * 26.0, 0.0, 1.0);
+        float f = abs(fract(k) - 0.5) * 2.0; diffuseColor.rgb *= mix(1.0, 1.22 - 0.85 * f * f * f, lod) * (0.92 + 0.16 * fract(sin(floor(k) * 91.7) * 437.5) * lod); }`);
+  };
+  m.rope.customProgramCacheKey = () => 'realrope';
   if (tex.leather) m.leather = weave(tex.leather, O.leather.tile, 0xffffff);
 }
 

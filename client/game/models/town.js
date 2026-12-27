@@ -7,6 +7,8 @@ import { addProp } from './props.js';
 import { addRock, realRocks } from './rockkit.js';
 import { addScan, addCrates } from './realkit.js';
 import { addVk, vkReady } from './vkit.js';
+import { realWreck, realShip, realBoat } from './realship.js';
+import { REAL } from '../gfx/real.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const box = (w, h, d, t = {}, c = 0xffffff) => P(new THREE.BoxGeometry(w, h, d), c, t);
@@ -792,6 +794,7 @@ function tinkerbench() {
 export const STATIONS = { forge, smelter, sawbench, workbench, loom, kitchen, storage, tannery, armorbench, alembic, stonebench, tinkerbench };
 
 export function wreck() {
+  if (REAL) return realWreck(kit);
   const { parts, fx, add } = kit();
   const R = rng(41);
   const L = 10.5;
@@ -850,6 +853,10 @@ export function pier(hf, x0, zStart, length) {
   crate(add, 0.5, { x: -0.5, y: deckY + 0.28, z: -length + 2.2, ry: 0.4 });
   add('rope', P(new THREE.TorusGeometry(0.22, 0.04, 6, 16), 0xffffff, { rx: Math.PI / 2, x: -0.5, y: deckY + 0.06, z: -length + 0.8 }));
   // 작은 배
+  if (REAL) {
+    realBoat(add, { x: 2.3, z: -length * 0.6, ry: 0.15 });
+    return { parts, fx, deckY };
+  }
   const boat = lathe([[0, 0.05], [0.45, 0.08], [0.62, 0.3], [0.66, 0.5], [0.6, 0.52]], 14);
   const pb = boat.attributes.position;
   for (let i = 0; i < pb.count; i++) pb.setZ(i, pb.getZ(i) * 2.6);
@@ -1103,6 +1110,7 @@ export function watchtower() {
 
 // 정박한 검은 돛 배: 모래톱에 얹힌 선체에 높은 돛대와 검은 돛
 export function shipBlack(sailMat = 'sailBlack') {
+  if (REAL) return realShip(kit, sailMat);
   const base = wreck();
   const { parts, fx } = base;
   const add = (mat, g) => (parts[mat] ||= []).push(g);

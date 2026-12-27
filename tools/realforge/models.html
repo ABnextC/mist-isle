@@ -28,7 +28,7 @@ const gap = +(q.get('gap') || 4);
 let tris = 0;
 L.forEach((n, i) => {
   const [k, seed] = n.split(':');
-  const m = T.STATIONS[k] ? T.STATIONS[k]() : T[k](seed ? +seed : undefined);
+  const m = T.STATIONS[k] ? T.STATIONS[k]() : T[k](seed ? (isNaN(+seed) ? seed : +seed) : undefined);
   const o = new THREE.Group();
   for (const [mk, list] of Object.entries(T.bake(m).parts || m.parts)) for (const ge of [].concat(list)) {
     if (!mats[mk]) { console.error('재질 없음', mk); continue; }

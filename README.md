@@ -14,6 +14,7 @@
 
 ```bash
 node tools/test.js                                    # 테스트
+SHARD=0/4 node tools/test.js                          # 넷으로 나눈 첫 몫(나란히 띄울 때)
 node tools/personas.js --days 7 --seed 2026           # 페르소나 7명 자동 플레이 (--json 가능)
 node tools/campaign.js                                # 진행 페르소나 7명: 1~6장 메인·서브 완주 (--only 이름, --json)
 node tools/headless.js --days 3 --seed 42             # 화면 없이 게임 3일 돌리기

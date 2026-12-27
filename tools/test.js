@@ -70,8 +70,12 @@ let pass = 0;
 let fail = 0;
 // ONLY=문구 로 이름에 그 문구가 든 테스트만 돌린다
 const ONLY = process.env.ONLY || '';
+// SHARD=0/3 처럼 주면 테스트를 셋으로 나눠 그 몫만 돌린다(여러 개를 나란히 띄워 시간을 줄인다)
+const [SHARD, SHARDS] = (process.env.SHARD || '0/1').split('/').map(Number);
+let seq = 0;
 function test(name, fn) {
   if (ONLY && !name.includes(ONLY)) return;
+  if (seq++ % SHARDS !== SHARD) return;
   try {
     fn();
     pass++;
@@ -5578,8 +5582,33 @@ test('빚은 짐승(2026-12-27): 게·해태·이무기·망령 겉면이 묶음
   // sculpt()로 빚는 열쇠는 모두 구워져 있어야 게임이 멈칫하지 않는다
   const rb = read('../client/game/models/realbeasts.js');
   for (const k of ['crab-body', 'ht-body', 'ht-head', 'ht-foot', 'ht-tail', 'im-head', 'wr-skull', 'wr-hand']) ok(meta[k] && rb.includes(`'${k}'`), k);
+  for (const n of ['pony', 'horse', 'storm', 'goat', 'mist_deer']) {
+    ok(meta[`mt-${n}-body`] && meta[`mt-${n}-head`], `탈것 ${n}`);
+    ok(meta[`mt-${n}-body`].tri + meta[`mt-${n}-head`].tri < 120000, `${n} 삼각형`);
+  }
   const tris = Object.entries(meta).filter(([k]) => k.startsWith('ht-')).reduce((s, [, d]) => s + d.tri, 0);
   ok(tris < 300000, `해태 ${tris}`);
+});
+
+// 모형 모듈은 'three'를 브라우저 importmap으로 찾는다. Node에서는 vendor로 이어 준다
+const { registerHooks } = await import('node:module');
+const VENDOR = { three: '../vendor/three/three.module.min.js', 'three-addons': '../vendor/three/addons.min.js' };
+registerHooks({ resolve: (id, ctx, next) => (VENDOR[id] ? { url: new URL(VENDOR[id], import.meta.url).href, format: 'module', shortCircuit: true } : next(id, ctx)) });
+const { realWreck, realShip, realBoat } = await import('../client/game/models/realship.js');
+test('실사 배(2026-12-27): 난파선·돛배는 실사에서만 새로 짜고, 조각에 깨진 수가 없다', () => {
+  const tw = readFileSync(new URL('../client/game/models/town.js', import.meta.url), 'utf8');
+  ok(tw.includes('if (REAL) return realWreck(kit);') && tw.includes('if (REAL) return realShip(kit, sailMat);'), '기본 화면은 예전 배');
+  const kit = () => { const parts = {}; return { parts, fx: {}, add: (m, g) => { (parts[m] ||= []).push(g); return g; } }; };
+  const boat = kit();
+  realBoat(boat.add, {});
+  for (const [n, { parts }, lim] of [['난파선', realWreck(kit), 60000], ['흰 돛', realShip(kit, 'cloth'), 110000], ['검은 돛', realShip(kit, 'sailBlack'), 110000], ['쪽배', boat, 15000]]) {
+    let tris = 0;
+    for (const g of Object.values(parts).flat()) {
+      for (const k of ['position', 'normal', 'uv', 'color']) ok(g.attributes[k].array.every(Number.isFinite), `${n} ${k}`);
+      tris += g.attributes.position.count / 3;
+    }
+    ok(tris > 2000 && tris < lim, `${n} ${tris}`);
+  }
 });
 
 test('실사 사람(2026-12-27): 가닥 머리·맨얼굴은 실사에서만', () => {

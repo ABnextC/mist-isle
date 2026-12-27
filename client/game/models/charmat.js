@@ -89,13 +89,13 @@ export function skinMaterial(A, B, micro, Mk) {
         normal = normalize( tbn * mapN );
         {
           vec2 dH = vec2( dFdx( gMic ), dFdy( gMic ) ) * 1.4;
-          vec3 sX = normalize( dFdx( -vViewPosition ) );
-          vec3 sY = normalize( dFdy( -vViewPosition ) );
+          vec3 sX = normalize( dFdx( -vViewPosition ) + vec3( 1e-9 ) );
+          vec3 sY = normalize( dFdy( -vViewPosition ) + vec3( 1e-9 ) );
           vec3 R1 = cross( sY, normal );
           vec3 R2 = cross( normal, sX );
           float det = dot( sX, R1 ) * faceDirection;
           vec3 grad = sign( det ) * ( dH.x * R1 + dH.y * R2 );
-          normal = normalize( abs( det ) * normal - grad );
+          normal = normalize( ( abs( det ) + 1e-6 ) * normal - grad );
         }`)
       .replace('#include <aomap_fragment>', `
         reflectedLight.indirectDiffuse += diffuseColor.rgb * 0.22 * gSkinAO;
@@ -351,13 +351,13 @@ export function clothMaterial(detail, detail2, fabs) {
       .replace('#include <normal_fragment_maps>', `
         {
           vec2 dH = vec2( dFdx( gClothH ), dFdy( gClothH ) ) * ( kind == 2 ? 1.5 : kind == 4 ? 1.6 : kind == 5 ? 1.4 : gFabI >= 0 ? 2.0 : 2.8 );
-          vec3 sX = normalize( dFdx( -vViewPosition ) );
-          vec3 sY = normalize( dFdy( -vViewPosition ) );
+          vec3 sX = normalize( dFdx( -vViewPosition ) + vec3( 1e-9 ) );
+          vec3 sY = normalize( dFdy( -vViewPosition ) + vec3( 1e-9 ) );
           vec3 R1 = cross( sY, normal );
           vec3 R2 = cross( normal, sX );
           float det = dot( sX, R1 ) * faceDirection;
           vec3 grad = sign( det ) * ( dH.x * R1 + dH.y * R2 );
-          normal = normalize( abs( det ) * normal - grad );
+          normal = normalize( ( abs( det ) + 1e-6 ) * normal - grad );
         }`)
       .replace('#include <aomap_fragment>', `
         reflectedLight.indirectDiffuse += diffuseColor.rgb * 0.16 * gClothAO;
@@ -437,7 +437,7 @@ export function hairMaterial(tex, soft = false, strand = false) {
       // 목덜미 가닥은 법선이 아래를 봐 검은 딱지처럼 보였다. 뒤쪽으로 눕혀 목과 같은 빛을 받게 한다
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = normalize( vec3( objectNormal.x, max( objectNormal.y, -0.12 ), objectNormal.z ) );')
       // 가닥 끝(uv.y 0)일수록 머리 공간 흔들림을 받는다
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTanV = normalize( ( modelViewMatrix * vec4( aTan, 0.0 ) ).xyz );\ntransformed += uSway * pow( clamp( 1.0 - uv.y, 0.0, 1.0 ), 1.6 );' + (strand ? STRAND_V : ''));
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTanV = normalize( ( modelViewMatrix * vec4( aTan, 0.0 ) ).xyz + vec3( 1e-6 ) );\ntransformed += uSway * pow( clamp( 1.0 - uv.y, 0.0, 1.0 ), 1.6 );' + (strand ? STRAND_V : ''));
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uHair;\nuniform float uTip;\nvarying vec3 vTanV;\nfloat gHairSh = 0.5;\nfloat gHairAO = 1.0;')
       .replace('#include <map_fragment>', `
@@ -462,7 +462,7 @@ export function hairMaterial(tex, soft = false, strand = false) {
         {
           vec3 L = directionalLights[ 0 ].direction;
           vec3 V = normalize( vViewPosition );
-          vec3 T = normalize( vTanV );
+          vec3 T = normalize( vTanV + vec3( 1e-5 ) ); // 이웃한 두 점의 방향이 반대면 0이 되어 NaN이 났다
           vec3 H = normalize( L + V );
           float shift = ( gHairSh - 0.5 ) * 0.25;
           vec3 T1 = normalize( T + normal * ( 0.08 + shift ) );

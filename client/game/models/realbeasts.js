@@ -91,7 +91,7 @@ function detail(base, key, body, { uv = false } = {}) {
           vec3 R1 = cross(sY, normal), R2 = cross(normal, sX);
           float det = dot(sX, R1) * faceDirection;
           vec3 gr = sign(det) * (dFdx(gH) * R1 + dFdy(gH) * R2);
-          normal = normalize(abs(det) * normal - gr);
+          normal = normalize((abs(det) + 1e-12) * normal - gr);
         }`);
   };
   m.customProgramCacheKey = () => 'realbeast|' + key;

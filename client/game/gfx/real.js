@@ -31,7 +31,7 @@ export const REAL_GROUND = {
 // 건물·소품 질감(2K). tint는 원본 사진 밝기를 예전 색에 맞춘 값, tile은 무늬 한 장이 덮는 넓이(m, 원본 실제 크기)
 export const REAL_OBJECTS = {
   planks: { src: 'planks', tint: [1.45, 1.45, 1.45], nStr: 1.1, tile: 1.8 },
-  plaster: { src: 'vk_plaster', tint: [2.6, 2.95, 4.5], nStr: 1.0, tile: 1.6 },
+  plaster: { src: 'vk_plaster', tint: [2.75, 2.9, 3.6], nStr: 1.0, tile: 1.6 },
   stone: { src: 'vk_stone', tint: [0.8, 0.82, 0.86], nStr: 1.1, tile: 2.0 },
   shingle: { src: 'vk_roof', tint: [0.95, 0.95, 0.95], nStr: 1.1, tile: 2.6 },
   shingleWood: { src: 'shingle', tint: [0.62, 0.55, 0.48], nStr: 1.1, tile: 3.0 },

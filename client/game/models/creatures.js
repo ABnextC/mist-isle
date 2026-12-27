@@ -490,6 +490,9 @@ const KIT = {
   ash_wolf: ['wolf', 1.03, 0x6a625c, 0x3a1206], frost_wolf: ['wolf', 1.1, 0xdfeaf6, 0x0a1622],
   storm_wolf: ['wolf', 1.15, 0x7a7ca0, 0x101a3a], tide_wolf: ['wolf', 1.13, 0x9fb6c8, 0x0c2a3a],
   moon_stag: ['stag', 2.15, 0xd8e4f0, 0x1a3a5a],
+  // 실사(2026-12-27)에서만 있는 몸(models/realfur.js shapeKit)
+  boar: ['boar', 1.05, 0x5c4a3c, 0x000000], mist_boar: ['boar', 1.35, 0x8a90a8, 0x0a1020],
+  ash_bear: ['bear', 1.6, 0x5e4030, 0x140602], frost_bear: ['bear', 1.65, 0xf2f4f6, 0x0a1420],
 };
 function kitCreature(type, seed) {
   let [name, h, color, emis] = KIT[type];

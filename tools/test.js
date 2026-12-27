@@ -5547,6 +5547,22 @@ test('실사 대상(2026-12-27): 스캔 소품·바위·광석·껍질 질감이
   for (const m of rl.slice(rl.indexOf('REAL_OBJECTS')).matchAll(/src: '(\w+)'/g)) for (const c of 'cno') ok(existsSync(new URL(`ter/${m[1]}_${c}.webp`, dir)), `질감 ${m[1]}_${c}`);
 });
 
+test('실사 짐승(2026-12-27): 털 층·곰·멧돼지는 실사에서만, 뼈 무게와 삼각형 한도', () => {
+  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  const bk = read('../client/game/models/beastkit.js');
+  ok(/if \(!REAL\) return q;/.test(bk) && /geo: REAL \? smoothBody/.test(bk) && /if \(REAL && RAW\) for/.test(bk), '기본 화면은 예전 짐승 그대로');
+  const cr = read('../client/game/models/creatures.js');
+  for (const [k, n] of [['boar', 'boar'], ['mist_boar', 'boar'], ['ash_bear', 'bear'], ['frost_bear', 'bear']]) ok(cr.includes(`${k}: ['${n}'`), `${k} → ${n}`);
+  ok(/if \(!beastReady\(name\)\) return null;/.test(cr), '몸이 없으면 손으로 짠 몸');
+  for (const n of ['deer', 'stag', 'wolf']) {
+    const meta = JSON.parse(read(`../client/assets/beasts/${n}.json`));
+    const tris = (meta.attr.index.count / 3) * 4 * 18;
+    ok(tris < 300000, `${n} 털 ${tris}`);
+    ok(['Head', 'Tail1', 'Neck1'].every((b) => meta.bones.some((x) => x.name === b)), `${n} 털 길이를 정할 뼈`);
+  }
+  ok(/q\.fur\.visible = v\.pos\.distanceTo\(camera\.position\) < \d+/.test(read('../client/game/mobs-view.js')), '먼 짐승은 털을 끈다');
+});
+
 test('먼 언덕 숲(v3.82): 먼 숲 판자를 촘촘히·세 장으로, 판자 아래엔 숲 바닥', () => {
   const q = readFileSync(new URL('../client/game/gfx/quality.js', import.meta.url), 'utf8');
   const fl = readFileSync(new URL('../client/game/gfx/flora.js', import.meta.url), 'utf8');

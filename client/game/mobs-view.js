@@ -128,6 +128,7 @@ export function createMobsView(scene, game, hf, overlay, { posOf = null, wakeHin
       v.yaw = lerpAngle(v.yaw, m.yaw, 1 - Math.exp(-dt * 10));
       const q = v.q;
       q.root.position.copy(v.pos);
+      if (q.fur) q.fur.visible = v.pos.distanceTo(camera.position) < 32; // 털 층은 가까이서만(실사)
       q.root.rotation.set(0, v.yaw, 0);
       const winding = m.mode === 'windup';
       const charging = m.mode === 'charge';

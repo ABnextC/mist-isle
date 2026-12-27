@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three-addons';
+import { REAL } from '../gfx/real.js';
 
 export function rng(seed) {
   let s = seed >>> 0;
@@ -21,8 +22,105 @@ const _e = new THREE.Euler();
 const _p = new THREE.Vector3();
 const _s = new THREE.Vector3();
 
+// 실사(2026-12-27): 상자는 모서리를 깎아 닳은 티를 내고, 둥근 부재는 면을 곱절로 한다. 이미 손댄 모양(꼭짓점을 옮긴 것)은 그대로 둔다.
+function refine(geo) {
+  const q = geo.parameters;
+  if (!q || geo.attributes.color) return geo;
+  const p = geo.attributes.position;
+  if (geo.type === 'BoxGeometry') {
+    const { width: w, height: h, depth: d } = q;
+    if (p.count !== 24 || !(w > 0 && h > 0 && d > 0)) return geo;
+    for (let i = 0; i < 24; i++) if (Math.abs(Math.abs(p.getX(i)) - w / 2) > 1e-5 || Math.abs(Math.abs(p.getY(i)) - h / 2) > 1e-5 || Math.abs(Math.abs(p.getZ(i)) - d / 2) > 1e-5) return geo;
+    return chamferBox(w, h, d);
+  }
+  let G = null;
+  if (geo.type === 'CylinderGeometry' && q.radialSegments >= 6) {
+    const mk = (n) => new THREE.CylinderGeometry(q.radiusTop, q.radiusBottom, q.height, n, q.heightSegments, q.openEnded, q.thetaStart, q.thetaLength);
+    G = [mk(q.radialSegments), () => grainCylinder(mk(Math.min(40, q.radialSegments * 2)), q)];
+  } else if (geo.type === 'SphereGeometry' && q.widthSegments >= 6 && q.widthSegments <= 16) {
+    const mk = (k) => new THREE.SphereGeometry(q.radius, q.widthSegments * k, q.heightSegments * k, q.phiStart, q.phiLength, q.thetaStart, q.thetaLength);
+    G = [mk(1), () => mk(2)];
+  }
+  if (!G) return geo;
+  const a = G[0].attributes.position.array;
+  const b = p.array;
+  if (a.length !== b.length) return geo;
+  for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 1e-5) return geo;
+  return G[1]();
+}
+
+let grainSeq = 0;
+const hash1 = (k) => { const v = Math.sin(k * 127.1 + 311.7) * 43758.5; return v - Math.floor(v); };
+function grainCylinder(g, q) {
+  const p = g.attributes.position;
+  const n = g.attributes.normal;
+  const uv = g.attributes.uv;
+  const o = hash1(q.height * 9.1 + grainSeq);
+  grainSeq = (grainSeq + 1) % 997;
+  const C = Math.PI * (q.radiusTop + q.radiusBottom);
+  for (let i = 0; i < p.count; i++) {
+    if (Math.abs(n.getY(i)) > 0.9) uv.setXY(i, 50 + p.getX(i) * 0.35, o * 3 + p.getZ(i));
+    else uv.setXY(i, 50 + o * 3 + p.getY(i), o * 5 + uv.getX(i) * C);
+  }
+  return g;
+}
+
+// 모서리를 깎은 상자(44면). 깎은 면은 양옆 면의 법선을 이어 둥글게 보이고, 손때가 벗겨져 조금 밝다
+function chamferBox(w, h, d) {
+  const H = [w / 2, h / 2, d / 2];
+  const c = Math.min(0.014, Math.min(w, h, d) * 0.16);
+  const wob = (k) => { const v = Math.sin((w * 12.9 + h * 78.2 + d * 37.7 + k) * 43758.5); return (v - Math.floor(v) - 0.5) * c * 0.7; };
+  // corner(s, a): 모퉁이 s에서 축 a를 보는 면의 꼭짓점
+  const corner = (s, a) => [0, 1, 2].map((q) => s[q] * (H[q] - (q === a ? 0 : c)) + wob(q * 9 + (s[0] + 1) * 1.5 + (s[1] + 1) * 3.7 + (s[2] + 1) * 5.1));
+  const pos = [];
+  const nor = [];
+  const col = [];
+  const tri = (vs, edge) => {
+    const [A, B, C] = vs.map((v) => v.p);
+    const u = B.map((v, i) => v - A[i]);
+    const v = C.map((x, i) => x - A[i]);
+    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const out = n[0] * (A[0] + B[0] + C[0]) + n[1] * (A[1] + B[1] + C[1]) + n[2] * (A[2] + B[2] + C[2]);
+    for (const x of out >= 0 ? vs : [vs[0], vs[2], vs[1]]) { pos.push(...x.p); nor.push(...x.n); col.push(edge, edge, edge); }
+  };
+  const V = (s, a) => ({ p: corner(s, a), n: [0, 1, 2].map((q) => (q === a ? s[q] : 0)) });
+  const S = [-1, 1];
+  for (let a = 0; a < 3; a++) {
+    const [b, e] = [(a + 1) % 3, (a + 2) % 3];
+    const at = (sa, sb, se) => { const s = [0, 0, 0]; s[a] = sa; s[b] = sb; s[e] = se; return s; };
+    for (const sa of S) {
+      const Q = [at(sa, -1, -1), at(sa, 1, -1), at(sa, 1, 1), at(sa, -1, 1)].map((s) => V(s, a));
+      tri([Q[0], Q[1], Q[2]], 1); tri([Q[0], Q[2], Q[3]], 1);
+    }
+    for (const sb of S) for (const se of S) { // 축 a를 따라 가는 모서리
+      const [m, n] = [at(-1, sb, se), at(1, sb, se)];
+      const Q = [V(m, b), V(n, b), V(n, e), V(m, e)];
+      tri([Q[0], Q[1], Q[2]], 1.35); tri([Q[0], Q[2], Q[3]], 1.35);
+    }
+  }
+  for (const x of S) for (const y of S) for (const z of S) tri([V([x, y, z], 0), V([x, y, z], 1), V([x, y, z], 2)], 1.45);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  // 결: 긴 축을 따라 흐르고, 부재마다 그림의 다른 자리를 쓴다(gfx/materials.js boxMaterial의 grain)
+  const L = w >= h && w >= d ? 0 : h >= d ? 1 : 2;
+  const [M, K] = L === 0 ? [1, 2] : L === 1 ? [0, 2] : [0, 1];
+  const uv = [];
+  const [o1, o2] = [hash1(w + h * 3.1 + grainSeq), hash1(d * 7.7 + grainSeq * 1.3)];
+  grainSeq = (grainSeq + 1) % 997;
+  for (let i = 0; i < pos.length; i += 3) {
+    const n = [Math.abs(nor[i]), Math.abs(nor[i + 1]), Math.abs(nor[i + 2])];
+    if (n[L] > 0.7) uv.push(50 + o1 * 3 + pos[i + M] * 0.35, o2 * 3 + pos[i + K]); // 마구리
+    else uv.push(50 + o1 * 3 + pos[i + L], o2 * 3 + (n[M] > n[K] ? pos[i + K] : pos[i + M] + H[K] * 2));
+  }
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.userData.edge = col;
+  return g;
+}
+
 // 색 속성을 붙이고(없으면 흰색), uv가 없으면 0을 채운다
 export function prep(geo, color = 0xffffff) {
+  if (REAL) geo = refine(geo);
   let g = geo.index ? geo.toNonIndexed() : geo;
   if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
   if (!g.attributes.normal) g.computeVertexNormals();
@@ -35,8 +133,10 @@ export function prep(geo, color = 0xffffff) {
       arr[i * 3 + 1] = c.g;
       arr[i * 3 + 2] = c.b;
     }
+    if (g.userData.edge) for (let i = 0; i < arr.length; i++) arr[i] *= g.userData.edge[i];
     g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
   }
+  delete g.userData.edge;
   for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(k)) g.deleteAttribute(k);
   return g;
 }

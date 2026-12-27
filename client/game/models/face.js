@@ -23,7 +23,7 @@ const BIAS = {
 // 실사(2026-12-27): 예쁘게 다듬은 쏠림을 걷고 실제 사람 비율로. 눈은 반쯤 뜨고, 코·턱·귀는 사람마다 제 크기
 const BIAS_REAL = {
   m: { fJaw: 0.2, fBrow: 0.1, fChin: 0.1, fLips: -0.1, fCheekFull: -0.35, fCheekBone: 0.15, fEyeSize: -0.3, fEyeOpen: -0.45, fForehead: -0.1, fEar: -0.2, fNoseProj: 0.15, fNoseBridge: 0.1 },
-  f: { fJaw: -0.25, fLips: 0.05, fCheekFull: -0.2, fCheekBone: 0.1, fEyeSize: -0.15, fEyeOpen: -0.35, fEyeTilt: 0.1, fChin: -0.15, fNoseW: -0.15, fForehead: -0.15, fEar: -0.3 },
+  f: { fJaw: -0.25, fLips: 0.05, fCheekFull: -0.2, fCheekBone: 0.1, fEyeSize: 0.05, fEyeOpen: 0.05, fEyeTilt: 0.1, fChin: -0.15, fNoseW: -0.15, fForehead: -0.15, fEar: -0.3 },
 };
 
 /** seed → { fFaceLen: 0.3, ... }. opt.age(0~1)는 fAge를, opt.set은 축 값을 덮어쓴다 */
@@ -39,7 +39,10 @@ export function faceOf(seed, female, opt = {}) {
   out.fEyeSize = Math.max(-0.4, Math.min(0.5, out.fEyeSize)); // 눈이 너무 작아 감겨 보이지 않게
   out.fFaceLen = Math.max(-0.7, out.fFaceLen);
   if (!REAL) out.fNoseW = Math.min(0.1, out.fNoseW); out.fNoseL = Math.min(0.15, out.fNoseL); out.fJaw = Math.min(0.45, out.fJaw); // 미형: 큰 코·각진 턱 제외
-  if (REAL) { out.fEyeOpen = Math.min(-0.1, out.fEyeOpen); out.fEyeSize = Math.min(0.05, out.fEyeSize); }
+  if (REAL) {
+    out.fEyeOpen = female ? Math.max(-0.1, Math.min(0.25, out.fEyeOpen)) : Math.max(-0.5, Math.min(-0.1, out.fEyeOpen));
+    out.fEyeSize = Math.max(-0.35, Math.min(0.2, out.fEyeSize));
+  }
   if (opt.set) Object.assign(out, opt.set);
   return out;
 }

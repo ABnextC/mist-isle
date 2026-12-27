@@ -5563,6 +5563,25 @@ test('실사 짐승(2026-12-27): 털 층·곰·멧돼지는 실사에서만, 뼈
   ok(/q\.fur\.visible = v\.pos\.distanceTo\(camera\.position\) < \d+/.test(read('../client/game/mobs-view.js')), '먼 짐승은 털을 끈다');
 });
 
+test('실사 사람(2026-12-27): 가닥 머리·맨얼굴은 실사에서만', () => {
+  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  const ac = read('../client/game/models/actor.js');
+  ok(/hairMaterial\(B\.hair, !REAL, REAL\)/.test(ac) && /REAL \? strandGeometry\(g\) : g/.test(ac) && /REAL \? slimCards\(g\) : g/.test(ac), '기본 화면은 예전 카드 머리');
+  ok(/const f = dist < 14;/.test(ac), '가닥은 가까이서만');
+  ok(/\(REAL \? BIAS_REAL : BIAS\)/.test(read('../client/game/models/face.js')), '기본 얼굴 비율은 그대로');
+  // 가닥 나누기가 기대하는 모양: [왼, 오] 점 쌍이 뿌리(uv.y 1)에서 끝으로
+  for (const f of ['pioneer_m-hair-swept', 'pioneer_f-hair-flong']) {
+    const m = JSON.parse(read(`../client/assets/char/${f}.json`)).meshes.find((x) => x.name === 'hair');
+    const bin = readFileSync(new URL(`../client/assets/char/${f}.bin`, import.meta.url));
+    const uv = m.attributes.uv;
+    const y = (i) => bin.readUInt16LE(uv.offset + i * 4 + 2);
+    ok(uv.type === 'u16n' && y(0) === 65535, `${f} 뿌리부터`);
+    let pairs = true;
+    for (let i = 0; i < uv.count; i += 2) if (y(i) !== y(i + 1)) pairs = false;
+    ok(pairs, `${f} 점 쌍`);
+  }
+});
+
 test('큰 지도(2026-12-27): 높이에 따라 네 단계, 짐승·노드는 미니맵과 같은 범위만', () => {
   const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
   const wm = read('../client/game/worldmap.js');

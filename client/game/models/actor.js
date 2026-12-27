@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { P, merge } from './build.js';
 import { REAL } from '../gfx/real.js';
+import { strandGeometry, slimCards } from './realhair.js';
 import { loadPack } from './charpack.js';
 import { skinMaterial, clothMaterial, eyeMaterial, lashMaterial, hairMaterial } from './charmat.js';
 import { buildAcc, WRAP_COLORS } from './acc.js';
@@ -431,16 +432,20 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
     // 2단: 속(알파 자르기, 그림자·깊이) + 겉(부드러운 가닥 끝, 반투명)
     const hm = hairMaterial(B.hair);
     hm.userData.u.uHair.value.copy(hairC);
-    const hs = hairMaterial(B.hair, true);
+    const hs = hairMaterial(B.hair, !REAL, REAL);
+    const cards = (g) => (REAL ? slimCards(g) : g);
+    const fine = (g) => (REAL ? strandGeometry(g) : g);
     hs.userData.u.uHair.value.copy(hairC);
     const hk = `${kind}:${hStyle}`;
     const custom = hStyle !== meta.extra?.hairDefault && meta.extra?.hairs?.[hStyle];
     if (custom && !hairLoaded[hk]) hairReady = false;
-    hair = new THREE.Mesh(custom && hairLoaded[hk] ? hairLoaded[hk].meshes.hair.geometry : pk.meshes.hair.geometry, hm);
+    const g0 = custom && hairLoaded[hk] ? hairLoaded[hk].meshes.hair.geometry : pk.meshes.hair.geometry;
+    hair = new THREE.Mesh(cards(g0), hm);
+    if (REAL) hm.userData.u.uTip.value = 0.42;
     hair.castShadow = true;
     hair.receiveShadow = true;
     by.head.add(hair);
-    const soft = new THREE.Mesh(pk.meshes.hair.geometry, hs);
+    const soft = new THREE.Mesh(custom && !hairLoaded[hk] ? pk.meshes.hair.geometry : fine(g0), hs);
     soft.receiveShadow = true;
     soft.renderOrder = 2;
     by.head.add(soft);
@@ -450,7 +455,10 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
       soft.visible = false;
       hairWait = loadHairPack(kind, hStyle).then((pk2) => {
         hairReady = true;
-        if (pk2) hair.geometry = soft.geometry = pk2.meshes.hair.geometry;
+        if (pk2) {
+          hair.geometry = cards(pk2.meshes.hair.geometry);
+          soft.geometry = fine(pk2.meshes.hair.geometry);
+        }
         if (hat !== undefined) { buildHat(); if (hat) hat.visible = !want.head && !knOn; }
         hair.visible = hairOn;
         soft.visible = hairOn && near;
@@ -632,13 +640,22 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
   let near = true;
   let hairOn = true;
   let knOn = false; // 전신 갑옷을 입었으면 눈·속눈썹·모자가 켜지지 않는다
+  let fineOn = true; // 실사 가닥은 14m 안에서만(한 사람에 삼각형 25만 안팎)
   const lod = (dist, nearD = 22) => {
+    if (REAL && hair?.userData.soft) {
+      const f = dist < 14;
+      if (f !== fineOn) {
+        fineOn = f;
+        hair.material.userData.u && (hair.material.userData.u.uTip.value = f ? 0.42 : 0);
+        hair.userData.soft.visible = f && hairOn && hairReady;
+      }
+    }
     const n = dist < nearD;
     if (n === near) return;
     near = n;
     if (lashes) lashes.visible = n && !knOn;
     for (const e of eyes) e.visible = n && !knOn;
-    if (hair?.userData.soft) hair.userData.soft.visible = n && hairOn && hairReady;
+    if (hair?.userData.soft) hair.userData.soft.visible = n && fineOn && hairOn && hairReady;
   };
   // 옷 입히기(v0.4.5): 머리·몸통·다리 칸마다 갑옷 종류(robe·light·heavy) 또는 null(기본 옷·맨머리)
   let knightMesh = null;
@@ -710,7 +727,7 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
     if (skirt) skirt.visible = robeOn && !kn;
     if (hair) {
       hair.visible = hairOn && hairReady;
-      if (hair.userData.soft) hair.userData.soft.visible = hairOn && near && hairReady;
+      if (hair.userData.soft) hair.userData.soft.visible = hairOn && near && fineOn && hairReady;
     }
     return true;
   }

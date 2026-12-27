@@ -52,8 +52,9 @@ export function skinMaterial(A, B, micro, Mk) {
           // 눈썹·이마선: 물감칠 대신 한 올씩. 바깥 위로 비스듬히 눕는다
           vec2 hb = vec2( abs( vSP.x ) + vSP.y * 0.55, vSP.y - abs( vSP.x ) * 0.32 );
           float strand = skNoise( vec3( hb.x * 130.0, hb.y * 1500.0, 1.0 ) ) * 0.65 + skNoise( vec3( hb.x * 210.0, hb.y * 2600.0, 9.0 ) ) * 0.35;
-          float fade = clamp( length( fwidth( vSP ) ) * 900.0 - 0.6, 0.0, 1.0 );
-          scalp = mix( smoothstep( 0.62, 0.3, strand + 0.42 - scalp * 0.62 ) * smoothstep( 0.04, 0.3, scalp ), scalp, fade );
+          float fade = clamp( length( fwidth( vSP ) ) * 700.0 - 0.8, 0.0, 1.0 );
+          float brow = smoothstep( 0.62, 0.3, strand + 0.42 - scalp * 0.62 ) * smoothstep( 0.04, 0.3, scalp );
+          scalp = mix( max( brow, smoothstep( 0.8, 0.98, scalp ) ), scalp, fade );
         }
 #endif
         skinC = mix( skinC, uHair * 1.2, scalp * 0.95 );
@@ -106,7 +107,7 @@ export function skinMaterial(A, B, micro, Mk) {
         vec3 wrapW = vec3( saturate( ( nlW + 0.32 ) / 1.32 ), saturate( ( nlW + 0.13 ) / 1.13 ), saturate( ( nlW + 0.09 ) / 1.09 ) );
         reflectedLight.directDiffuse += directLight.color * wrapW * diffuseBRDF * ( 1.0 - F );`);
   };
-  m.customProgramCacheKey = () => (REAL ? 'char-skinR1' : 'char-skin4');
+  m.customProgramCacheKey = () => (REAL ? 'char-skinR3' : 'char-skin4');
   return m;
 }
 
@@ -408,8 +409,18 @@ export function lashMaterial(tex) {
   return m;
 }
 
+// 가닥 띠를 카메라 쪽으로 돌려세우고, 화면에서 0.7화소보다 가늘어지지 않게 한다
+const STRAND_V = `
+{
+  vec3 camO = ( inverse( modelViewMatrix ) * vec4( 0.0, 0.0, 0.0, 1.0 ) ).xyz;
+  vec3 toC = camO - transformed;
+  float px = length( toC ) * 0.00075;
+  transformed += normalize( cross( aTan, toC ) + vec3( 1e-6 ) ) * sign( aSide ) * max( abs( aSide ), px * 0.5 );
+}`;
+
 // 머리카락 카드: 텍스처 R(가닥 밝기), G(속 그늘), B(가닥 번호), A(덮임). 2단 그리기(속 알파 자르기 + 겉 부드러운 끝)는 actor.js에서
-export function hairMaterial(tex, soft = false) {
+// strand(실사): 카드를 가른 가는 가닥(realhair.js). 알파 없이 띠 폭만으로 그린다
+export function hairMaterial(tex, soft = false, strand = false) {
   const m = new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: 0.68, metalness: 0, vertexColors: true, envMapIntensity: 0.1 });
   if (soft) {
     m.transparent = true;
@@ -417,21 +428,22 @@ export function hairMaterial(tex, soft = false) {
   } else {
     m.alphaTest = 0.5;
   }
-  const U = { uHair: { value: new THREE.Color(0.08, 0.05, 0.035) }, uSway: { value: new THREE.Vector3() } };
+  const U = { uHair: { value: new THREE.Color(0.08, 0.05, 0.035) }, uSway: { value: new THREE.Vector3() }, uTip: { value: 0 } };
   m.userData.u = U;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 aTan;\nuniform vec3 uSway;\nvarying vec3 vTanV;')
+      .replace('#include <common>', (strand ? 'attribute float aSide;\n' : '') + '#include <common>\nattribute vec3 aTan;\nuniform vec3 uSway;\nvarying vec3 vTanV;')
       // 목덜미 가닥은 법선이 아래를 봐 검은 딱지처럼 보였다. 뒤쪽으로 눕혀 목과 같은 빛을 받게 한다
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = normalize( vec3( objectNormal.x, max( objectNormal.y, -0.12 ), objectNormal.z ) );')
       // 가닥 끝(uv.y 0)일수록 머리 공간 흔들림을 받는다
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTanV = normalize( ( modelViewMatrix * vec4( aTan, 0.0 ) ).xyz );\ntransformed += uSway * pow( clamp( 1.0 - uv.y, 0.0, 1.0 ), 1.6 );');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTanV = normalize( ( modelViewMatrix * vec4( aTan, 0.0 ) ).xyz );\ntransformed += uSway * pow( clamp( 1.0 - uv.y, 0.0, 1.0 ), 1.6 );' + (strand ? STRAND_V : ''));
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uHair;\nvarying vec3 vTanV;\nfloat gHairSh = 0.5;\nfloat gHairAO = 1.0;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uHair;\nuniform float uTip;\nvarying vec3 vTanV;\nfloat gHairSh = 0.5;\nfloat gHairAO = 1.0;')
       .replace('#include <map_fragment>', `
-        vec4 hT = texture2D( map, vMapUv );
+        vec4 hT = ${strand ? 'vec4( 0.15 + 0.85 * fract( vMapUv.x * 7.13 ), 0.72 + 0.28 * ( 1.0 - vMapUv.y ), fract( vMapUv.x * 91.7 ), 1.0 )' : 'texture2D( map, vMapUv )'};
         float hA = hT.a;
+        if ( vMapUv.y < uTip ) discard;
         ${soft ? 'if ( hA >= 0.5 || hA < 0.1 ) discard; hA = hA * 1.1;' : ''}
         gHairSh = hT.b;
         gHairAO = mix( 0.35, 1.0, hT.g ) * max( vColor.a, 0.5 );
@@ -466,6 +478,6 @@ export function hairMaterial(tex, soft = false) {
         }
         #endif`);
   };
-  m.customProgramCacheKey = () => (soft ? 'char-hair-soft4' : 'char-hair4');
+  m.customProgramCacheKey = () => (strand ? 'char-strand1' : soft ? 'char-hair-soft5' : 'char-hair5');
   return m;
 }

@@ -134,6 +134,9 @@ export function boxMaterial(t, { scale = 2, tint = 0xffffff, roughness = 1, meta
           vec3 pert = vec3(0.0, tnx.y, tnx.x * sgn.x) * gBW.x + vec3(tny.x, 0.0, tny.y * sgn.y) * gBW.y + vec3(tnz.x * sgn.z, tnz.y, 0.0) * gBW.z;
           vec3 nObj = normalize(bn + pert * 0.9);
           ${world ? 'normal = normalize((viewMatrix * vec4(nObj, 0.0)).xyz);' : 'normal = normalize(nObj.x * vBX + nObj.y * vBY + nObj.z * vBZ);'}
+          #ifdef DOUBLE_SIDED
+            normal *= faceDirection; // 얇은 천의 뒷면은 뒤에서 오는 빛을 받지 않는다
+          #endif
           ${grain ? `if (gGr) {
             normal = normalize(vNormal);
             vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition);

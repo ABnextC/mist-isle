@@ -1405,6 +1405,40 @@ export function waystone(lit = false) {
 }
 
 // 마구간(v3.2): 기둥 넷에 한쪽으로 기운 지붕, 뒷벽 널판, 앞 울타리, 여물통·건초 더미·말뚝
+// 건초 더미(실사): 짚 질감 덩어리에서 지푸라기가 삐져나오고, 새끼줄 두 가닥으로 묶었다. loose면 줄 없이 흩은 여물
+function hayBale(add, R0) {
+  const R = rng(Math.floor(R0() * 1e6)); // 줄기 난수를 따로 써 다른 부재의 자리를 바꾸지 않는다
+  const COL = [0xc9ac62, 0xb8954a, 0xd9c37e, 0x9a7c3c];
+  return (w, h, d, t, loose = false) => {
+    add('straw', box(w * 0.97, h * 0.96, d * 0.97, t));
+    const n = Math.round((w * h + h * d + w * d) * 700);
+    const pos = [];
+    const col = [];
+    const c = new THREE.Color();
+    for (let i = 0; i < n; i++) {
+      // 겉면의 한 점과 바깥 방향
+      const a = R() * (w * d + 2 * h * d + 2 * w * h);
+      const [u, v, s] = [R() - 0.5, R() - 0.5, R() < 0.5 ? -1 : 1];
+      const [p, o] = a < w * d ? [V(u * w, h / 2, v * d), V(0, 1, 0)] : a < w * d + 2 * h * d ? [V(s * w / 2, u * h, v * d), V(s, 0, 0)] : [V(u * w, v * h, s * d / 2), V(0, 0, s)];
+      const dir = V(R() - 0.5, R() - 0.5, R() - 0.5).multiplyScalar(1.6).addScaledVector(o, 0.12 + R() * 0.45).normalize();
+      const side = dir.clone().cross(o).normalize().multiplyScalar(0.0022 + R() * 0.0018);
+      const e = p.clone().addScaledVector(dir, 0.06 + R() * 0.13);
+      p.addScaledVector(o, -0.006);
+      const [A, B, C, E] = [p.clone().sub(side), p.clone().add(side), e.clone().add(side), e.clone().sub(side)];
+      for (const q of [A, B, C, A, C, E, A, C, B, A, E, C]) pos.push(q.x, q.y, q.z);
+      c.setHex(COL[Math.floor(R() * 4)]).multiplyScalar(0.75 + R() * 0.5);
+      for (let k = 0; k < 12; k++) col.push(c.r, c.g, c.b);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    // 가는 짚은 위를 본 법선으로 고르게 밝힌다
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 0.86 : 0.36)), 3));
+    add('painted', xf(prep(g), t));
+    if (!loose) for (const x of [-0.27, 0.27]) add('rope', xf(taperTube([[-1, -1], [-1, 1], [1, 1], [1, -1], [-1, -1]].map(([z, y]) => V(x * w, y * (h / 2 + 0.004), z * (d / 2 + 0.004))), new Array(5).fill(0.008), { radial: 6 }), t));
+  };
+}
+
 export function stable(seed = 1) {
   const { parts, fx, add } = kit();
   const R = rng(seed + 311);
@@ -1428,8 +1462,9 @@ export function stable(seed = 1) {
   add('planksDark', box(0.06, 1.1, D * 0.6, { y: 0.6, z: -D * 0.2 }));
   // 여물통·건초
   add('planksDark', box(1.2, 0.36, 0.42, { x: -1.2, y: 0.3, z: -D / 2 + 0.35 }));
-  add('sawdust', box(1.1, 0.08, 0.34, { x: -1.2, y: 0.46, z: -D / 2 + 0.35 }));
-  for (let i = 0; i < 5; i++) add('sawdust', box(0.7 + R() * 0.3, 0.42, 0.5, { x: 1.4 + (R() - 0.5) * 0.4, y: 0.21 + (i > 2 ? 0.42 : 0), z: -D / 2 + 0.45 + (i % 3) * 0.48, ry: (R() - 0.5) * 0.4 }));
+  const hay = REAL ? hayBale(add, R) : (w, h, d, t) => add('sawdust', box(w, h, d, t));
+  hay(1.1, 0.08, 0.34, { x: -1.2, y: 0.46, z: -D / 2 + 0.35 }, true);
+  for (let i = 0; i < 5; i++) hay(0.7 + R() * 0.3, 0.42, 0.5, { x: 1.4 + (R() - 0.5) * 0.4, y: 0.21 + (i > 2 ? 0.42 : 0), z: -D / 2 + 0.45 + (i % 3) * 0.48, ry: (R() - 0.5) * 0.4 });
   // 앞 울타리와 말뚝·고삐 걸이
   for (const sx of [-1, 1]) {
     add('barkDark', cyl(0.06, 0.07, 1.1, 6, { x: sx * (W / 2 + 1.0), y: 0.55, z: D / 2 + 1.2 }));

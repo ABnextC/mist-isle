@@ -42,7 +42,7 @@ export function skinMaterial(A, B, micro, Mk) {
           float pm = dot( texture2D( map, vMapUv, 5.0 ).rgb, vec3( 0.3, 0.59, 0.11 ) );
           gPhotoH = clamp( ( pl - pm ) * 3.2, -0.5, 0.5 );
           vec3 root = uHair * 1.5 * ( 0.55 + 0.9 * clamp( pl / max( pm, 0.02 ) - 0.3, 0.0, 1.4 ) );
-          skinC = mix( skinC, mix( skinC * 0.3, root, 0.82 ), max( smoothstep( 0.68, 1.0, texture2D( uSkinB, vMapUv, 5.0 ).a ), smoothstep( uEyeY + 0.08, uEyeY + 0.105, vSP.y ) ) * uScalp );
+          skinC = mix( skinC, mix( skinC * 0.3, root, 0.82 ), smoothstep( 0.68, 1.0, texture2D( uSkinB, vMapUv, 5.0 ).a ) * smoothstep( uEyeY + 0.075, uEyeY + 0.1, vSP.y + max( 0.0, 0.05 - vSP.z ) * 1.5 ) * uScalp );
           float face = smoothstep( uEyeY - 0.022, uEyeY - 0.04, vSP.y );
           float hairs = smoothstep( 0.55, 0.8, skNoise( vSP * vec3( 3600.0, 2300.0, 3600.0 ) ) );
           float fadeS = clamp( length( fwidth( vSP ) ) * 2600.0 - 0.6, 0.0, 1.0 );
@@ -104,7 +104,7 @@ export function skinMaterial(A, B, micro, Mk) {
         vec3 wrapW = vec3( saturate( ( nlW + 0.32 ) / 1.32 ), saturate( ( nlW + 0.13 ) / 1.13 ), saturate( ( nlW + 0.09 ) / 1.09 ) );
         reflectedLight.directDiffuse += directLight.color * wrapW * diffuseBRDF * ( 1.0 - F );`);
   };
-  m.customProgramCacheKey = () => (REAL ? 'char-skinR6' : 'char-skin4');
+  m.customProgramCacheKey = () => (REAL ? 'char-skinR7' : 'char-skin4');
   return m;
 }
 
@@ -141,6 +141,37 @@ const BAND = [
 ];
 export const CLOTH_SLOTS = SLOT.length;
 const NT = 24; // uTint 크기(21 수실, 22 수 띠 바탕)
+
+// 실사 옷감: 올 그림의 기울기(물체 공간)와 옷 주름. 주름은 비스듬히 당기는 골과 잔주름 두 겹이다
+const FOLD_GLSL = `
+        vec3 gFabG = vec3( 0.0 );
+        vec3 gBumpG = vec3( 0.0 );
+        float fabR( vec2 q, int fi ) { return fi == 0 ? texture2D( uFab0, q ).r : fi == 1 ? texture2D( uFab1, q ).r : fi == 2 ? texture2D( uFab2, q ).r : texture2D( uFab3, q ).r; }
+        vec2 fabD( vec2 q, float f, int fi ) {
+          const float e = 1.0 / 1024.0;
+          return vec2( fabR( q + vec2( e, 0.0 ), fi ) - fabR( q - vec2( e, 0.0 ), fi ), fabR( q + vec2( 0.0, e ), fi ) - fabR( q - vec2( 0.0, e ), fi ) ) * f / ( 2.0 * e );
+        }
+        vec3 fabGrad( vec3 p, vec3 w, float f, int fi ) {
+          vec2 a = fabD( p.zy * f, f, fi ), b = fabD( p.xz * f, f, fi ), c = fabD( p.xy * f, f, fi );
+          return vec3( 0.0, a.y, a.x ) * w.x + vec3( b.x, 0.0, b.y ) * w.y + vec3( c.xy, 0.0 ) * w.z;
+        }
+        float foldH( vec3 p ) {
+          // 당기는 방향이 자리마다 달라지게 비틀고, 골은 부드럽게, 허리·팔꿈치 높이에서 더 잘게 접힌다
+          float n0 = skNoise( p * 4.3 + 3.1 ), n1 = skNoise( p * 6.1 + 17.0 );
+          vec3 q = p + vec3( ( n1 - 0.5 ) * 0.1, ( n0 - 0.5 ) * 0.26 + p.x * 0.7 * ( n1 - 0.5 ) * 2.0 + p.z * 0.4, 0.0 );
+          float a = skNoise( q * vec3( 8.0, 26.0, 8.0 ) );
+          float b = skNoise( q * vec3( 15.0, 52.0, 15.0 ) + 9.0 );
+          float c = skNoise( q.yxz * vec3( 40.0, 60.0, 40.0 ) + 21.0 );
+          float k = smoothstep( 0.35, 0.65, n0 );
+          a = 0.5 - 0.5 * cos( a * 9.0 );
+          return a * mix( 0.2, 0.5, k ) + b * mix( 0.34, 0.16, k ) + c * 0.09;
+        }
+        vec4 foldG( vec3 p, vec3 n ) {
+          const float e = 0.0016;
+          float h = foldH( p );
+          vec3 g = vec3( foldH( p + vec3( e, 0.0, 0.0 ) ), foldH( p + vec3( 0.0, e, 0.0 ) ), foldH( p + vec3( 0.0, 0.0, e ) ) ) - h;
+          return vec4( g / e * 0.0065, smoothstep( 0.05, 0.6, h ) );
+        }`;
 
 export function clothMaterial(detail, detail2, fabs) {
   const fb = (i) => (fabs && fabs[i]) || detail;
@@ -182,7 +213,8 @@ export function clothMaterial(detail, detail2, fabs) {
         varying float vRimM;
         varying vec3 vRest;
         varying vec3 vRestN;
-        const float FABK[4] = float[4]( 0.14, 0.13, 0.19, 0.22 );
+        const float FABK[4] = float[4]( ${REAL ? '0.77, 1.0, 0.67, 1.0' : '0.14, 0.13, 0.19, 0.22'} ); // 실사: 실 한 올이 0.8~1.2mm
+        ${REAL ? SK_NOISE + FOLD_GLSL : ''}
         float gClothH = 0.0;
         float gClothAO = 1.0;
         float gGap = 1.0;
@@ -228,6 +260,7 @@ export function clothMaterial(detail, detail2, fabs) {
           f *= sc;
           if ( gFabI >= 0 ) {
             gFab = fabTri( p, w, f * FABK[ gFabI ], gFabI );
+            ${REAL ? 'gFabG = fabGrad( p, w, f * FABK[ gFabI ], gFabI );' : ''}
             return gFab.r;
           }
           vec4 a = texture2D( uDetail, p.zy * f );
@@ -268,6 +301,22 @@ export function clothMaterial(detail, detail2, fabs) {
           gGap = mix( far4, 0.3 + 0.7 * gClothH, dFade );
           cBase *= gGap;
         }
+        ${REAL ? `if ( gFabI >= 0 ) {
+          // 올의 요철은 그림의 기울기로(화면 미분은 2×2 화소씩 뭉쳐 네모나게 깨졌다), 주름은 자리로 계산한다
+          float fk = gFabI == 2 ? 0.45 : gFabI == 3 ? 0.35 : slot == 11 || slot == 13 ? 1.15 : slot == 5 ? 0.7 : 1.0;
+          vec4 fo = foldG( vRest, normalize( vRestN ) );
+          gBumpG = gFabG * ( gFabI == 0 ? 0.00016 : gFabI == 1 ? 0.00028 : 0.0002 ) + fo.xyz * fk;
+          // 실 굵기가 고르지 않은 얼룩결(멀리서도 읽히는 큰 결), 가죽은 굵은 잔금까지
+          vec3 wf = pow( abs( normalize( vRestN ) ), vec3( 4.0 ) );
+          wf /= wf.x + wf.y + wf.z;
+          float f2 = gFabI == 2 ? 1.9 : 1.35;
+          vec4 big2 = fabTri( vRest.zxy, wf.zxy, f2, gFabI );
+          cBase *= mix( 1.0, big2.g + 0.5, gFabI == 2 ? 0.9 : 0.55 );
+          if ( gFabI == 2 ) gBumpG += fabGrad( vRest, wf, f2, 2 ) * 0.00045;
+          cBase *= mix( 1.0, 0.72 + 0.42 * fo.w, min( fk, 1.0 ) );
+          gClothAO *= mix( 1.0, 0.7 + 0.3 * fo.w, min( fk, 1.0 ) );
+          gClothH = 0.5;
+        }` : ''}
         gClothH = mix( kind == 4 ? gGap : 0.5, gClothH, gFabI >= 0 ? fabBump : dFade );
         if ( gFabI >= 0 ) {
           float fl = mix( 1.0, gFab.g + 0.5, 0.9 );
@@ -300,14 +349,14 @@ export function clothMaterial(detail, detail2, fabs) {
         if ( slot == 11 ) {
           vec3 nr = abs( normalize( vRestN ) );
           vec2 q0 = ( nr.z > 0.5 ) ? vRest.xy : ( nr.x > 0.5 ) ? vRest.zy : vRest.xz;
-          vec2 q = q0 * vec2( 15.0, 12.5 );
+          vec2 q = q0 * vec2( 15.0, 12.5 )${REAL ? ' * 1.7' : ''};
           q.x += 0.5 * mod( floor( q.y ), 2.0 );
           vec2 fq = fract( q ) - 0.5;
           float dd = abs( fq.x ) + abs( fq.y );
           float ring = smoothstep( 0.36, 0.32, dd ) - smoothstep( 0.22, 0.18, dd );
           float dot0 = smoothstep( 0.09, 0.05, dd );
           float motif = clamp( ring + dot0, 0.0, 1.0 );
-          float pf = clamp( 1.7 - length( fwidth( q ) ) * 3.2, 0.0, 1.0 );
+          float pf = clamp( 1.7 - length( fwidth( q0 * 15.0 ) ) * 3.2, 0.0, 1.0 )${REAL ? ' * 0.7 * smoothstep( 0.02, 0.2, min( abs( nr.z - 0.5 ), abs( nr.x - 0.5 ) ) )' : ''};
           vec3 thr = uTint[ 21 ] * vColor.r * 1.25;
           cBase = mix( cBase, mix( cBase * 1.55, thr, 0.6 ), motif * pf * 0.62 );
           cBase *= mix( 1.0, 0.9 + 0.2 * smoothstep( 0.0, 1.2, vRest.y ), 0.5 );
@@ -355,6 +404,13 @@ export function clothMaterial(detail, detail2, fabs) {
           float det = dot( sX, R1 ) * faceDirection;
           vec3 grad = sign( det ) * ( dH.x * R1 + dH.y * R2 );
           normal = normalize( ( abs( det ) + 1e-6 ) * normal - grad );
+          ${REAL ? `if ( gFabI >= 0 ) {
+            vec3 q0 = dFdx( -vViewPosition ), q1 = dFdy( -vViewPosition );
+            vec3 S1 = cross( q1, normal ), S2 = cross( normal, q0 );
+            float dt = dot( q0, S1 ) * faceDirection;
+            vec3 g2 = sign( dt ) * ( dot( gBumpG, dFdx( vRest ) ) * S1 + dot( gBumpG, dFdy( vRest ) ) * S2 );
+            normal = normalize( ( abs( dt ) + 1e-12 ) * normal - g2 );
+          }` : ''}
         }`)
       .replace('#include <aomap_fragment>', `
         reflectedLight.indirectDiffuse += diffuseColor.rgb * 0.16 * gClothAO;
@@ -365,7 +421,7 @@ export function clothMaterial(detail, detail2, fabs) {
           reflectedLight.indirectDiffuse += diffuseColor.rgb * fr * 0.35 * gClothAO;
         }`);
   };
-  m.customProgramCacheKey = () => 'char-cloth6';
+  m.customProgramCacheKey = () => (REAL ? 'char-clothR2' : 'char-cloth6');
   return m;
 }
 

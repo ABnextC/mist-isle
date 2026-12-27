@@ -387,6 +387,8 @@ async function boot() {
   }
 
   const ui = { gather: null, skin: null, walked: null, last: { x: 0, z: 0, moving: false }, target: null };
+  let saidText = ''; // 대화창에 떠 있는 말(v3.87: 바뀌면 그 길이만큼 입을 움직인다)
+  let saidT = 0;
   let talkWith = null; // 지금 말을 걸어 멈춰 세운 NPC(v3.3.2)
   window.__mist.ui = ui; // 확인 도구용
 
@@ -1440,6 +1442,17 @@ async function boot() {
     if (talkWith && !(hud.panel?.kind === 'talk' && hud.panel.npc === talkWith)) {
       game.dispatch({ type: 'TALK_CLOSE', actor: PID, npc: talkWith });
       talkWith = null;
+      saidText = '';
+      actorsView.speak(null);
+    }
+    if (talkWith && (saidT -= dt) <= 0) {
+      saidT = 0.15;
+      const said = [...document.querySelectorAll('.say')].map((e) => e.textContent).join(' ');
+      if (said !== saidText) {
+        saidText = said;
+        const r = hud.panel?.react?.react;
+        actorsView.speak(talkWith, Math.min(8, 0.8 + said.length * 0.09), r === 'hate' ? -0.9 : r ? 1 : 0.35);
+      }
     }
 
     // 1) 입력 → 명령

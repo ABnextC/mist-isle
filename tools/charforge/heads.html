@@ -3,7 +3,7 @@
 <script type="importmap">{ "imports": { "three": "../../vendor/three/three.module.min.js", "three-addons": "../../vendor/three/addons.min.js" } }</script>
 <canvas id="c"></canvas>
 <script type="module">
-// 사용: heads.html?real=1&set=m:4:0.3:crop,f:7&yaw=0.35&dist=0.75&cols=4  (몸:씨앗:나이:머리모양:머리색), wear=light|heavy|robe는 머리·몸통 장비, set=npcs면 데이터의 NPC
+// 사용: heads.html?real=1&set=m:4:0.3:crop,f:7&yaw=0.35&dist=0.75&cols=4  (몸:씨앗:나이:머리모양:머리색), expr=eOpen=.7+eWide=.2|eSad=1 처럼 차례대로 표정, wear=light|heavy|robe는 머리·몸통 장비, set=npcs면 데이터의 NPC
 import * as THREE from 'three';
 import { prepareActorBase, makeActorModel } from '../../client/game/models/actor.js';
 const q = new URLSearchParams(location.search);
@@ -30,9 +30,10 @@ for (const c of L) {
   Object.assign(sun.shadow.camera, { left: -0.5, right: 0.5, top: 0.5, bottom: -0.5, near: 0.5, far: 9 }); S.add(sun, sun.target);
   const m = makeActorModel({ tunic: 0x2a6e68, build: q.get('h') ? { h: +q.get('h'), w: 1.04 } : null, ...c }); m.setOutfit(c.o || {}); S.add(m.root);
   await m.hairWait(); await new Promise((r) => setTimeout(r, 60));
+  for (const kv of (q.get('expr') || '').split('|')[i % 8]?.split('+') || []) { const [k, v] = kv.split('='); if (k) m.setMorph(k, +v); }
   m.root.rotation.y = yaw; m.root.updateMatrixWorld(true);
   const h = m.root.getObjectByName('head').getWorldPosition(new THREE.Vector3());
-  h.y += 0.075; sun.target.position.copy(h); sun.position.add(h).y -= 1; cam.position.set(h.x, h.y + 0.02, h.z + dist); cam.lookAt(h);
+  h.y += 0.075 - (+(q.get('dy') || 0)); sun.target.position.copy(h); sun.position.add(h).y -= 1; cam.position.set(h.x, h.y + 0.02, h.z + dist); cam.lookAt(h);
   const x = (i % cols) * cw, y = (rows - 1 - Math.floor(i / cols)) * ch; R.setViewport(x, y, cw, ch); R.setScissor(x, y, cw, ch);
   R.render(S, cam); i++;
 }

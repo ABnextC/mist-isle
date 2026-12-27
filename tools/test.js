@@ -5653,6 +5653,35 @@ test('실사 얼굴(v3.86): 사람마다 정해진 생김새, 머리 묶음·살
   ok(/HD \? hatMaterial\(kindH, col\)/.test(ac), '예전 그래픽의 모자는 그대로');
 });
 
+test('옷감과 표정(v3.87): 표정은 부드럽게 오가고 말이 끝나면 입을 다문다, 옷감 결은 실사에서만', async () => {
+  const { makeExpression } = await import('../client/game/models/realhead.js');
+  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  const ex = makeExpression(5);
+  let open = 0;
+  let last = 0;
+  let jump = 0;
+  for (let i = 0; i < 180; i++) {
+    const e = ex(1 / 60, { talk: true, mood: 0.35 });
+    open = Math.max(open, e.eOpen);
+    jump = Math.max(jump, Math.abs(e.eOpen - last));
+    last = e.eOpen;
+    ok(Object.values(e).every((v) => v >= 0 && v <= 1), '0~1 사이');
+  }
+  ok(open > 0.3 && jump < 0.4, `입이 움직인다 ${open.toFixed(2)} 튐 ${jump.toFixed(2)}`);
+  let e;
+  for (let i = 0; i < 60; i++) e = ex(1 / 60, { mood: 0.35 });
+  ok(e.eOpen < 0.01 && e.smile > 0.2, '말이 끝나면 다물고 웃는다');
+  for (let i = 0; i < 20; i++) e = ex(1 / 60, { pain: 1 });
+  ok(e.ePain > 0.7 && e.smile < 0.1, '맞으면 찡그린다');
+  for (const k of ['m', 'f']) {
+    const J = JSON.parse(read(`../client/assets/real/hd_${k}.json`));
+    const skin = J.meshes.find((m) => m.name === 'skin');
+    ok(['eOpen', 'eWide', 'eRound', 'eBrow', 'eFrown', 'eSad', 'ePain'].every((n) => skin.morphsSp[n]), `hd_${k} 표정 모프`);
+    ok(J.meshes.some((m) => m.name === 'teeth'), `hd_${k} 이`);
+  }
+  ok(/REAL \? '0\.77, 1\.0, 0\.67, 1\.0' : '0\.14, 0\.13, 0\.19, 0\.22'/.test(read('../client/game/models/charmat.js')), '예전 그래픽의 옷감은 그대로');
+});
+
 test('큰 지도(2026-12-27): 높이에 따라 네 단계, 짐승·노드는 미니맵과 같은 범위만', () => {
   const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
   const wm = read('../client/game/worldmap.js');

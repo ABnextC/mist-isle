@@ -32,3 +32,4 @@ celandine_01, dandelion_01, shrub_sorrel_01, grass_medium_01, dry_branches_mediu
 9. `ARA=<자료 폴더> python3 tools/realforge/heads.py` → client/assets/real/hd_*(머리·머리 모양·살갗), hh_*(머리카락), hb_*(눈썹), hl_*(속눈썹), he_*(눈). 약 12초.
    자료는 npm `ara3d-data@1.4.0`의 package/assets(MakeHuman, CC0 1.0, 묶음 안 LICENSE.txt). `npm pack ara3d-data@1.4.0`으로 받아 빈 폴더에 푼다.
    필요한 파이썬 묶음: numpy, scipy, Pillow, opencv-python-headless. 줄 세워 보기는 tools/charforge/heads.html.
+   표정 모프는 heads.py의 EXPR, 이는 teeth_base다. 이 그림 ht_teeth.webp는 textures/teeth_teeth_base.png를 512로 줄인 것이다.

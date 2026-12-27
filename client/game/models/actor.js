@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { P, merge } from './build.js';
 import { REAL } from '../gfx/real.js';
-import { loadHeads, personOf, skinTexture, eyeTexture, hairPack, cardMaterial, eyeMaterials, lashMaterialReal, RACES, hatMaterial, peakGeometry, tailGeometry } from './realhead.js';
+import { loadHeads, personOf, skinTexture, eyeTexture, hairPack, cardMaterial, eyeMaterials, lashMaterialReal, RACES, hatMaterial, peakGeometry, tailGeometry, teethMaterial } from './realhead.js';
 import { loadPack } from './charpack.js';
 import { skinMaterial, clothMaterial, eyeMaterial, lashMaterial, hairMaterial } from './charmat.js';
 import { buildAcc, WRAP_COLORS } from './acc.js';
@@ -417,6 +417,8 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
   }
   const lashes = add('lashes', lashM);
   if (lashes) lashes.castShadow = false;
+  const teeth = HD ? add('teeth', teethMaterial(HD.teeth)) : null;
+  if (teeth) teeth.visible = teeth.castShadow = false; // 입을 벌릴 때만 그린다
   const brow = HD ? add(`brow${who.brow}`, cardMaterial(HD.brows[who.brow], true, true)) : null;
   if (brow) {
     brow.castShadow = false;
@@ -647,7 +649,7 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
       }
       // 모자 속 머리를 자를 자리: 두건은 천 선 위를 다, 다른 모자는 챙 밑단 조금 위부터(둘레는 모자보다 살짝 좁게)
       hatClip = kindH === 'wrap' && QT ? { y: eyeY + 0.07, slope: 0.6, cx, cz, rx: rw * 1.02, rz: rd * 1.1 } : kindH === 'wrap' ? { y: eyeY + 0.07, cx, cz, rx: rw * 1.02, rz: rd * 1.02 } : { y: y0 + 0.012, cx, cz, rx: rw * 0.97, rz: rd * 0.97 };
-      if (HD) hatClip = { cx, cz, rx: rw, rz: rd, cut: kindH === 'wrap' ? [eyeY + 0.066, 0, 0.082, 0.022] : [y0 + 0.012, -tilt * rd, 0, 0] };
+      if (HD) hatClip = { cx, cz, rx: rw, rz: rd, cut: kindH === 'wrap' ? [eyeY + 0.066, 0, 0.082, 0.022] : [y0 + 0.03, -tilt * rd, 0, 0] };
       const geo = new THREE.LatheGeometry(prof, HD ? 56 : 28);
       geo.scale(1, 1, rd / rw);
       if (tilt) { geo.translate(0, -tiltY, 0); geo.rotateX(tilt); geo.translate(0, tiltY, 0); } // 앞챙을 들어 올려 눈 앞을 비운다
@@ -857,7 +859,8 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
   (pk.meshes.skin?.morphs || []).forEach((n, i) => { morphIdx[n] = i; });
   const setMorph = (name, v) => {
     if (HD) { // 조각마다 가진 모프가 다르다
-      for (const [o, names] of [[skin, pk.meshes.skin.morphs], [lashes, pk.meshes.lashes.morphs], [brow, pk.meshes[`brow${who.brow}`].morphs]]) {
+      if (name === 'eOpen') teeth.visible = v > 0.03 && near && !knOn;
+      for (const [o, names] of [[skin, pk.meshes.skin.morphs], [lashes, pk.meshes.lashes.morphs], [brow, pk.meshes[`brow${who.brow}`].morphs], [teeth, pk.meshes.teeth.morphs]]) {
         const i = names.indexOf(name);
         if (i >= 0) o.morphTargetInfluences[i] = v;
       }
@@ -1214,7 +1217,7 @@ export function makeActorModel({ tunic = 0x2f7f78, trousers = 0x3e4452, seed = 1
 
   return {
     root, hips: by.hips, spine: by.spine, chest: by.chest, neck: by.neck, head: by.head,
-    armL, armR, legL, legR, tools, weapons, shields, props, aimOff, showProp, materials: M, eyes, setMorph, setFace, hairWait: () => hairWait, kind, lod, setOutfit, aimHeld, setTints,
+    armL, armR, legL, legR, tools, weapons, shields, props, aimOff, showProp, materials: M, eyes, setMorph, hasExpression: !!HD, setFace, hairWait: () => hairWait, kind, lod, setOutfit, aimHeld, setTints,
     get outfit() { return { ...want }; },
     hipsY: by.hips.position.y, hipsRest: by.hips.position.clone(), bones: by, buildMs: BASE.ms,
     tris: Object.fromEntries(Object.entries(pk.meshes).map(([k, m]) => [k, m.geometry.index.count / 3])),

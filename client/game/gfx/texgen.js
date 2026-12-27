@@ -6,7 +6,7 @@
 
 import * as THREE from 'three';
 import { NOISE, BAKE } from './glsl.js';
-import { REAL, REAL_BASE, REAL_GROUND } from './real.js';
+import { REAL, REAL_BASE, REAL_GROUND, REAL_OBJECTS } from './real.js';
 
 // 지형 배열 순서. terrain.js가 이 번호로 층을 고른다.
 export const TERRAIN_LAYERS = ['grass', 'litter', 'dirt', 'sand', 'rock', 'gravel', 'cobble']; // cobble: 광장 돌바닥(v3.54)
@@ -31,7 +31,7 @@ const PHOTO = {
   stone: { src: 'vk_stone', tint: [1.1, 1.1, 1.08], nStr: 1.0 }, // v3.52: 같은 팩 막돌
   boulder: { src: 'rock', tint: [1.5, 1.5, 1.45], nStr: 1.0 },
 };
-if (REAL) for (const [k, v] of Object.entries(REAL_GROUND)) PHOTO[k] = { ...v, base: `${REAL_BASE}ter/` }; // 실사 숲 시험(2026-12-27)
+if (REAL) for (const [k, v] of Object.entries({ ...REAL_GROUND, ...REAL_OBJECTS })) PHOTO[k] = { ...v, base: `${REAL_BASE}ter/` }; // 실사 숲 시험(2026-12-27)
 const PHOTO_FRAG = `
 precision highp float;
 varying vec2 vUv;
@@ -790,7 +790,9 @@ export async function bakeMaterials(renderer, { terrainSize, objectSize }) {
   });
   const out = { terrain: { A: arrA.texture, N: arrN.texture, rt: [arrA, arrN], layers: n } };
 
-  for (const [key, name] of Object.entries(OBJECTS)) {
+  const objs = { ...OBJECTS };
+  for (const k of ['linen', 'hessian', 'leather', 'straw']) if (photos[k]) objs[k] = k; // 실사(2026-12-27): 천·자루·가죽 결
+  for (const [key, name] of Object.entries(objs)) {
     const size = key === 'water' ? Math.min(objectSize, 512) : objectSize;
     const A = new THREE.WebGLRenderTarget(size, size, finalOpt(true));
     const N = new THREE.WebGLRenderTarget(size, size, finalOpt(false));

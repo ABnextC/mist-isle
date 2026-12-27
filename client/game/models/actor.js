@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { P, merge } from './build.js';
+import { REAL } from '../gfx/real.js';
 import { loadPack } from './charpack.js';
 import { skinMaterial, clothMaterial, eyeMaterial, lashMaterial, hairMaterial } from './charmat.js';
 import { buildAcc, WRAP_COLORS } from './acc.js';
@@ -11,7 +12,8 @@ import { FACE_KEYS, faceOf, makeupOf } from './face.js';
 
 const BASE_URL = new URL('../../assets/char/', import.meta.url).href;
 // v3.51: 기본 몸은 Quaternius(CC0) 몸·옷(tools/qforge). ?mhchar를 붙이면 예전 MakeHuman 몸으로 돌아간다
-const MH_CHAR = typeof location !== 'undefined' && /[?&]mhchar\b/.test(location.search);
+// 실사(2026-12-27)에서는 MakeHuman 몸을 쓴다: 땀구멍·살빛 산란·가닥 머리카락·옷감 짜임이 있어 실제 사람에 더 가깝다. ?qtchar면 Quaternius 몸
+const MH_CHAR = typeof location !== 'undefined' && (/[?&]mhchar\b/.test(location.search) || (REAL && !/[?&]qtchar\b/.test(location.search)));
 const BODIES = MH_CHAR ? { m: 'pioneer_m', f: 'pioneer_f' } : { m: 'qt_m', f: 'qt_f' };
 
 // 피부 톤(배수), 머리색(선형), 눈동자, 목수건

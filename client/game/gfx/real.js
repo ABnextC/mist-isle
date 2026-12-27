@@ -28,6 +28,21 @@ export const REAL_GROUND = {
   sand: { tint: [1.6, 1.7, 1.85], nStr: 1.0, tile: '1.8' },
 };
 
+// 건물·소품 질감(2K). tint는 원본 사진 밝기를 예전 색에 맞춘 값, tile은 무늬 한 장이 덮는 넓이(m, 원본 실제 크기)
+export const REAL_OBJECTS = {
+  planks: { src: 'planks', tint: [1.45, 1.45, 1.45], nStr: 1.1, tile: 1.8 },
+  plaster: { src: 'vk_plaster', tint: [2.6, 2.95, 4.5], nStr: 1.0, tile: 1.6 },
+  stone: { src: 'vk_stone', tint: [0.8, 0.82, 0.86], nStr: 1.1, tile: 2.0 },
+  shingle: { src: 'vk_roof', tint: [0.95, 0.95, 0.95], nStr: 1.1, tile: 2.6 },
+  shingleWood: { src: 'shingle', tint: [0.62, 0.55, 0.48], nStr: 1.1, tile: 3.0 },
+  barkDark: { src: 'barkDark', tint: [0.8, 0.74, 0.66], nStr: 1.1 },
+  boulder: { src: 'rock', tint: [0.8, 0.82, 0.86], nStr: 1.1 },
+  linen: { src: 'linen', tint: [1.35, 1.35, 1.35], nStr: 0.8, tile: 0.55 },
+  hessian: { src: 'hessian', tint: [1.0, 0.98, 0.92], nStr: 1.0, tile: 0.4 },
+  straw: { src: 'straw', tint: [3.4, 2.75, 1.55], nStr: 1.3, tile: 1.0 },
+  leather: { src: 'leather', tint: [1.5, 1.7, 2.6], nStr: 1.0, tile: 0.5 },
+};
+
 // 시험판은 내 저장·설정을 건드리지 않는다: 이 탭에서 저장소에 쓰는 일을 통째로 막는다
 export function guardTrialStorage() {
   if (!TRIAL) return;

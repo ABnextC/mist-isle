@@ -2,6 +2,7 @@
 // 새 가구 = 여기에 모양 하나 + 물건 데이터의 furnish 한 줄. 모르는 이름은 나무 상자로 그린다.
 import * as THREE from 'three';
 import { P } from './build.js';
+import { addScan, addCrates } from './realkit.js';
 import { bed, table, chair, shelf, chest, rug } from './interior.js';
 
 const box = (w, h, d, t = {}, c = 0xffffff) => P(new THREE.BoxGeometry(w, h, d), c, t);
@@ -10,17 +11,19 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 const MODELS = {
   crate: (a) => {
+    if (addCrates(a, { s: 0.7 })) return;
     a('planks', box(0.7, 0.7, 0.7, { y: 0.35 }));
     for (const s of [-1, 1]) a('planksDark', box(0.08, 0.72, 0.72, { x: s * 0.3, y: 0.35 }));
   },
-  stool: (a) => chair(a, 0, 0, 0, 0),
+  stool: (a) => addScan(a, 'stool') || chair(a, 0, 0, 0, 0),
   table: (a) => {
+    if (addScan(a, 'table', { sx: 0.9, sy: 1.35, sz: 1.3 })) return;
     table(a, 0, 0, 0, 1.6, 0.9, 0);
   },
   bed: (a) => bed(a, 0, 0, 0, 0),
   rug: (a) => rug(a, 0, 0, 0, 2.2, 1.5),
   shelf: (a) => shelf(a, 0, 0, 0.2, 0, 1.4),
-  chest: (a) => chest(a, 0, 0, 0, 0),
+  chest: (a) => addScan(a, 'chest') || chest(a, 0, 0, 0, 0),
   lamp: (a, fx) => {
     a('iron', cyl(0.12, 0.16, 0.06, 8, { y: 0.03 }));
     a('iron', cyl(0.025, 0.025, 1.3, 6, { y: 0.7 }));

@@ -26,7 +26,7 @@ export function createNodesView(scene, game, hf, { mats, ctex, far = false }) {
         mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: ctex[part.leaves], alphaTest: 0.45 });
       }
       scene.add(mesh);
-      return { part, mesh };
+      return { part, mesh, n: 0 };
     }));
   }
   const index = new Map(); // nodeId → { type, v, i, ry, s, y }
@@ -60,11 +60,6 @@ export function createNodesView(scene, game, hf, { mats, ctex, far = false }) {
         tilt: (rand01(n.id, 4) - 0.5) * 0.06,
       });
     }
-    for (const [type, variants] of Object.entries(groups)) {
-      variants.forEach((parts, v) => {
-        for (const { mesh } of parts) mesh.count = counts[type + v] || 0;
-      });
-    }
     dirty = false;
   }
 
@@ -77,6 +72,8 @@ export function createNodesView(scene, game, hf, { mats, ctex, far = false }) {
   function update() {
     if (dirty) rebuild();
     const now = performance.now();
+    const me = game.state.actors[game.pid || 'p1'];
+    for (const variants of Object.values(groups)) for (const parts of variants) for (const g of parts) g.n = 0;
     for (const [id, e] of index) {
       const n = game.state.nodes[id];
       if (!n) continue;
@@ -87,9 +84,14 @@ export function createNodesView(scene, game, hf, { mats, ctex, far = false }) {
         if (age > 1.2) e.shakeAt = undefined;
         else sw = SWAY[e.type] * Math.exp(-age * 4) * Math.sin(age * 26);
       }
-      for (const { part, mesh } of groups[e.type][e.v]) {
-        const show = part.when === 'both' || (part.when === 'live') !== empty;
-        const s = show ? e.s * (empty ? part.shrink ?? 1 : 1) : 0;
+      const dist = me ? Math.hypot(n.x - me.x, n.z - me.z) : 0;
+      for (const g of groups[e.type][e.v]) {
+        const { part, mesh } = g;
+        // 보이는 것만 앞에서부터 채운다. 거리 단계(실사, 2026-12-27): near m 안에서만, from m 밖에서만 그리는 조각이 있다
+        if (part.when !== 'both' && (part.when === 'live') === empty) continue;
+        if ((part.near && dist >= part.near) || (part.from && dist < part.from)) continue;
+        const i = g.n++;
+        const s = e.s * (empty ? part.shrink ?? 1 : 1);
         // 물고기 떼(v2.4)는 물 위에 뜬다: 바닥 대신 수면 높이에, 기울이지 않고 천천히 돈다
         if (part.float) {
           dummy.position.set(n.x, Math.max(e.y, 0) + 0.05, n.z);
@@ -100,13 +102,14 @@ export function createNodesView(scene, game, hf, { mats, ctex, far = false }) {
         }
         dummy.scale.set(s, s, s);
         dummy.updateMatrix();
-        mesh.setMatrixAt(e.i, dummy.matrix);
-        mesh.setColorAt(e.i, empty && part.when === 'both' ? dim : white);
+        mesh.setMatrixAt(i, dummy.matrix);
+        mesh.setColorAt(i, empty && part.when === 'both' ? dim : white);
       }
     }
     for (const variants of Object.values(groups)) {
       for (const parts of variants) {
-        for (const { mesh } of parts) {
+        for (const { mesh, n } of parts) {
+          mesh.count = n;
           mesh.instanceMatrix.needsUpdate = true;
           if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
         }

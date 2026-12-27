@@ -390,6 +390,8 @@ export function hairMaterial(tex, soft = false) {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 aTan;\nuniform vec3 uSway;\nvarying vec3 vTanV;')
+      // 목덜미 가닥은 법선이 아래를 봐 검은 딱지처럼 보였다. 뒤쪽으로 눕혀 목과 같은 빛을 받게 한다
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = normalize( vec3( objectNormal.x, max( objectNormal.y, -0.12 ), objectNormal.z ) );')
       // 가닥 끝(uv.y 0)일수록 머리 공간 흔들림을 받는다
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTanV = normalize( ( modelViewMatrix * vec4( aTan, 0.0 ) ).xyz );\ntransformed += uSway * pow( clamp( 1.0 - uv.y, 0.0, 1.0 ), 1.6 );');
     sh.fragmentShader = sh.fragmentShader
@@ -399,9 +401,10 @@ export function hairMaterial(tex, soft = false) {
         float hA = hT.a;
         ${soft ? 'if ( hA >= 0.5 || hA < 0.1 ) discard; hA = hA * 1.1;' : ''}
         gHairSh = hT.b;
-        gHairAO = mix( 0.35, 1.0, hT.g ) * vColor.a;
+        gHairAO = mix( 0.35, 1.0, hT.g ) * max( vColor.a, 0.5 );
         vec3 qHairCol = uHair * ( 0.75 + 0.5 * hT.r ) * vColor.rgb * 1.6;
         diffuseColor = vec4( qHairCol, hA );`)
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal *= faceDirection; // 가닥 카드의 법선은 모두 머리 바깥을 본다. 뒷면이라고 뒤집으면 검은 얼룩이 된다')
       .replace('#include <color_fragment>', '')
       .replace('#include <alphatest_fragment>', soft ? '' : '#include <alphatest_fragment>')
       .replace('#include <aomap_fragment>', `
@@ -430,6 +433,6 @@ export function hairMaterial(tex, soft = false) {
         }
         #endif`);
   };
-  m.customProgramCacheKey = () => (soft ? 'char-hair-soft2' : 'char-hair2');
+  m.customProgramCacheKey = () => (soft ? 'char-hair-soft4' : 'char-hair4');
   return m;
 }

@@ -27,6 +27,7 @@ PLANTS = {
     'Grass_Wispy_Short': ('grass_medium_01', [3, 4, 5], 5, 0.16, 1.7, 1.3, 1300, 'leafRgrass'),
     'Grass_Common_Tall': ('grass_medium_01', [3, 4, 5], 6, 0.2, 2.1, 1.0, 1500, 'leafRgrass'),
     'Grass_Common_Short': ('grass_medium_01', [1, 2, 8], 3, 0.18, 1.5, 0.9, 1300, 'leafRgrass'),
+    'RMoon': ('flower_heliophila', [2, 1], 3, 0.16, 2.3, 1, 3600, 'leafRmoon'),
     'RBranch': ('dry_branches_medium_01', [0, 1, 2], 3, 0.3, 1.1, 1, 900, 'barkRdry'),
     'RLog': ('dead_tree_trunk', [0], 1, 0, 1.5, 1, 2600, 'barkRlog'),
     'RStump': ('tree_stump_01', [0], 1, 0, 0.75, 1, 2200, 'barkRstump'),

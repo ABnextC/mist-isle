@@ -4,6 +4,7 @@
 // 바람에 흔들리는 잎·갈대는 같은 시계(G.uTime)를 쓴다.
 
 import * as THREE from 'three';
+import { REAL, REAL_OBJECTS } from './real.js';
 import { NOISE } from './glsl.js';
 
 export const G = { uTime: { value: 0 }, uWind: { value: 1 }, uDay: { value: 1 }, uSeason: { value: new THREE.Vector4(1, 1, 1, 0) }, uFrost: { value: 0 }, uRecolor: { value: 0 }, uNearFade: { value: new THREE.Vector4(3.5, 6.0, 1.6, 3.2) }, uFocus: { value: new THREE.Vector4(0, 0, 0, 0) } };
@@ -313,6 +314,27 @@ export function plainMaterial(color, { roughness = 0.85, metalness = 0, emissive
   return new THREE.MeshStandardMaterial({ color, roughness, metalness, emissive, emissiveIntensity, vertexColors, side });
 }
 
+// 실사(2026-12-27): 건물 질감을 실제 크기로 깔고, 민무늬였던 천·자루·가죽에 짜임과 결을 넣는다
+function realObjects(m, tex) {
+  const O = REAL_OBJECTS;
+  m.planks = boxMaterial(tex.planks, { scale: O.planks.tile });
+  m.planksDark = boxMaterial(tex.planks, { scale: O.planks.tile, tint: 0x9a8a7a });
+  m.plaster = boxMaterial(tex.plaster, { scale: O.plaster.tile });
+  m.stone = boxMaterial(tex.stone, { scale: O.stone.tile });
+  m.shingle = boxMaterial(tex.shingle, { scale: O.shingle.tile });
+  m.shingleWood = boxMaterial(tex.shingleWood, { scale: O.shingleWood.tile });
+  const weave = (t, scale, tint, side = THREE.DoubleSide) => Object.assign(boxMaterial(t, { scale, tint }), { side });
+  if (tex.linen) {
+    const C = { cloth: 0xd8cfb8, clothRed: 0x7e2a22, clothDyed: 0x3e5a84, clothBlue: 0x3a68a4, clothGreen: 0x4a6636, sailBlack: 0x262425 };
+    for (const [k, c] of Object.entries(C)) m[k] = weave(tex.linen, O.linen.tile, c);
+  }
+  if (tex.hessian) m.sack = weave(tex.hessian, O.hessian.tile, 0xffffff);
+  if (tex.straw) m.straw = boxMaterial(tex.straw, { scale: O.straw.tile });
+  m.fishReal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.35, side: THREE.DoubleSide });
+  m.mushroom = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, side: THREE.DoubleSide });
+  if (tex.leather) m.leather = weave(tex.leather, O.leather.tile, 0xffffff);
+}
+
 export function makeMaterials(tex, ctex) {
   const m = {
     rock: rockMaterial(tex.rock, { moss: 0.55 }),
@@ -377,6 +399,7 @@ export function makeMaterials(tex, ctex) {
     moonPetal: plainMaterial(0xf3e9b4, { roughness: 0.6, emissive: 0xefd77a, emissiveIntensity: 0.4, side: THREE.DoubleSide }),
     lens: new THREE.MeshPhysicalMaterial({ color: 0xfff1c8, roughness: 0.08, metalness: 0, transmission: 0, emissive: 0xffc56a, emissiveIntensity: 0.05 }),
   };
+  if (REAL) realObjects(m, tex);
   m.plasterTint = m.plaster;
   m.wreckWood = boxMaterial(tex.driftwood, { scale: 1.5, tint: 0x8a7a66 });
   // 카메라와 나 사이 마을 물체(기둥·깃발·탑·가로등·벽)를 점무늬로 비운다(v3.69). 카메라 2.8m 안(v3.72: 1.4m는 탑·큰 벽이 화면을 덮었다)은 비운다

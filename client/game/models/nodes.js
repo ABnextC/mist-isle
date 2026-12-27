@@ -6,6 +6,8 @@ import * as THREE from 'three';
 import { natReady, natModel } from '../gfx/natkit.js';
 import { rng, P, xf, merge, taperTube, bentPath, rockGeo, leafCard, lathe, prep } from './build.js';
 import { rockModel, rockReady } from './rockkit.js';
+import { realNodes } from './realnodes.js';
+import { REAL } from '../gfx/real.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -372,6 +374,11 @@ export function chopMark(seed, r0 = 1) {
 }
 
 export function buildNodeModels({ far = false } = {}) {
+  const base = buildNodeModels1(far);
+  return REAL && natReady() ? realNodes(base, far) : base;
+}
+
+function buildNodeModels1(far) {
   if (natReady()) {
     const base = buildNodeModels0();
     if (rockReady()) base.node_stone = [stoneScan(11), stoneScan(12), stoneScan(13)];

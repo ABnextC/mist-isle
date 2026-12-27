@@ -3,9 +3,13 @@
 // 못 읽으면(파일 없음·Node 테스트·?nobeast) beastReady()가 false이고, creatures.js의 손으로 짠 몸을 쓴다.
 
 import * as THREE from 'three';
+import { REAL, REAL_BASE } from '../gfx/real.js';
+import { furBeast, smoothBody, shapeKit, addTusks } from './realfur.js';
 
 const KITS = new Map(); // 이름 → { geo, bones, ibm, clips, bounds }
 let loading = null;
+let RAW = null; // 펴기 전 늑대 몸
+let rawGeo = null;
 const ARR = { f32: Float32Array, u16: Uint16Array, u32: Uint32Array, u8: Uint8Array };
 export const BEAST_NAMES = ['deer', 'stag', 'wolf'];
 
@@ -34,16 +38,22 @@ function build(meta, bin) {
     });
     clips[name] = new THREE.AnimationClip(name, c.dur, tracks);
   }
-  return { geo, bones: meta.bones, ibm, clips, bounds: meta.bounds };
+  rawGeo = geo;
+  return { geo: REAL ? smoothBody(geo, 1, 2) : geo, bones: meta.bones, ibm, clips, bounds: meta.bounds };
 }
 
 export function loadBeasts(base = new URL('../../assets/beasts/', import.meta.url).href) {
   if (loading) return loading;
+  const sculpts = REAL ? import('./realbeasts.js').then((m) => m.loadSculpts(REAL_BASE)) : null;
   loading = Promise.all(BEAST_NAMES.map((n) => Promise.all([
     fetch(base + n + '.json').then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status)))),
     fetch(base + n + '.bin').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status)))),
-  ]).then(([meta, bin]) => KITS.set(n, build(meta, bin)))
-    .catch((e) => console.warn('짐승 키트를 못 읽음(손으로 짠 몸을 쓴다)', n, e)))).then(() => KITS.size);
+  ]).then(([meta, bin]) => { KITS.set(n, build(meta, bin)); if (n === 'wolf') RAW = { ...KITS.get(n), geo: rawGeo }; })
+    .catch((e) => console.warn('짐승 키트를 못 읽음(손으로 짠 몸을 쓴다)', n, e)))).then(() => sculpts).then(() => {
+    // 실사: 곰·멧돼지 몸은 늑대 뼈대에서 빚는다
+    if (REAL && RAW) for (const n of ['bear', 'boar']) KITS.set(n, shapeKit(RAW, n));
+    return KITS.size;
+  });
   return loading;
 }
 
@@ -74,5 +84,8 @@ export function makeBeast(name, height) {
   const mixer = new THREE.AnimationMixer(inner);
   const acts = {};
   for (const [n, c] of Object.entries(K.clips)) acts[n] = mixer.clipAction(c);
-  return { root, m, mesh, mixer, acts, kit: name, legs: [], L: (K.bounds.z1 - K.bounds.z0) * (height / K.bounds.h) };
+  const q = { root, m, mesh, mixer, acts, kit: name, legs: [], L: (K.bounds.z1 - K.bounds.z0) * (height / K.bounds.h) };
+  if (!REAL) return q;
+  if (name === 'boar') addTusks(q, K);
+  return furBeast(q, K);
 }

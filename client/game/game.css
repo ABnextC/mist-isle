@@ -897,3 +897,19 @@ em.bind { color: #e89a9a; font-style: normal; font-size: calc(10.5px * var(--fs,
   .cbtns button { width: 50px; height: 50px; }
   .cbtns button:first-child { grid-column: 1; grid-row: 1 / span 2; width: 62px; height: 62px; justify-self: auto; }
 }
+
+/* 큰 지도(M): 실제 섬을 하늘에서 본다 */
+.worldmap { position: fixed; inset: 0; z-index: 40; }
+.worldmap[hidden] { display: none; }
+.worldmap canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.worldmap canvas:active { cursor: grabbing; }
+.worldmap header { position: absolute; left: 24px; top: 20px; display: flex; gap: 12px; align-items: baseline; padding: 8px 16px; border-radius: 10px; background: rgba(10, 16, 20, .72); color: #f3ecd0; pointer-events: none; }
+.worldmap header b { font-size: 20px; }
+.worldmap header span { font-size: 13px; opacity: .85; }
+.worldmap nav { position: absolute; right: 20px; top: 20px; display: grid; gap: 8px; }
+.worldmap nav button { width: 44px; height: 44px; border: 1px solid rgba(255, 255, 255, .22); border-radius: 10px; background: rgba(10, 16, 20, .72); color: #fff; font-size: 19px; cursor: pointer; }
+.worldmap nav button:hover, .worldmap nav button:focus-visible { background: rgba(46, 70, 76, .92); }
+.worldmap footer { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); padding: 6px 14px; border-radius: 8px; background: rgba(10, 16, 20, .6); color: #dfe7e4; font-size: 12.5px; pointer-events: none; }
+body.map-open > *:not(.worldmap):not(canvas):not(script) { visibility: hidden; }
+body.map-open > canvas { transform: scaleX(-1); }
+.minimap { cursor: pointer; }

@@ -49,7 +49,7 @@ export const gaitWeight = (sp) => Math.min(1, sp / 0.6);
 const SIT_PITCH = 0.55;
 const lerp = (a, b, k) => a + (b - a) * k;
 
-export function createMobsView(scene, game, hf, overlay, { posOf = null, wakeHint = null } = {}) {
+export function createMobsView(scene, game, hf, overlay, { posOf = null, wakeHint = null, hides = null } = {}) {
   const views = new Map();
   const tmp = new THREE.Vector3();
   const bars = new Map();
@@ -107,7 +107,7 @@ export function createMobsView(scene, game, hf, overlay, { posOf = null, wakeHin
       const dead = m.mode === 'dead';
       const q0 = v.q;
       // 망령은 쓰러지면 곧 흩어진다
-      const gone = m.mode === 'away' || (dead && (q0.float ? v.fall >= 1 : m.skinned || t > m.deadAt + data.config.combat.corpseSec));
+      const gone = m.mode === 'away' || hides?.(m) || (dead && (q0.float ? v.fall >= 1 : m.skinned || t > m.deadAt + data.config.combat.corpseSec));
       v.fade = gone ? Math.max(0, v.fade - dt * 1.5) : dead ? v.fade : Math.min(1, v.fade + dt * 2);
       v.q.root.visible = v.fade > 0.02;
       if (!dead && v.fall > 0 && v.fade < 0.1) v.fall = 0;
@@ -128,6 +128,7 @@ export function createMobsView(scene, game, hf, overlay, { posOf = null, wakeHin
       v.yaw = lerpAngle(v.yaw, m.yaw, 1 - Math.exp(-dt * 10));
       const q = v.q;
       q.root.position.copy(v.pos);
+      if (q.fur) q.fur.visible = v.pos.distanceTo(camera.position) < 32; // 털 층은 가까이서만(실사)
       q.root.rotation.set(0, v.yaw, 0);
       const winding = m.mode === 'windup';
       const charging = m.mode === 'charge';

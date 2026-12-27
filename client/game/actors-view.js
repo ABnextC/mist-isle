@@ -6,6 +6,7 @@
 // v0.4.6~: 서기·걷기·달리기는 모션 캡처(anim.js). v0.4.8: 채집·전투·구르기·쓰러짐·시전도 모션 캡처 동작(actionOf). v0.4.9: 노드별 채집·손질·먹기·작업대·무기별 막기·중갑 회피.
 //       손으로 짠 pose()는 동작 묶음을 못 읽었을 때와 무기 든 오른팔(arm)에만 쓴다.
 
+import { REAL } from './gfx/real.js';
 import * as THREE from 'three';
 import { tickLerp } from './interp.js';
 import { workSpots, npcPos } from '../../core/world.js';
@@ -153,9 +154,10 @@ export function createActorsView(scene, game, hf, camera = null) {
       b = Math.sin(Math.min(1, v.blink) * Math.PI);
       if (v.blink >= 1) v.blink = -1;
     }
+    if (REAL) b = 0.1 + 0.9 * b; // 눈꺼풀이 홍채 위를 살짝 덮는다
     m.setMorph('blinkL', b);
     m.setMorph('blinkR', b);
-    m.setMorph('smile', m.kind === 'f' ? 0.22 : 0.1); // v3.41 기본은 살짝 웃는 얼굴(굳은 표정이면 정이 안 간다)
+    m.setMorph('smile', REAL ? 0 : m.kind === 'f' ? 0.22 : 0.1); // v3.41 기본은 살짝 웃는 얼굴(굳은 표정이면 정이 안 간다)
     v.gazeIn -= dt;
     if (v.gazeIn <= 0) {
       v.gazeIn = 0.8 + Math.random() * 2.4;

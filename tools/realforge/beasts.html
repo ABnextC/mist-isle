@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><title>짐승 줄 세우기</title>
+<style>body{margin:0}canvas{display:block}</style>
+<script type="importmap">{ "imports": { "three": "../../vendor/three/three.module.min.js", "three-addons": "../../vendor/three/addons.min.js" } }</script>
+<canvas id="c" width="1200" height="600"></canvas>
+<script type="module">
+// 사용: beasts.html?real=1&set=deer,wolf,boar&yaw=0.8&dist=5
+import * as THREE from 'three';
+import { loadBeasts } from '../../client/game/models/beastkit.js';
+import { makeCreature } from '../../client/game/models/creatures.js';
+const q = new URLSearchParams(location.search);
+const R = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+R.toneMapping = THREE.ACESFilmicToneMapping; R.shadowMap.enabled = true;
+const S = new THREE.Scene(); S.background = new THREE.Color(0x9fb0b8);
+S.add(new THREE.HemisphereLight(0xdfe8ff, 0x6a5a44, 1.5));
+const sun = new THREE.DirectionalLight(0xfff0dc, 3); sun.position.set(3, 6, 5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.03; S.add(sun);
+const g = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x5f6a3e })); g.rotation.x = -Math.PI / 2; g.receiveShadow = true; S.add(g);
+if (!new URLSearchParams(location.search).has('bake')) await loadBeasts(); // bake: 미리 구운 묶음을 읽지 않는다
+if (new URLSearchParams(location.search).has('bake')) await new Promise(() => {});
+const L = (q.get('set') || 'deer,moon_stag,wolf').split(',');
+const gap = +(q.get('gap') || 2);
+const { makeMount } = await import('../../client/game/models/mounts.js');
+L.forEach((t, i) => { const c = t.startsWith('mount:') ? makeMount(t.slice(6), 3 + i) : makeCreature(t, 3 + i); if (q.has('walk')) for (const l of c.legs || []) { l.g.rotation.x = Math.sin(l.ph) * 0.1 + (l.ph ? 0.45 : -0.45); l.kn.rotation.x = l.ph ? 0.5 : 0.1; } if (q.has('walk') && c.neck) c.neck.rotation.x += 0.5; c.root.position.x = (i - (L.length - 1) / 2) * gap; c.root.rotation.y = +(q.get('yaw') || 0.9); if (c.acts?.Idle) { c.acts.Idle.play(); c.mixer.update(0.4); } S.add(c.root); });
+const cam = new THREE.PerspectiveCamera(32, 2, 0.05, 100); cam.position.set(0, +(q.get('h') || 1.2), +(q.get('dist') || 6)); cam.lookAt(0, +(q.get('ty') || 0.75), 0);
+R.render(S, cam); window.__done = R.info.render.triangles;
+</script>

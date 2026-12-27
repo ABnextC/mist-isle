@@ -5,6 +5,7 @@
 
 import * as THREE from 'three';
 import { prep, xf } from './build.js';
+import { addScan, addCrates } from './realkit.js';
 
 const PROPS = new Map(); // 소품 이름 → { 재질: BufferGeometry }
 let loading = null;
@@ -25,6 +26,8 @@ const REMAP = { well: { shingle: 'shingleWood' } };
 
 // 모형 kit의 add로 소품을 붙인다. 없으면 false
 export function addProp(add, name, t) {
+  // 실사(2026-12-27): 스캔이 있는 소품은 스캔으로
+  if (name === 'crate' ? addCrates(add, t) : (name === 'barrel' || name === 'bench') && addScan(add, name, t)) return true;
   const p = prop(name, t);
   if (!p) return false;
   const rm = REMAP[name] || {};

@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import { P, merge, rng } from './build.js';
 import { beastReady, makeBeast } from './beastkit.js';
+import { REAL } from '../gfx/real.js';
+import { realCrab, realHaetae, realImugi, realWraith } from './realbeasts.js';
 
 const C = (h) => new THREE.Color(h);
 
@@ -122,6 +124,7 @@ function wolf(seed) {
 }
 
 function crab(seed) {
+  if (REAL) return realCrab(seed);
   const m = material();
   const R = rng(seed);
   const shell = C(0xb3402a).lerp(C(0xc86a2a), R() * 0.5);
@@ -211,6 +214,7 @@ function withAlpha(geo, fn) {
   return geo;
 }
 function wraith(seed) {
+  if (REAL) return realWraith(seed);
   const R = rng(seed);
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, emissive: 0x000000, transparent: true, opacity: 0.8, depthWrite: false });
   const pale = C(0xbac7d0).lerp(C(0xa3b4c0), R() * 0.5);
@@ -287,6 +291,7 @@ const ellF = (rx, ry, rz, c, t = {}) => P(new THREE.IcosahedronGeometry(1, 1), c
 const cylF = (r0, r1, h, c, t = {}) => P(new THREE.CylinderGeometry(r1, r0, h, 7), c, t);
 const coneF = (r, h, c, t = {}) => P(new THREE.ConeGeometry(r, h, 5), c, t);
 function haetae(seed) {
+  if (REAL) return realHaetae(seed);
   const R0 = rng(seed);
   const stone = C(0xbfb7a5);
   const light = C(0xd3cbb9);
@@ -390,6 +395,7 @@ function haetae(seed) {
 
 // 늪 이무기(v0.6.1): 용이 되지 못한 큰 뱀. 마디마다 따로 움직여 몸을 굽이친다(mobs-view의 serpentPose)
 function imugi(seed) {
+  if (REAL) return realImugi(seed);
   const R0 = rng(seed);
   const back = C(0x26301f);
   const scale = C(0x3d4a2f);
@@ -490,6 +496,9 @@ const KIT = {
   ash_wolf: ['wolf', 1.03, 0x6a625c, 0x3a1206], frost_wolf: ['wolf', 1.1, 0xdfeaf6, 0x0a1622],
   storm_wolf: ['wolf', 1.15, 0x7a7ca0, 0x101a3a], tide_wolf: ['wolf', 1.13, 0x9fb6c8, 0x0c2a3a],
   moon_stag: ['stag', 2.15, 0xd8e4f0, 0x1a3a5a],
+  // 실사(2026-12-27)에서만 있는 몸(models/realfur.js shapeKit)
+  boar: ['boar', 1.05, 0x5c4a3c, 0x000000], mist_boar: ['boar', 1.35, 0x8a90a8, 0x0a1020],
+  ash_bear: ['bear', 1.6, 0x5e4030, 0x140602], frost_bear: ['bear', 1.65, 0xf2f4f6, 0x0a1420],
 };
 function kitCreature(type, seed) {
   let [name, h, color, emis] = KIT[type];

@@ -104,7 +104,7 @@ export function loadNature(base = new URL('../../assets/nature/', import.meta.ur
 // 실사 숲 시험(2026-12-27, ?real=1): 같은 이름의 모형을 스캔 나무·식물로 바꿔 끼운다. 못 읽으면 지금 모형을 그대로 쓴다
 const REAL_BARK = ['barkfirA', 'barkLfir', 'barksap', 'barkisle', 'barkLisle', 'barkjaca', 'barkisl2'];
 const REAL_LEAF = ['leafCfir', 'leafCsap', 'leafCisle', 'leafCjaca', 'leafCisl2', 'leafisle', 'leafjaca', 'leafisl2'];
-const REAL_PLANT = ['leafRfern', 'leafRnettle', 'leafRweed', 'leafRsorrel', 'leafRcel', 'leafRdand', 'leafRgrass'];
+const REAL_PLANT = ['leafRfern', 'leafRnettle', 'leafRweed', 'leafRsorrel', 'leafRcel', 'leafRdand', 'leafRgrass', 'leafRmoon'];
 const REAL_WOOD = ['barkRdry', 'barkRdeb', 'barkRlog', 'barkRstump'];
 // 가지 재질은 활엽수 셋이 한 장을 같이 쓴다(원본도 같은 질감)
 const REAL_ALIAS = { barkLjaca: 'barkLisle', barkLisl2: 'barkLisle' };
@@ -145,7 +145,15 @@ function realMaterials(M) {
     const fir = k === 'leafCfir' || k === 'leafCsap';
     M[k] = foliageMaterial({ map: T[k], color: fir ? new THREE.Color(1.7, 1.65, 1.5) : 0xffffff, nearFade: true, sway: fir ? 0.006 : 0.008, translucency: fir ? 0.5 : 0.55, alphaTest: 0.42, roughness: fir ? 0.8 : 0.6, vertexColors: true });
   }
-  for (const k of REAL_PLANT) M[k] = foliageMaterial({ map: T[k], sway: 0.25, translucency: 0.45, alphaTest: 0.42, roughness: 0.7, vertexColors: true, seasonal: k !== 'leafRcel' && k !== 'leafRdand' });
+  for (const k of REAL_PLANT) M[k] = foliageMaterial({ map: T[k], sway: 0.25, translucency: 0.45, alphaTest: 0.42, roughness: 0.7, vertexColors: true, seasonal: !['leafRcel', 'leafRdand', 'leafRmoon'].includes(k) });
+  // 열매 덤불: 다가가서 따는 것이라 카메라 앞에서 비우지 않는다
+  M.leafBerry = foliageMaterial({ map: T.leafCisl2, sway: 0.02, translucency: 0.5, alphaTest: 0.42, roughness: 0.6, vertexColors: true });
+  M.barkBerry = new THREE.MeshStandardMaterial({ map: M.barkLisl2.map, normalMap: M.barkLisl2.normalMap, vertexColors: true, roughness: 0.95 });
+  // 달맞이풀·서리꽃: 꽃 스캔에 은은한 빛을 얹는다
+  for (const [k, c, e] of [['moonBloom', 0xfff0c0, 0xefd77a], ['frostBloom', 0xc8e0ff, 0x9fd0ff]]) {
+    M[k] = foliageMaterial({ map: T.leafRmoon, color: c, sway: 0.25, translucency: 0.45, alphaTest: 0.42, roughness: 0.7, vertexColors: true, seasonal: false });
+    Object.assign(M[k], { emissive: new THREE.Color(e), emissiveIntensity: 0.22, emissiveMap: T.leafRmoon });
+  }
 }
 
 // 줄기: 질감 + 법선 지도 + 꼭짓점 색(그늘). 바람에 아주 조금 흔들린다(가지 끝)

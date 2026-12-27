@@ -6,7 +6,9 @@ import * as THREE from 'three';
 import { rng, P, xf, merge, taperTube, rockGeo, lathe } from './build.js';
 import { addProp, propsReady } from './props.js';
 import { addVk } from './vkit.js';
-import { addRock, rockReady } from './rockkit.js';
+import { REAL } from '../gfx/real.js';
+import { blade, realMushrooms, realReeds } from './realnodes.js';
+import { realRocks, addRock, rockReady } from './rockkit.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const box = (w, h, d, t = {}, c = 0xffffff) => P(new THREE.BoxGeometry(w, h, d), c, t);
@@ -87,6 +89,12 @@ function strawGeo(R, r = 0.4, len = 0.8) {
       b = (0.62 + 0.3 * ring) * (0.9 + 0.2 * hash(i));
     }
     const warm = 0.92 + 0.12 * strand;
+    if (REAL) {
+      // 짚 결은 사진 질감이 맡고, 꼭짓점 색은 그늘만
+      col.fill(Math.min(1, b), i * 3, i * 3 + 3);
+      pos.setXYZ(i, x, y, z);
+      continue;
+    }
     col[i * 3] = Math.min(1, 0.52 * b * warm);
     col[i * 3 + 1] = Math.min(1, 0.37 * b);
     col[i * 3 + 2] = Math.min(1, 0.11 * b);
@@ -102,7 +110,7 @@ export function haybale() {
   const { parts, add } = kit();
   const R = rng(77);
   for (const [x, y, z] of [[-0.42, 0.33, 0], [0.42, 0.33, 0], [0, 0.95, 0]]) {
-    add('painted', P(strawGeo(R), 0xffffff, { x, y, z, rz: Math.PI / 2, ry: 0.15 * (x + 1) }));
+    add(REAL ? 'straw' : 'painted', P(strawGeo(R), 0xffffff, { x, y, z, rz: Math.PI / 2, ry: 0.15 * (x + 1) }));
     // 끈 두 줄(살짝 굵게, 짚 속으로 파묻힌 듯)
     for (const dx of [-0.2, 0.2]) add('rope', cyl(0.412, 0.412, 0.035, 20, { x: x + dx, y, z, rz: Math.PI / 2 }));
   }
@@ -163,6 +171,17 @@ export function signpost(seed = 1) {
 export function cairn(seed = 1) {
   const { parts, add } = kit();
   const R = rng(seed + 2100);
+  if (realRocks()) {
+    // 실사: 납작한 스캔 돌을 크기 순으로 쌓는다
+    let yy = -0.05;
+    let s = 0.55 + R() * 0.12;
+    for (let i = 0; i < 6; i++) {
+      addRock(add, ['stone_a', 'rock_b', 'rock_a'][(i + seed) % 3], { x: (R() - 0.5) * 0.1, y: yy, z: (R() - 0.5) * 0.1, ry: R() * 6, s, sy: s * 0.62 });
+      yy += s * 0.42;
+      s *= 0.78;
+    }
+    return { parts };
+  }
   let y = 0;
   let r = 0.5 + R() * 0.15;
   for (let i = 0; i < 5; i++) {
@@ -173,11 +192,17 @@ export function cairn(seed = 1) {
   return { parts };
 }
 
+function addRealStone(add, seed, h, R) {
+  if (!realRocks()) return false;
+  return addRock(add, seed % 2 ? 'boulder_a' : 'moss_a', { y: -0.25, ry: R() * 6, rz: (R() - 0.5) * 0.14, sx: 0.42, sz: 0.34, sy: h * 0.8 });
+}
+
 // 선돌: 기울어진 긴 돌 하나
 export function standingStone(seed = 1) {
   const { parts, add } = kit();
   const R = rng(seed + 2500);
   const h = 1.8 + R() * 1.4;
+  if (addRealStone(add, seed, h, R)) return { parts };
   add('rock', xf(rockGeo(seed * 7 + 1, 0.55, { sx: 0.7, sy: h / 0.55 / 2, sz: 0.5, detail: 2 }), { y: h * 0.45, rz: (R() - 0.5) * 0.14, rx: (R() - 0.5) * 0.1 }));
   return { parts };
 }
@@ -186,6 +211,10 @@ export function standingStone(seed = 1) {
 export function mushrooms(seed = 1) {
   const { parts, add } = kit();
   const R = rng(seed + 2900);
+  if (REAL) {
+    add('mushroom', realMushrooms(seed + 80, { n: 6, spread: 0.4, scale: 0.8 }));
+    return { parts };
+  }
   const caps = [0xc4452e, 0xe0b25a, 0xd9d2c0, 0x8a5a3a];
   const n = 5 + Math.floor(R() * 4);
   for (let i = 0; i < n; i++) {
@@ -238,6 +267,10 @@ export function rowboat(seed = 1) {
 export function reedClump(seed = 1) {
   const { parts, add } = kit();
   const R = rng(seed + 4500);
+  if (REAL) {
+    add('reed', realReeds(seed + 40, { n: 46, dry: 0.4 })[0].geo);
+    return { parts };
+  }
   const n = 9 + Math.floor(R() * 7);
   for (let i = 0; i < n; i++) {
     const a = R() * 6.28;
@@ -265,6 +298,17 @@ export function reedClump(seed = 1) {
 
 // 풀잎 다발의 공통 틀(v3.17): 같은 방식으로 갈대·모래풀·고사리를 만든다. 잎은 꼭대기로 갈수록 휘고 정점 색으로 칠한다
 function bladeBundle(add, R, { n, hMin, hMax, spread, bend, width, hue, sat, lig, lean }) {
+  if (REAL) {
+    // 실사: 폭을 실제 풀잎만큼 줄이고 수를 늘린다. 골이 접히고 끝이 비틀린 잎
+    const c0 = new THREE.Color().setHSL(hue, sat * 0.9, lig * 0.45);
+    const c1 = new THREE.Color().setHSL(hue - 0.02, sat * 0.8, lig * 0.95);
+    for (let i = 0; i < n * 4; i++) {
+      const a = R() * 6.28;
+      const d = R() * spread;
+      add('reed', blade(R, { x: Math.cos(a) * d, z: Math.sin(a) * d, h: hMin + R() * (hMax - hMin), w: Math.min(0.05, width * 0.28), bend: bend * 1.6 + R() * lean * 0.5, yaw: R() * 6.28, c0, c1, segs: 5 }));
+    }
+    return;
+  }
   for (let i = 0; i < n; i++) {
     const a = R() * 6.28;
     const d = R() * spread;

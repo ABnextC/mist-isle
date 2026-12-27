@@ -11,3 +11,19 @@ Poly Haven 스캔(CC0)을 웹에서 그릴 수 있게 줄인다. 결과는 clien
 쓴 스캔: fir_tree_01, fir_sapling_medium, island_tree_01, island_tree_02, jacaranda_tree, fern_02, nettle_plant, weed_plant_02,
 celandine_01, dandelion_01, shrub_sorrel_01, grass_medium_01, dry_branches_medium_01, bark_debris_01, dead_tree_trunk, tree_stump_01,
 땅 forrest_ground_01, forest_leaves_04, forest_ground_04, dense_sand.
+
+## 바위·소품·건물 질감·광석(2026-12-27)
+5. `python3 tools/realforge/fetch.py scans` 원본 받기
+6. `python3 tools/realforge/scans.py` → scans.glb(소품)·rocks.glb(바위)·ter/(벽·지붕·천). 표에 이름·원본·삼각형 목표·크기가 있다
+7. `python3 tools/realforge/ore.py` 바위 색 그림에 구리·철 광맥을 굽는다(6번 뒤에)
+
+스캔이 없는 버섯·갈대·해초·물고기·자작나무는 client/game/models/realnodes.js가 꼭짓점으로 짠다.
+함정: 법선을 바깥으로 짜 둔 잎·머리카락을 DoubleSide 재질로 그리면 뒷면이 뒤집혀 검게 나온다. uv는 정수로 줄여 담겨 있어 읽을 때 나눠야 한다.
+
+## 빚은 짐승·탈것 묶음(2026-12-27)
+8. `CHROMIUM=/opt/pw-browsers/chromium python3 tools/realforge/bake.py` → client/assets/real/sculpts.{json,bin}. 약 1분.
+   client/game/models/realbeasts.js에서 sculpt() 모양을 바꾸면 꼭 다시 굽는다. 안 구우면 게임이 켤 때 그 자리에서 빚어 수십 초 멈춘다.
+   탈것 몸은 한 덩어리로 빚고 뼈 무게는 켤 때 매긴다(다리·목을 따로 빚으면 인형 관절처럼 갈라져 보인다).
+
+미리보기: beasts.html?real=1&set=crab,mount:horse&walk=1 , models.html?real=1&set=wreck,shipBlack:cloth
+배(realship.js)는 굽지 않고 켤 때 판자를 짠다.

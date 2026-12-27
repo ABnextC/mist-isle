@@ -4,6 +4,7 @@
 // 바람에 흔들리는 잎·갈대는 같은 시계(G.uTime)를 쓴다.
 
 import * as THREE from 'three';
+import { REAL, REAL_OBJECTS } from './real.js';
 import { NOISE } from './glsl.js';
 
 export const G = { uTime: { value: 0 }, uWind: { value: 1 }, uDay: { value: 1 }, uSeason: { value: new THREE.Vector4(1, 1, 1, 0) }, uFrost: { value: 0 }, uRecolor: { value: 0 }, uNearFade: { value: new THREE.Vector4(3.5, 6.0, 1.6, 3.2) }, uFocus: { value: new THREE.Vector4(0, 0, 0, 0) } };
@@ -44,7 +45,7 @@ export function uvMaterial(t, { repeat = [1, 1], tint = 0xffffff, normalScale = 
     sh.uniforms.uRepeat = { value: new THREE.Vector2(repeat[0], repeat[1]) };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nuniform vec2 uRepeat;')
-      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv *= uRepeat;\nvNormalMapUv *= uRepeat;');
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = vNormalMapUv = (uv.x > 40.0 ? uv.yx : uv) * uRepeat;');
     sh.fragmentShader = sh.fragmentShader
       .replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', PACKED_N)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = roughness * texture2D( normalMap, vNormalMapUv ).b;`)
@@ -57,7 +58,7 @@ export function uvMaterial(t, { repeat = [1, 1], tint = 0xffffff, normalScale = 
 }
 
 // 물체 공간 3면 투영 재질. scale = 텍스처 한 장이 덮는 m
-export function boxMaterial(t, { scale = 2, tint = 0xffffff, roughness = 1, metalness = 0, vertexColors = true, world = false, extra = null } = {}) {
+export function boxMaterial(t, { scale = 2, tint = 0xffffff, roughness = 1, metalness = 0, vertexColors = true, world = false, extra = null, grain = false } = {}) {
   const m = new THREE.MeshStandardMaterial({ color: tint, roughness, metalness, vertexColors });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.tA = { value: t.A };
@@ -65,7 +66,7 @@ export function boxMaterial(t, { scale = 2, tint = 0xffffff, roughness = 1, meta
     sh.uniforms.uScale = { value: 1 / scale };
     sh.uniforms.uTime = G.uTime;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vBP;\nvarying vec3 vBN;\nvarying vec3 vBX;\nvarying vec3 vBY;\nvarying vec3 vBZ;')
+      .replace('#include <common>', `#include <common>\nvarying vec3 vBP;\nvarying vec3 vBN;\nvarying vec3 vBX;\nvarying vec3 vBY;\nvarying vec3 vBZ;${grain ? '\nvarying vec2 vGr;' : ''}`)
       .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
         {
           mat3 bm = normalMatrix;
@@ -86,7 +87,7 @@ export function boxMaterial(t, { scale = 2, tint = 0xffffff, roughness = 1, meta
         #ifdef USE_INSTANCING
           bnw = mat3(instanceMatrix) * bnw;
         #endif
-        vBN = normalize(mat3(modelMatrix) * bnw);` : 'vBP = transformed; vBN = objectNormal;'}`);
+        vBN = normalize(mat3(modelMatrix) * bnw);` : 'vBP = transformed; vBN = objectNormal;'}${grain ? '\nvGr = uv;' : ''}`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vBP;
@@ -94,6 +95,7 @@ export function boxMaterial(t, { scale = 2, tint = 0xffffff, roughness = 1, meta
         varying vec3 vBX;
         varying vec3 vBY;
         varying vec3 vBZ;
+        ${grain ? 'varying vec2 vGr;' : ''}
         uniform sampler2D tA;
         uniform sampler2D tN;
         uniform float uScale;
@@ -114,6 +116,11 @@ export function boxMaterial(t, { scale = 2, tint = 0xffffff, roughness = 1, meta
         vec4 nz = texture2D(tN, bp.xy);
         vec4 boxA = ax * gBW.x + ay * gBW.y + az * gBW.z;
         gBN = nx * gBW.x + ny * gBW.y + nz * gBW.z;
+        ${grain ? `// 부재마다 결 방향이 따로 있다(build.js refine이 uv에 50을 더해 적는다)
+        bool gGr = vGr.x > 40.0;
+        vec2 gUv = vGr * uScale;
+        vec2 gDx = dFdx(gUv), gDy = dFdy(gUv);
+        if (gGr) { boxA = textureGrad(tA, gUv, gDx, gDy); gBN = textureGrad(tN, gUv, gDx, gDy); }` : ''}
         diffuseColor.rgb *= boxA.rgb;
         ${extra?.color || ''}`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = roughness * gBN.b;
@@ -127,13 +134,25 @@ export function boxMaterial(t, { scale = 2, tint = 0xffffff, roughness = 1, meta
           vec3 pert = vec3(0.0, tnx.y, tnx.x * sgn.x) * gBW.x + vec3(tny.x, 0.0, tny.y * sgn.y) * gBW.y + vec3(tnz.x * sgn.z, tnz.y, 0.0) * gBW.z;
           vec3 nObj = normalize(bn + pert * 0.9);
           ${world ? 'normal = normalize((viewMatrix * vec4(nObj, 0.0)).xyz);' : 'normal = normalize(nObj.x * vBX + nObj.y * vBY + nObj.z * vBZ);'}
+          #ifdef DOUBLE_SIDED
+            normal *= faceDirection; // 얇은 천의 뒷면은 뒤에서 오는 빛을 받지 않는다
+          #endif
+          ${grain ? `if (gGr) {
+            normal = normalize(vNormal);
+            vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition);
+            vec3 c1 = cross(q1, normal), c0 = cross(normal, q0);
+            vec3 gT = c1 * gDx.x + c0 * gDy.x, gB = c1 * gDx.y + c0 * gDy.y;
+            float gl = max(dot(gT, gT), dot(gB, gB));
+            vec2 gn = gBN.xy * 2.0 - 1.0;
+            if (gl > 0.0) normal = normalize(normal + (gT * gn.x + gB * gn.y) * inversesqrt(gl) * 0.9);
+          }` : ''}
         }`)
       .replace('#include <aomap_fragment>', `
         reflectedLight.indirectDiffuse *= gBN.a;
         reflectedLight.directDiffuse *= mix(1.0, gBN.a, 0.4);`);
   };
   // three는 onBeforeCompile 글자로 프로그램을 나눠 쓴다. 같은 함수에서 나온 재질도 셰이더 내용이 다르니 열쇠를 따로 준다
-  const key = `box|${world}|${extra?.color || ''}|${extra?.rough || ''}`;
+  const key = `box|${grain}|${world}|${extra?.color || ''}|${extra?.rough || ''}`;
   m.customProgramCacheKey = () => key;
   return m;
 }
@@ -313,6 +332,36 @@ export function plainMaterial(color, { roughness = 0.85, metalness = 0, emissive
   return new THREE.MeshStandardMaterial({ color, roughness, metalness, emissive, emissiveIntensity, vertexColors, side });
 }
 
+// 실사(2026-12-27): 건물 질감을 실제 크기로 깔고, 민무늬였던 천·자루·가죽에 짜임과 결을 넣는다
+function realObjects(m, tex) {
+  const O = REAL_OBJECTS;
+  m.planks = boxMaterial(tex.planks, { scale: O.planks.tile, grain: true });
+  m.planksDark = boxMaterial(tex.planks, { scale: O.planks.tile, tint: 0x9a8a7a, grain: true });
+  m.plaster = boxMaterial(tex.plaster, { scale: O.plaster.tile });
+  m.stone = boxMaterial(tex.stone, { scale: O.stone.tile });
+  m.shingle = boxMaterial(tex.shingle, { scale: O.shingle.tile });
+  m.shingleWood = boxMaterial(tex.shingleWood, { scale: O.shingleWood.tile });
+  const weave = (t, scale, tint, side = THREE.DoubleSide) => Object.assign(boxMaterial(t, { scale, tint }), { side });
+  if (tex.linen) {
+    const C = { cloth: 0xd8cfb8, clothRed: 0x7e2a22, clothDyed: 0x3e5a84, clothBlue: 0x3a68a4, clothGreen: 0x4a6636, sailBlack: 0x262425 };
+    for (const [k, c] of Object.entries(C)) m[k] = weave(tex.linen, O.linen.tile, c);
+  }
+  if (tex.hessian) m.sack = weave(tex.hessian, O.hessian.tile, 0xffffff);
+  if (tex.straw) m.straw = boxMaterial(tex.straw, { scale: O.straw.tile });
+  m.fishReal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.35, side: THREE.DoubleSide });
+  m.mushroom = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, side: THREE.DoubleSide });
+  m.birchLeaf = foliageMaterial({ color: 0xffffff, sway: 0.012, translucency: 1.0, vertexColors: true, roughness: 0.5 });
+  m.birch.normalScale?.multiplyScalar(0.4); // 자작 껍질은 매끈하다(가로 숨구멍은 그림으로만)
+  m.rope.onBeforeCompile = (sh) => { // 세 가닥 꼬임. taperTube의 uv는 (둘레, 길이 m)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vTw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTw = uv;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vTw;').replace('#include <color_fragment>', `#include <color_fragment>
+      { float k = vTw.x * 3.0 + vTw.y * 13.0; float lod = clamp(1.3 - fwidth(vTw.y) * 26.0, 0.0, 1.0);
+        float f = abs(fract(k) - 0.5) * 2.0; diffuseColor.rgb *= mix(1.0, 1.22 - 0.85 * f * f * f, lod) * (0.92 + 0.16 * fract(sin(floor(k) * 91.7) * 437.5) * lod); }`);
+  };
+  m.rope.customProgramCacheKey = () => 'realrope';
+  if (tex.leather) m.leather = weave(tex.leather, O.leather.tile, 0xffffff);
+}
+
 export function makeMaterials(tex, ctex) {
   const m = {
     rock: rockMaterial(tex.rock, { moss: 0.55 }),
@@ -377,6 +426,7 @@ export function makeMaterials(tex, ctex) {
     moonPetal: plainMaterial(0xf3e9b4, { roughness: 0.6, emissive: 0xefd77a, emissiveIntensity: 0.4, side: THREE.DoubleSide }),
     lens: new THREE.MeshPhysicalMaterial({ color: 0xfff1c8, roughness: 0.08, metalness: 0, transmission: 0, emissive: 0xffc56a, emissiveIntensity: 0.05 }),
   };
+  if (REAL) realObjects(m, tex);
   m.plasterTint = m.plaster;
   m.wreckWood = boxMaterial(tex.driftwood, { scale: 1.5, tint: 0x8a7a66 });
   // 카메라와 나 사이 마을 물체(기둥·깃발·탑·가로등·벽)를 점무늬로 비운다(v3.69). 카메라 2.8m 안(v3.72: 1.4m는 탑·큰 벽이 화면을 덮었다)은 비운다

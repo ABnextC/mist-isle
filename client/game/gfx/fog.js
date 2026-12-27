@@ -50,4 +50,7 @@ export function installHeightFog() {
   #endif
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
 #endif`;
+  // NaN 막이: 한 화소만 깨져도 번짐 효과가 화면 전체를 까맣게 만든다. 모든 재질의 출구에서 깨진 화소를 어두운 색으로 바꾼다
+  C.opaque_fragment += `
+  if (!(dot(abs(gl_FragColor.rgb), vec3(1.0)) < 60000.0)) gl_FragColor.rgb = any(isnan(gl_FragColor.rgb)) ? vec3(0.02) : clamp(gl_FragColor.rgb, 0.0, 20000.0);`;
 }

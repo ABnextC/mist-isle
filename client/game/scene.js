@@ -22,6 +22,7 @@ export function createScene(canvas, { tier, textures }) {
   let fogNow = 1;
   let indoorTo = 0; // 집 안이면 1: 하늘빛·안개·해 빛내림을 죽이고 따뜻한 약한 빛으로(v3.24)
   let indoor = 0;
+  let mapD = 0; // 큰 지도(M)를 볼 때 카메라 높이(m). 0이면 평소
   const sunNdc = new THREE.Vector3();
   const raysCol = new THREE.Color();
   const camera = new THREE.PerspectiveCamera(52, 1, 0.12, 6000);
@@ -50,9 +51,8 @@ export function createScene(canvas, { tier, textures }) {
       key.shadow.map.dispose();
       key.shadow.map = null;
     }
-    const r = t.shadowRange;
-    Object.assign(key.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 420 });
-    key.shadow.camera.updateProjectionMatrix();
+    shadowNow = 0;
+    fitShadow();
     resize();
     post.configure(t);
   }
@@ -74,17 +74,28 @@ export function createScene(canvas, { tier, textures }) {
   const right = new THREE.Vector3();
   const up = new THREE.Vector3();
   const snapped = new THREE.Vector3();
+  // 그림자가 덮는 반지름: 지도에서는 보이는 땅만큼 넓힌다
+  const shadowR = () => Math.max(current.shadowRange, Math.min(300, mapD * 0.75));
+  let shadowNow = 0;
+  function fitShadow() {
+    const r = shadowR();
+    if (Math.abs(r - shadowNow) < shadowNow * 0.04) return;
+    shadowNow = r;
+    Object.assign(key.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: Math.max(420, 2.2 * r + 200) });
+    key.shadow.camera.updateProjectionMatrix();
+  }
   function placeKey(dir, focus) {
+    fitShadow();
     fwd.copy(dir).negate();
     right.crossVectors(Math.abs(fwd.y) > 0.99 ? new THREE.Vector3(1, 0, 0) : THREE.Object3D.DEFAULT_UP, fwd).normalize();
     up.crossVectors(fwd, right);
-    const texel = (2 * current.shadowRange) / current.shadow;
+    const texel = (2 * shadowNow) / current.shadow;
     const a = Math.round(focus.dot(right) / texel) * texel;
     const b = Math.round(focus.dot(up) / texel) * texel;
     const c = focus.dot(fwd);
     snapped.copy(right).multiplyScalar(a).addScaledVector(up, b).addScaledVector(fwd, c);
     key.target.position.copy(snapped);
-    key.position.copy(snapped).addScaledVector(dir, 200);
+    key.position.copy(snapped).addScaledVector(dir, Math.max(200, shadowNow * 1.1 + 60));
     key.target.updateMatrixWorld();
   }
 
@@ -129,9 +140,9 @@ export function createScene(canvas, { tier, textures }) {
     scene.fog.color.copy(sky.fogColor);
     // 늪(v0.6)에선 안개가 짙다: fogMul을 천천히 따라간다
     fogNow += (fogMul - fogNow) * 0.02;
-    scene.fog.density = lerp(lerp(0.0013, 0.0028, st.gold), 0.0085, night) * fogNow * (1 - 0.85 * indoor);
+    scene.fog.density = lerp(lerp(0.0013, 0.0028, st.gold), 0.0085, night) * fogNow * (1 - 0.85 * indoor) * (mapD ? 0.12 : 1);
     scene.environmentIntensity = lerp(lerp(0.7, 1.0, st.gold), 1.2, night) * (1 - 0.7 * indoor);
-    renderer.toneMappingExposure = lerp(lerp(0.66, 1.1, st.gold), 1.3, night) * (1 + 0.45 * indoor);
+    renderer.toneMappingExposure = lerp(lerp(0.66, 1.1, st.gold), 1.3, night) * (1 + 0.45 * indoor) * (mapD ? 1 + 0.9 * night : 1); // 밤 지도는 읽히게 밝힌다
     return st;
   }
 
@@ -194,6 +205,7 @@ export function createScene(canvas, { tier, textures }) {
     renderer, scene, camera, key, setTime, applyTier, resize, warm, portrait,
     setFog(m) { fogMul = m; },
     setIndoor(k) { indoorTo = k; },
+    setMap(d) { mapD = d; },
     post,
     render: () => post.render(),
     get tier() { return current; },

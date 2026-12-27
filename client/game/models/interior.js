@@ -1,6 +1,7 @@
 // 집 내부 모형(v3.23): 벽·마루·계단·지붕·가구를 조각별로 만들어 화면이 가리고 보이게 한다.
 // 값은 data/housing.json interiors 하나에서 온다(코어 충돌과 같은 선분). 지역 좌표: 원점은 마루 가운데, 문은 +z.
 import * as THREE from 'three';
+import { addScan } from './realkit.js';
 import { P, xf, prep } from './build.js';
 import { addVk, vkReady } from './vkit.js';
 
@@ -300,12 +301,18 @@ function stairs(tier, def) {
 
 // 가구
 export const bed = (add, x, y, z, ry = 0) => {
+  if (addScan(add, 'bed', { x, y, z, ry, sx: 0.8 })) return;
   add('planks', box(1.0, 0.32, 2.0, { x, y: y + 0.16, z, ry }));
   add('plaster', box(0.9, 0.16, 1.9, { x, y: y + 0.4, z, ry }, 0xe8dcc0));
   add('clothRed', box(0.92, 0.08, 1.1, { x: x + Math.sin(ry) * -0.4, y: y + 0.5, z: z + Math.cos(ry) * -0.4, ry }));
   add('plaster', box(0.7, 0.14, 0.4, { x: x + Math.sin(ry) * 0.7, y: y + 0.55, z: z + Math.cos(ry) * 0.7, ry }, 0xf3eddd));
 };
 export const table = (add, x, y, z, w = 1.6, d = 0.9, ry = 0) => {
+  if (addScan(add, 'desk', { x, y, z, ry, sx: w / 1.4, sz: d / 0.88, sy: 0.8 })) {
+    addScan(add, 'candle', { x, y: y + 0.79, z, s: 0.8 });
+    addScan(add, 'bowl', { x: x + 0.3 * Math.cos(ry), y: y + 0.79, z: z - 0.3 * Math.sin(ry), s: 0.7 });
+    return;
+  }
   add('planks', box(w, 0.08, d, { x, y: y + 0.76, z, ry }));
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const lx = sx * (w / 2 - 0.1);
@@ -314,16 +321,25 @@ export const table = (add, x, y, z, w = 1.6, d = 0.9, ry = 0) => {
   }
 };
 export const chair = (add, x, y, z, ry = 0) => {
+  if (addScan(add, 'chair', { x, y, z, ry })) return;
   add('planks', box(0.42, 0.06, 0.42, { x, y: y + 0.45, z, ry }));
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) add('planks', box(0.05, 0.45, 0.05, { x: x + sx * 0.17, y: y + 0.22, z: z + sz * 0.17 }));
   add('planks', box(0.42, 0.5, 0.05, { x: x + Math.sin(ry) * -0.2, y: y + 0.72, z: z + Math.cos(ry) * -0.2, ry }));
 };
 export const shelf = (add, x, y, z, ry = 0, w = 1.4) => {
+  if (addScan(add, 'shelf', { x, y, z, ry, sx: w / 1.4, sy: 0.9, sz: 0.68 })) {
+    for (let i = 0; i < 3; i++) {
+      const o = (i - 1) * 0.36 * w / 1.4;
+      addScan(add, ['books', 'pot_clay', 'basket_tall'][i], { x: x + o * Math.cos(ry), y: y + [1.0, 0.68, 0.35][i], z: z - o * Math.sin(ry), ry, s: [0.75, 0.55, 0.6][i] });
+    }
+    return;
+  }
   add('planks', box(w, 1.9, 0.38, { x, y: y + 0.95, z, ry }));
   for (let i = 0; i < 4; i++) add('planks', box(w - 0.1, 0.05, 0.36, { x, y: y + 0.35 + i * 0.42, z, ry }));
   for (let i = 0; i < 3; i++) add('clothRed', box(0.28, 0.26, 0.2, { x: x + (i - 1) * 0.4 * Math.cos(ry), y: y + 0.52 + i * 0.42, z: z - (i - 1) * 0.4 * Math.sin(ry) }));
 };
 export const chest = (add, x, y, z, ry = 0) => {
+  if (addScan(add, 'chest', { x, y, z, ry })) return;
   add('planks', box(0.9, 0.5, 0.55, { x, y: y + 0.25, z, ry }));
   add('iron', box(0.92, 0.07, 0.57, { x, y: y + 0.38, z, ry }));
   add('planks', box(0.92, 0.14, 0.57, { x, y: y + 0.55, z, ry }));
@@ -346,10 +362,12 @@ function hearth(add, fx, def) {
 // 붙박이: 벽난로·기본 침대만. 나머지 가구는 집에 놓은 물건이 자리(slot)에 선다(models/furniture.js).
 // 여관은 집이 아니라 붙박이로 다 갖춘다(카운터·식탁·통, 2층 방).
 const barrel = (add, x, y, z, k = 1) => {
+  if (addScan(add, 'barrel', { x, y, z, s: 1.04 * k, ry: x * 5 + z * 3 })) return;
   add('planks', cyl(0.38 * k, 0.36 * k, 0.9 * k, 10, { x, y: y + 0.45 * k, z }));
   for (const h of [0.2, 0.7]) add('iron', cyl(0.4 * k, 0.4 * k, 0.05, 10, { x, y: y + h * k, z }));
 };
 const crate = (add, x, y, z, k = 1) => {
+  if (addScan(add, 'box', { x, y, z, sx: 0.88 * k, sy: 1.6 * k, sz: 1.35 * k })) return;
   add('planks', box(0.7 * k, 0.55 * k, 0.55 * k, { x, y: y + 0.28 * k, z }));
   add('planks', box(0.74 * k, 0.06, 0.59 * k, { x, y: y + 0.55 * k, z }));
 };

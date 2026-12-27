@@ -1,6 +1,18 @@
 // 캐릭터 재질(v0.5): 피부(감싸는 빛으로 살 속 산란 흉내, 털 가면으로 머리색), 옷(꼭짓점 색·재질 칸·삼면 투영 결),
 // 눈(투명 코팅, 홍채 색), 속눈썹·머리카락(알파 자르기 + 결 따라 반짝임).
 import * as THREE from 'three';
+import { REAL } from '../gfx/real.js';
+
+const SK_NOISE = `
+#define REAL_SKIN
+float skHash( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
+float skNoise( vec3 x ) {
+  vec3 i = floor( x ), f = fract( x );
+  f = f * f * ( 3.0 - 2.0 * f );
+  return mix( mix( mix( skHash( i ), skHash( i + vec3( 1, 0, 0 ) ), f.x ), mix( skHash( i + vec3( 0, 1, 0 ) ), skHash( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
+    mix( mix( skHash( i + vec3( 0, 0, 1 ) ), skHash( i + vec3( 1, 0, 1 ) ), f.x ), mix( skHash( i + vec3( 0, 1, 1 ) ), skHash( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z );
+}
+`;
 
 // 피부: skinA(RGB 바탕색 sRGB, A 주변 가림), skinB(RG 법선, B 거칠기, A 털 가면: 0.5↑ 정수리·눈썹, 0.5↓ 수염)
 export function skinMaterial(A, B, micro, Mk) {
@@ -15,7 +27,7 @@ export function skinMaterial(A, B, micro, Mk) {
       .replace('#include <common>', '#include <common>\nvarying vec3 vSP;\nvarying vec3 vSN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSP = position;\nvSN = normal;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vSP;\nvarying vec3 vSN;\nuniform sampler2D uMicro;\nfloat gMic = 0.0;\nfloat gMicF = 0.0;\nuniform vec3 uTone;\nuniform vec3 uHair;\nuniform sampler2D uSkinB;\nuniform sampler2D uMkTex;\nuniform float uMkOn;\nuniform vec3 uLip;\nuniform vec3 uBlush;\nuniform vec3 uShadow;\nuniform vec4 uMkAmt;\nfloat gSkinAO = 1.0;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vSP;\nvarying vec3 vSN;\nuniform sampler2D uMicro;\nfloat gMic = 0.0;\nfloat gMicF = 0.0;\nuniform vec3 uTone;\nuniform vec3 uHair;\nuniform sampler2D uSkinB;\nuniform sampler2D uMkTex;\nuniform float uMkOn;\nuniform vec3 uLip;\nuniform vec3 uBlush;\nuniform vec3 uShadow;\nuniform vec4 uMkAmt;\nfloat gSkinAO = 1.0;' + (REAL ? SK_NOISE : ''))
       .replace('#include <map_fragment>', `
         vec4 sA = texture2D( map, vMapUv );
         vec4 sB = texture2D( uSkinB, vMapUv );
@@ -23,6 +35,28 @@ export function skinMaterial(A, B, micro, Mk) {
         vec3 skinC = sA.rgb * uTone;
         float scalp = clamp( sB.a * 2.0 - 1.0, 0.0, 1.0 );
         float stub = clamp( 1.0 - sB.a * 2.0, 0.0, 1.0 );
+#ifdef REAL_SKIN
+        {
+          // 살빛 얼룩: 붉은 기(실핏줄)·누런 기가 몇 cm 크기로 섞이고, 붉은 머리는 주근깨가 있다
+          float n1 = texture2D( uMicro, vSP.xy * 2.3 + vSP.z * 1.7 ).r - 0.5;
+          float n2 = texture2D( uMicro, vSP.xy * 7.1 + vSP.zz * 3.0 + 0.37 ).b - 0.5;
+          float n3 = skNoise( vSP * 38.0 ) - 0.5;
+          float n4 = skNoise( vSP * 110.0 ) - 0.5;
+          float red = n3 * 0.9 + n4 * 0.5 + n1 * 0.25;
+          skinC *= vec3( 1.0 + red * 0.05, 1.0 - red * 0.13, 1.0 - red * 0.16 );
+          skinC *= 0.97 + n2 * 0.05 + n4 * 0.07;
+          float ginger = clamp( ( uHair.r - uHair.b * 2.2 ) * 5.0, 0.0, 1.0 );
+          float fk = skNoise( vSP * 330.0 ) * 0.7 + skNoise( vSP * 520.0 + 7.0 ) * 0.3;
+          skinC *= mix( vec3( 1.0 ), vec3( 0.72, 0.56, 0.45 ), smoothstep( 0.62, 0.74, fk ) * ( 0.18 + 0.6 * ginger ) * smoothstep( -0.1, 0.25, n3 + 0.12 ) );
+          skinC = mix( vec3( dot( skinC, vec3( 0.3, 0.59, 0.11 ) ) ), skinC, 0.92 ) * 0.93;
+          // 눈썹·이마선: 물감칠 대신 한 올씩. 바깥 위로 비스듬히 눕는다
+          vec2 hb = vec2( abs( vSP.x ) + vSP.y * 0.55, vSP.y - abs( vSP.x ) * 0.32 );
+          float strand = skNoise( vec3( hb.x * 130.0, hb.y * 1500.0, 1.0 ) ) * 0.65 + skNoise( vec3( hb.x * 210.0, hb.y * 2600.0, 9.0 ) ) * 0.35;
+          float fade = clamp( length( fwidth( vSP ) ) * 700.0 - 0.8, 0.0, 1.0 );
+          float brow = smoothstep( 0.62, 0.3, strand + 0.42 - scalp * 0.62 ) * smoothstep( 0.04, 0.3, scalp );
+          scalp = mix( max( brow, smoothstep( 0.8, 0.98, scalp ) ), scalp, fade );
+        }
+#endif
         skinC = mix( skinC, uHair * 1.2, scalp * 0.95 );
         if ( uMkOn > 0.5 ) {
           // v3.41 화장: R 입술, G 볼, B 눈꺼풀 음영, A 아이라인. 색·세기는 캐릭터마다 다르다
@@ -47,7 +81,7 @@ export function skinMaterial(A, B, micro, Mk) {
           skinC *= 1.0 + ( mt.b - 0.5 ) * 0.05 * gMicF;
         }
         diffuseColor.rgb *= skinC;`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = sB.b;')
+      .replace('#include <roughnessmap_fragment>', REAL ? 'float roughnessFactor = clamp( sB.b * ( 0.8 + 0.4 * skNoise( vSP * 420.0 ) ), 0.28, 1.0 );' : 'float roughnessFactor = sB.b;')
       .replace('#include <normal_fragment_maps>', `
         vec3 mapN = vec3( sB.rg * 2.0 - 1.0, 0.0 );
         mapN.z = sqrt( saturate( 1.0 - dot( mapN.xy, mapN.xy ) ) );
@@ -55,13 +89,13 @@ export function skinMaterial(A, B, micro, Mk) {
         normal = normalize( tbn * mapN );
         {
           vec2 dH = vec2( dFdx( gMic ), dFdy( gMic ) ) * 1.4;
-          vec3 sX = normalize( dFdx( -vViewPosition ) );
-          vec3 sY = normalize( dFdy( -vViewPosition ) );
+          vec3 sX = normalize( dFdx( -vViewPosition ) + vec3( 1e-9 ) );
+          vec3 sY = normalize( dFdy( -vViewPosition ) + vec3( 1e-9 ) );
           vec3 R1 = cross( sY, normal );
           vec3 R2 = cross( normal, sX );
           float det = dot( sX, R1 ) * faceDirection;
           vec3 grad = sign( det ) * ( dH.x * R1 + dH.y * R2 );
-          normal = normalize( abs( det ) * normal - grad );
+          normal = normalize( ( abs( det ) + 1e-6 ) * normal - grad );
         }`)
       .replace('#include <aomap_fragment>', `
         reflectedLight.indirectDiffuse += diffuseColor.rgb * 0.22 * gSkinAO;
@@ -73,7 +107,7 @@ export function skinMaterial(A, B, micro, Mk) {
         vec3 wrapW = vec3( saturate( ( nlW + 0.32 ) / 1.32 ), saturate( ( nlW + 0.13 ) / 1.13 ), saturate( ( nlW + 0.09 ) / 1.09 ) );
         reflectedLight.directDiffuse += directLight.color * wrapW * diffuseBRDF * ( 1.0 - F );`);
   };
-  m.customProgramCacheKey = () => 'char-skin4';
+  m.customProgramCacheKey = () => (REAL ? 'char-skinR3' : 'char-skin4');
   return m;
 }
 
@@ -317,13 +351,13 @@ export function clothMaterial(detail, detail2, fabs) {
       .replace('#include <normal_fragment_maps>', `
         {
           vec2 dH = vec2( dFdx( gClothH ), dFdy( gClothH ) ) * ( kind == 2 ? 1.5 : kind == 4 ? 1.6 : kind == 5 ? 1.4 : gFabI >= 0 ? 2.0 : 2.8 );
-          vec3 sX = normalize( dFdx( -vViewPosition ) );
-          vec3 sY = normalize( dFdy( -vViewPosition ) );
+          vec3 sX = normalize( dFdx( -vViewPosition ) + vec3( 1e-9 ) );
+          vec3 sY = normalize( dFdy( -vViewPosition ) + vec3( 1e-9 ) );
           vec3 R1 = cross( sY, normal );
           vec3 R2 = cross( normal, sX );
           float det = dot( sX, R1 ) * faceDirection;
           vec3 grad = sign( det ) * ( dH.x * R1 + dH.y * R2 );
-          normal = normalize( abs( det ) * normal - grad );
+          normal = normalize( ( abs( det ) + 1e-6 ) * normal - grad );
         }`)
       .replace('#include <aomap_fragment>', `
         reflectedLight.indirectDiffuse += diffuseColor.rgb * 0.16 * gClothAO;
@@ -357,7 +391,7 @@ export function eyeMaterial(tex) {
         float rim = smoothstep( 0.55, 0.15, vEyeL.z );
         eC *= ( 1.0 - 0.55 * rim ) * mix( 0.86, 1.0, eT.a );
         eC = mix( eC * vec3( 1.26, 1.2, 1.12 ), eC, eT.a );
-        eC *= 1.0 - 0.35 * smoothstep( 0.18, 0.5, vEyeL.y );
+        eC *= ${REAL ? 'vec3( 0.7, 0.68, 0.67 ) * ( 1.0 - 0.62 * smoothstep( 0.02, 0.34, vEyeL.y ) )' : '1.0 - 0.35 * smoothstep( 0.18, 0.5, vEyeL.y )'}; // 흰자는 눈꺼풀 그늘에 든다
         diffuseColor.rgb *= eC;
         // v3.41 눈빛: 눈동자 위쪽 바깥에 작은 하이라이트와 속눈썹 쪽 그늘을 넣어 생기를 준다
         eCatch = smoothstep( 0.085, 0.03, distance( vEyeL.xy, vec2( -0.2, 0.2 ) ) ) * step( 0.5, vEyeL.z )
@@ -365,7 +399,7 @@ export function eyeMaterial(tex) {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += vec3( 1.0, 0.98, 0.95 ) * eCatch * 1.1;`);
   };
-  m.customProgramCacheKey = () => 'char-eye3';
+  m.customProgramCacheKey = () => (REAL ? 'char-eyeR' : 'char-eye3');
   return m;
 }
 
@@ -375,8 +409,18 @@ export function lashMaterial(tex) {
   return m;
 }
 
+// 가닥 띠를 카메라 쪽으로 돌려세우고, 화면에서 0.7화소보다 가늘어지지 않게 한다
+const STRAND_V = `
+{
+  vec3 camO = ( inverse( modelViewMatrix ) * vec4( 0.0, 0.0, 0.0, 1.0 ) ).xyz;
+  vec3 toC = camO - transformed;
+  float px = length( toC ) * 0.00075;
+  transformed += normalize( cross( aTan, toC ) + vec3( 1e-6 ) ) * sign( aSide ) * max( abs( aSide ), px * 0.5 );
+}`;
+
 // 머리카락 카드: 텍스처 R(가닥 밝기), G(속 그늘), B(가닥 번호), A(덮임). 2단 그리기(속 알파 자르기 + 겉 부드러운 끝)는 actor.js에서
-export function hairMaterial(tex, soft = false) {
+// strand(실사): 카드를 가른 가는 가닥(realhair.js). 알파 없이 띠 폭만으로 그린다
+export function hairMaterial(tex, soft = false, strand = false) {
   const m = new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: 0.68, metalness: 0, vertexColors: true, envMapIntensity: 0.1 });
   if (soft) {
     m.transparent = true;
@@ -384,24 +428,28 @@ export function hairMaterial(tex, soft = false) {
   } else {
     m.alphaTest = 0.5;
   }
-  const U = { uHair: { value: new THREE.Color(0.08, 0.05, 0.035) }, uSway: { value: new THREE.Vector3() } };
+  const U = { uHair: { value: new THREE.Color(0.08, 0.05, 0.035) }, uSway: { value: new THREE.Vector3() }, uTip: { value: 0 } };
   m.userData.u = U;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 aTan;\nuniform vec3 uSway;\nvarying vec3 vTanV;')
+      .replace('#include <common>', (strand ? 'attribute float aSide;\n' : '') + '#include <common>\nattribute vec3 aTan;\nuniform vec3 uSway;\nvarying vec3 vTanV;')
+      // 목덜미 가닥은 법선이 아래를 봐 검은 딱지처럼 보였다. 뒤쪽으로 눕혀 목과 같은 빛을 받게 한다
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = normalize( vec3( objectNormal.x, max( objectNormal.y, -0.12 ), objectNormal.z ) );')
       // 가닥 끝(uv.y 0)일수록 머리 공간 흔들림을 받는다
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTanV = normalize( ( modelViewMatrix * vec4( aTan, 0.0 ) ).xyz );\ntransformed += uSway * pow( clamp( 1.0 - uv.y, 0.0, 1.0 ), 1.6 );');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTanV = normalize( ( modelViewMatrix * vec4( aTan, 0.0 ) ).xyz + vec3( 1e-6 ) );\ntransformed += uSway * pow( clamp( 1.0 - uv.y, 0.0, 1.0 ), 1.6 );' + (strand ? STRAND_V : ''));
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uHair;\nvarying vec3 vTanV;\nfloat gHairSh = 0.5;\nfloat gHairAO = 1.0;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uHair;\nuniform float uTip;\nvarying vec3 vTanV;\nfloat gHairSh = 0.5;\nfloat gHairAO = 1.0;')
       .replace('#include <map_fragment>', `
-        vec4 hT = texture2D( map, vMapUv );
+        vec4 hT = ${strand ? 'vec4( 0.15 + 0.85 * fract( vMapUv.x * 7.13 ), 0.72 + 0.28 * ( 1.0 - vMapUv.y ), fract( vMapUv.x * 91.7 ), 1.0 )' : 'texture2D( map, vMapUv )'};
         float hA = hT.a;
+        if ( vMapUv.y < uTip ) discard;
         ${soft ? 'if ( hA >= 0.5 || hA < 0.1 ) discard; hA = hA * 1.1;' : ''}
         gHairSh = hT.b;
-        gHairAO = mix( 0.35, 1.0, hT.g ) * vColor.a;
+        gHairAO = mix( 0.35, 1.0, hT.g ) * max( vColor.a, 0.5 );
         vec3 qHairCol = uHair * ( 0.75 + 0.5 * hT.r ) * vColor.rgb * 1.6;
         diffuseColor = vec4( qHairCol, hA );`)
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal *= faceDirection; // 가닥 카드의 법선은 모두 머리 바깥을 본다. 뒷면이라고 뒤집으면 검은 얼룩이 된다')
       .replace('#include <color_fragment>', '')
       .replace('#include <alphatest_fragment>', soft ? '' : '#include <alphatest_fragment>')
       .replace('#include <aomap_fragment>', `
@@ -414,7 +462,7 @@ export function hairMaterial(tex, soft = false) {
         {
           vec3 L = directionalLights[ 0 ].direction;
           vec3 V = normalize( vViewPosition );
-          vec3 T = normalize( vTanV );
+          vec3 T = normalize( vTanV + vec3( 1e-5 ) ); // 이웃한 두 점의 방향이 반대면 0이 되어 NaN이 났다
           vec3 H = normalize( L + V );
           float shift = ( gHairSh - 0.5 ) * 0.25;
           vec3 T1 = normalize( T + normal * ( 0.08 + shift ) );
@@ -430,6 +478,6 @@ export function hairMaterial(tex, soft = false) {
         }
         #endif`);
   };
-  m.customProgramCacheKey = () => (soft ? 'char-hair-soft2' : 'char-hair2');
+  m.customProgramCacheKey = () => (strand ? 'char-strand1' : soft ? 'char-hair-soft5' : 'char-hair5');
   return m;
 }

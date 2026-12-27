@@ -70,8 +70,12 @@ let pass = 0;
 let fail = 0;
 // ONLY=문구 로 이름에 그 문구가 든 테스트만 돌린다
 const ONLY = process.env.ONLY || '';
+// SHARD=0/3 처럼 주면 테스트를 셋으로 나눠 그 몫만 돌린다(여러 개를 나란히 띄워 시간을 줄인다)
+const [SHARD, SHARDS] = (process.env.SHARD || '0/1').split('/').map(Number);
+let seq = 0;
 function test(name, fn) {
   if (ONLY && !name.includes(ONLY)) return;
+  if (seq++ % SHARDS !== SHARD) return;
   try {
     fn();
     pass++;
@@ -5524,6 +5528,123 @@ test('실사 숲 시험(2026-12-27): 주소에 붙일 때만 켜지고, 바꿔 �
   for (const ps of Object.values(parts)) for (const p of ps) ok(lists.includes(p.key) || alias.includes(p.key), `재질 ${p.key}`);
   for (const k of lists) ok(existsSync(new URL(k + '.webp', dir)), `질감 ${k}`);
   for (const k of ['grass', 'litter', 'dirt', 'sand']) for (const c of 'cno') ok(existsSync(new URL(`ter/${k}_${c}.webp`, dir)), `땅 ${k}_${c}`);
+});
+
+test('실사 대상(2026-12-27): 스캔 소품·바위·광석·껍질 질감이 다 있고, 코드가 부르는 이름이 묶음에 있다', () => {
+  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  const dir = new URL('../client/assets/real/', import.meta.url);
+  const pack = (f) => {
+    const buf = readFileSync(new URL(f, dir));
+    const j = JSON.parse(buf.subarray(20, 20 + buf.readUInt32LE(12)).toString('utf8'));
+    return Object.fromEntries(j.scenes[0].nodes.map((ri) => [j.nodes[ri].name, j.nodes[ri].children.map((c) => ({ key: j.nodes[c].name.split('__').pop(), tris: j.accessors[j.meshes[j.nodes[c].mesh].primitives[0].indices].count / 3 }))]));
+  };
+  const scans = pack('scans.glb'), rocks = pack('rocks.glb');
+  for (const ps of [...Object.values(scans), ...Object.values(rocks)]) for (const p of ps) for (const t of ['', 'N', 'O']) ok(existsSync(new URL(`${p.key}${t}.webp`, dir)), `질감 ${p.key}${t}`);
+  for (const k of ['rkr_oreCopper', 'rkr_oreIron']) for (const t of ['', 'O']) ok(existsSync(new URL(`${k}${t}.webp`, dir)), `광석 ${k}${t}`);
+  let n = 0;
+  for (const f of ['town', 'props', 'decor', 'interior', 'furniture', 'realnodes']) {
+    for (const m of read(`../client/game/models/${f}.js`).matchAll(/addScan\(\w+, '(\w+)'/g)) { n++; ok(scans[m[1]], `${f}: 스캔 ${m[1]}`); }
+  }
+  ok(n > 20, `스캔을 부르는 곳 ${n}`);
+  for (const k of Object.keys(rocks)) if (rocks[k + '_far']) ok(rocks[k + '_far'][0].tris < rocks[k][0].tris * 0.6, `${k} 먼 판`);
+  const rl = read('../client/game/gfx/real.js');
+  for (const m of rl.slice(rl.indexOf('REAL_OBJECTS')).matchAll(/src: '(\w+)'/g)) for (const c of 'cno') ok(existsSync(new URL(`ter/${m[1]}_${c}.webp`, dir)), `질감 ${m[1]}_${c}`);
+});
+
+test('실사 짐승(2026-12-27): 털 층·곰·멧돼지는 실사에서만, 뼈 무게와 삼각형 한도', () => {
+  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  const bk = read('../client/game/models/beastkit.js');
+  ok(/if \(!REAL\) return q;/.test(bk) && /geo: REAL \? smoothBody/.test(bk) && /if \(REAL && RAW\) for/.test(bk), '기본 화면은 예전 짐승 그대로');
+  const cr = read('../client/game/models/creatures.js');
+  for (const [k, n] of [['boar', 'boar'], ['mist_boar', 'boar'], ['ash_bear', 'bear'], ['frost_bear', 'bear']]) ok(cr.includes(`${k}: ['${n}'`), `${k} → ${n}`);
+  ok(/if \(!beastReady\(name\)\) return null;/.test(cr), '몸이 없으면 손으로 짠 몸');
+  for (const n of ['deer', 'stag', 'wolf']) {
+    const meta = JSON.parse(read(`../client/assets/beasts/${n}.json`));
+    const tris = (meta.attr.index.count / 3) * 4 * 18;
+    ok(tris < 300000, `${n} 털 ${tris}`);
+    ok(['Head', 'Tail1', 'Neck1'].every((b) => meta.bones.some((x) => x.name === b)), `${n} 털 길이를 정할 뼈`);
+  }
+  ok(/q\.fur\.visible = v\.pos\.distanceTo\(camera\.position\) < \d+/.test(read('../client/game/mobs-view.js')), '먼 짐승은 털을 끈다');
+});
+
+test('빚은 짐승(2026-12-27): 게·해태·이무기·망령 겉면이 묶음에 있고 크기가 맞다', () => {
+  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  const cr = read('../client/game/models/creatures.js');
+  for (const n of ['Crab', 'Haetae', 'Imugi', 'Wraith']) ok(cr.includes(`if (REAL) return real${n}(seed);`), `${n}은 실사에서만`);
+  const meta = JSON.parse(read('../client/assets/real/sculpts.json'));
+  const bin = readFileSync(new URL('../client/assets/real/sculpts.bin', import.meta.url));
+  for (const [k, d] of Object.entries(meta)) {
+    ok(d.index % 4 === 0 && d.index + d.tri * 12 <= bin.length && d.attr.position + d.n * 12 <= bin.length, `${k} 자리`);
+    let top = 0;
+    for (let i = 0; i < d.tri * 3; i++) top = Math.max(top, bin.readUInt32LE(d.index + i * 4));
+    ok(top < d.n, `${k} 색인`);
+  }
+  // sculpt()로 빚는 열쇠는 모두 구워져 있어야 게임이 멈칫하지 않는다
+  const rb = read('../client/game/models/realbeasts.js');
+  for (const k of ['crab-body', 'ht-body', 'ht-head', 'ht-foot', 'ht-tail', 'im-head', 'wr-skull', 'wr-hand']) ok(meta[k] && rb.includes(`'${k}'`), k);
+  for (const n of ['pony', 'horse', 'storm', 'goat', 'mist_deer']) {
+    ok(meta[`mt-${n}-body`] && meta[`mt-${n}-head`], `탈것 ${n}`);
+    ok(meta[`mt-${n}-body`].tri + meta[`mt-${n}-head`].tri < 120000, `${n} 삼각형`);
+  }
+  const tris = Object.entries(meta).filter(([k]) => k.startsWith('ht-')).reduce((s, [, d]) => s + d.tri, 0);
+  ok(tris < 300000, `해태 ${tris}`);
+});
+
+// 모형 모듈은 'three'를 브라우저 importmap으로 찾는다. Node에서는 vendor로 이어 준다
+const { registerHooks } = await import('node:module');
+const VENDOR = { three: '../vendor/three/three.module.min.js', 'three-addons': '../vendor/three/addons.min.js' };
+registerHooks({ resolve: (id, ctx, next) => (VENDOR[id] ? { url: new URL(VENDOR[id], import.meta.url).href, format: 'module', shortCircuit: true } : next(id, ctx)) });
+const { realWreck, realShip, realBoat } = await import('../client/game/models/realship.js');
+test('실사 배(2026-12-27): 난파선·돛배는 실사에서만 새로 짜고, 조각에 깨진 수가 없다', () => {
+  const tw = readFileSync(new URL('../client/game/models/town.js', import.meta.url), 'utf8');
+  ok(tw.includes('if (REAL) return realWreck(kit);') && tw.includes('if (REAL) return realShip(kit, sailMat);'), '기본 화면은 예전 배');
+  const kit = () => { const parts = {}; return { parts, fx: {}, add: (m, g) => { (parts[m] ||= []).push(g); return g; } }; };
+  const boat = kit();
+  realBoat(boat.add, {});
+  for (const [n, { parts }, lim] of [['난파선', realWreck(kit), 60000], ['흰 돛', realShip(kit, 'cloth'), 110000], ['검은 돛', realShip(kit, 'sailBlack'), 110000], ['쪽배', boat, 15000]]) {
+    let tris = 0;
+    for (const g of Object.values(parts).flat()) {
+      for (const k of ['position', 'normal', 'uv', 'color']) ok(g.attributes[k].array.every(Number.isFinite), `${n} ${k}`);
+      tris += g.attributes.position.count / 3;
+    }
+    ok(tris > 2000 && tris < lim, `${n} ${tris}`);
+  }
+});
+
+test('실사 사람(2026-12-27): 가닥 머리·맨얼굴은 실사에서만', () => {
+  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  const ac = read('../client/game/models/actor.js');
+  ok(/hairMaterial\(B\.hair, !REAL, REAL\)/.test(ac) && /REAL \? strandGeometry\(g\) : g/.test(ac) && /REAL \? slimCards\(g\) : g/.test(ac), '기본 화면은 예전 카드 머리');
+  ok(/const f = dist < 14;/.test(ac), '가닥은 가까이서만');
+  ok(/\(REAL \? BIAS_REAL : BIAS\)/.test(read('../client/game/models/face.js')), '기본 얼굴 비율은 그대로');
+  // 가닥 나누기가 기대하는 모양: [왼, 오] 점 쌍이 뿌리(uv.y 1)에서 끝으로
+  for (const f of ['pioneer_m-hair-swept', 'pioneer_f-hair-flong']) {
+    const m = JSON.parse(read(`../client/assets/char/${f}.json`)).meshes.find((x) => x.name === 'hair');
+    const bin = readFileSync(new URL(`../client/assets/char/${f}.bin`, import.meta.url));
+    const uv = m.attributes.uv;
+    const y = (i) => bin.readUInt16LE(uv.offset + i * 4 + 2);
+    ok(uv.type === 'u16n' && y(0) === 65535, `${f} 뿌리부터`);
+    let pairs = true;
+    for (let i = 0; i < uv.count; i += 2) if (y(i) !== y(i + 1)) pairs = false;
+    ok(pairs, `${f} 점 쌍`);
+  }
+});
+
+test('큰 지도(2026-12-27): 높이에 따라 네 단계, 짐승·노드는 미니맵과 같은 범위만', () => {
+  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  const wm = read('../client/game/worldmap.js');
+  const above = [...wm.matchAll(/\{ above: (\d+), name: '([^']+)'/g)].map((m) => [Number(m[1]), m[2]]);
+  eq(above.length, 4, '네 단계');
+  ok(above.every((v, i) => !i || v[0] < above[i - 1][0]) && above[3][0] === 0, '당길수록 다음 단계');
+  const mini = read('../client/game/minimap.js');
+  ok(/mark \? 130 : 70/.test(mini) && /'lantern_mark'\) \? 130 : 70/.test(wm), '노드가 보이는 범위가 미니맵과 같다');
+  ok(/Math\.abs\(m\.x - a\.x\) > 60/.test(mini) && /mob: 60/.test(wm), '짐승이 보이는 범위가 미니맵과 같다');
+  ok(/hides\?\.\(m\)/.test(read('../client/game/mobs-view.js')), '멀리 있는 짐승은 모형도 숨긴다');
+  ok(/m: 'map'/.test(read('../client/game/input.js')) && /case 'map': worldmap\.toggle\(\)/.test(read('../client/game/main.js')), 'M 글쇠');
+  // 새 건물 종류를 더했는데 지도에 이름이 없으면 알아챈다
+  const regions = JSON.parse(read('../data/regions.json'));
+  const kinds = new Set(regions.flatMap((r) => r.settlements.flatMap((s) => (s.structures || []).map((x) => x.kind))));
+  for (const k of ['lighthouse', 'house', 'board', 'market', 'stable']) ok(!kinds.has(k) || new RegExp(`\\b${k}: '`).test(wm), `${k} 이름`);
 });
 
 test('먼 언덕 숲(v3.82): 먼 숲 판자를 촘촘히·세 장으로, 판자 아래엔 숲 바닥', () => {

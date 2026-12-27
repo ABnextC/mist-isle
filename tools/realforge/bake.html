@@ -1,0 +1,54 @@
+<!doctype html><meta charset="utf-8"><title>잎 덩어리 찍기(realforge)</title>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+// 본보기 덩어리(틀 좌표 u,v,n)를 직교로 찍는다. view 0 = n 쪽에서(u×v), 1 = v 쪽에서(u×n). 빛 없이 바탕색 + 깊이 그늘
+const r = new THREE.WebGLRenderer();
+const tl = new THREE.TextureLoader();
+const cache = {};
+const tex = async (u, srgb) => { if (cache[u]) return cache[u]; const t = await tl.loadAsync(u); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return (cache[u] = t); };
+const f32 = (s) => new Float32Array(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer);
+const SS = 3;
+window.bake = async (j) => {
+  const sc = new THREE.Scene();
+  const [E0, E1, E2] = j.E;
+  const add = async (p, u, map, alpha) => {
+    if (!p.length) return;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(u, 2));
+    const m = new THREE.ShaderMaterial({
+      side: THREE.DoubleSide,
+      uniforms: { tM: { value: map }, tA: { value: alpha }, uA: { value: alpha ? 1 : 0 }, uV: { value: j.view }, uE: { value: new THREE.Vector3(E0, E1, E2) } },
+      vertexShader: 'varying vec2 vU;varying float vD;uniform float uV;uniform vec3 uE;void main(){vU=uv;vec3 q=position/uE;vD=uV<0.5?q.z:q.y;gl_Position=uV<0.5?vec4(q.x,q.y,-q.z*0.3,1.0):vec4(q.x,q.z,-q.y*0.3,1.0);}',
+      fragmentShader: 'varying vec2 vU;varying float vD;uniform sampler2D tM;uniform sampler2D tA;uniform float uA;void main(){if(uA>0.5&&texture2D(tA,vU).r<0.45)discard;vec3 c=texture2D(tM,vU).rgb;c*=mix(0.5,1.0,smoothstep(-1.0,0.7,vD));gl_FragColor=vec4(c,1.0);\n#include <colorspace_fragment>\n}',
+    });
+    const mesh = new THREE.Mesh(g, m);
+    mesh.frustumCulled = false;
+    sc.add(mesh);
+  };
+  await add(f32(j.tp), f32(j.tu), await tex(j.twig, true), null);
+  await add(f32(j.lp), f32(j.lu), await tex(j.leaf, true), await tex(j.alpha, false));
+  const S = j.size * SS;
+  const rt = new THREE.WebGLRenderTarget(S, S, { colorSpace: THREE.SRGBColorSpace });
+  r.setRenderTarget(rt);
+  r.setClearColor(0, 0);
+  r.clear();
+  r.render(sc, new THREE.Camera());
+  const px = new Uint8Array(S * S * 4);
+  r.readRenderTargetPixels(rt, 0, 0, S, S, px);
+  rt.dispose();
+  const n = j.size;
+  const out = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    let a = 0, R = 0, G = 0, B = 0;
+    for (let q = 0; q < SS; q++) for (let p = 0; p < SS; p++) { const i = (((n - 1 - y) * SS + q) * S + x * SS + p) * 4; if (px[i + 3] > 128) { a++; R += px[i]; G += px[i + 1]; B += px[i + 2]; } }
+    const o = (y * n + x) * 4;
+    if (a) { out[o] = R / a; out[o + 1] = G / a; out[o + 2] = B / a; out[o + 3] = (a / (SS * SS)) * 255; }
+  }
+  let s = '';
+  for (let i = 0; i < out.length; i += 32768) s += String.fromCharCode(...out.subarray(i, i + 32768));
+  return btoa(s);
+};
+window.ready = 1;
+</script>

@@ -44,6 +44,7 @@ import { refPrice, npcPrice, bestBid, bookOf, entryStar as marketStar } from '..
 import { createMinimap } from './minimap.js';
 import { createGuide } from './guide.js';
 import { createPerf } from './perf.js';
+import { TRIAL, TRIAL_SPOT, TRIAL_SEED, guardTrialStorage, trialPanel } from './gfx/real.js';
 import { createPlaylog } from './playlog.js';
 import { ENGINE_VERSION } from '../../core/state.js';
 import { currentQuest, questCtx } from './quest.js';
@@ -89,6 +90,7 @@ function restore(data) {
 }
 
 async function boot() {
+  guardTrialStorage(); // 숲 시험판(2026-12-27)은 저장을 건드리지 않는다
   const propsP = new URLSearchParams(location.search).has('noprops') ? Promise.resolve(0) : loadProps(); // Blender 소품 묶음(v3.50). ?noprops = 예전 모형(비교용)
   const natP = new URLSearchParams(location.search).has('nonat') ? Promise.resolve(0) : loadNature(); // 자연 키트(v3.52). ?nonat = 예전 나무·덤불(비교용)
   const vilP = new URLSearchParams(location.search).has('novk') ? Promise.resolve(0) : loadVillage(); // 마을 키트(v3.53). ?novk = 예전 상자 창틀(비교용)
@@ -97,7 +99,7 @@ async function boot() {
   const data = await loadData();
   // 시험용: ?seed=숫자&fresh 로 정해진 섬을 새로 연다
   const params = new URLSearchParams(window.location.search);
-  const fixedSeed = Number(params.get('seed')) || null;
+  const fixedSeed = TRIAL ? TRIAL_SEED : Number(params.get('seed')) || null;
   // 멀티 시험(v3.0): ?server=auto(같은 주소) 또는 ?server=주소:포트 로 서버에 붙는다
   const srvParam = params.get('server');
   const netBuf = { chats: [], status: [] };
@@ -122,8 +124,9 @@ async function boot() {
     } catch { /* 저장 불가 */ }
     game = netGame(net);
     PID = net.pid;
-  } else game = (!params.has('fresh') && restore(data)) || createGame({ data, seed: fixedSeed ?? Date.now() % 1_000_000_007 });
+  } else game = (!params.has('fresh') && !TRIAL && restore(data)) || createGame({ data, seed: fixedSeed ?? Date.now() % 1_000_000_007 });
   game.pid = PID;
+  if (TRIAL) Object.assign(game.state.actors[PID], { x: TRIAL_SPOT.x, z: TRIAL_SPOT.z });
   window.__mist = { game, net };
   const playlog = createPlaylog({
     game, data, pid: PID, ver: ENGINE_VERSION, regionAt,
@@ -909,6 +912,7 @@ async function boot() {
   });
   const perf = createPerf(view.renderer, { tierLabel: () => `${liveTier.label} 화질`, onGpu: (ms) => tuner.gpu(ms) });
   window.__mist.perf = perf;
+  trialPanel(perf);
   const input = createInput(canvas, { joyEl: hud.joyEl, knobEl: hud.knobEl });
   const minimap = createMinimap(hud.minimapCanvas, game, game.terrain);
 
@@ -1395,6 +1399,7 @@ async function boot() {
   let firstFrame = true;
   let booted = false;
   const focusVec = new THREE.Vector3();
+  if (TRIAL) Object.assign(cam.st, { yaw: TRIAL_SPOT.yaw, pitch: TRIAL_SPOT.pitch, dist: TRIAL_SPOT.dist });
 
   function frame(now, silent = false) {
     // rAF 시각은 긴 작업(예열) 직후에 앞서 잰 시각보다 이를 수 있다: 음수 dt를 막는다

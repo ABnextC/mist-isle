@@ -9,7 +9,8 @@ import { mergeVertices, toCreasedNormals } from 'three-addons';
 import { rng, xf, merge, prep, taperTube, bentPath, rockGeo, leafCard, n3 } from '../models/build.js';
 import { rockModel } from '../models/rockkit.js';
 import { AREA } from './terrain.js';
-import { natReady, natModel, natMaterials } from './natkit.js';
+import { natReady, natModel, natMaterials, realReady } from './natkit.js';
+import { REAL_LOD } from './real.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -526,8 +527,8 @@ export function createFlora(scene, { hf, paths, ground, region, tier, mats, ctex
     instanced(scene, geo, mats.rockBare, cragBare[i], { shadow: tier.id !== 'low' });
     instanced(scene, geo, mats.rock, cragMoss[i], { shadow: tier.id !== 'low' });
   });
-  logGeo.forEach((geo, i) => instanced(scene, geo, mats.barkDark, logLists[i], { shadow: tier.id !== 'low' }));
-  stumpGeo.forEach((geo, i) => instanced(scene, geo, mats.barkDark, stumpLists[i], { shadow: hiShadow }));
+  if (!realReady()) logGeo.forEach((geo, i) => instanced(scene, geo, mats.barkDark, logLists[i], { shadow: tier.id !== 'low' }));
+  if (!realReady()) stumpGeo.forEach((geo, i) => instanced(scene, geo, mats.barkDark, stumpLists[i], { shadow: hiShadow }));
   const counts = () => ({
     pines: pineLists.flat().length, bushes: bushLists.flat().length, flowers: flowers.length, rocks: rocks.flat().length,
     crags: cragBare.flat().length + cragMoss.flat().length, logs: logLists.flat().length, stumps: stumpLists.flat().length, ferns: fernLists.flat().length,
@@ -557,7 +558,7 @@ export function createFlora(scene, { hf, paths, ground, region, tier, mats, ctex
       const parts = rockModel(key);
       if (parts) for (const [kk, g] of Object.entries(parts)) instanced(scene, g, mats['rk_' + kk], list, { shadow: tier.id !== 'low' });
     }
-    const update = natFlora(scene, { R: rng(region.id.length * 31 + 5), tier, pineLists, bushLists, fernLists, flowers, rocks, mushLists, tallGrass, mats });
+    const update = natFlora(scene, { R: rng(region.id.length * 31 + 5), hf, tier, pineLists, bushLists, fernLists, flowers, rocks, mushLists, tallGrass, mats, logs: logLists.flat(), stumps: stumpLists.flat() });
     const farN = tier.farForest && renderer && ground.outer ? farForest(scene, renderer, region, tier, ground.outer) : 0;
     return { update, counts: { ...counts(), nat: true, farForest: farN } };
   }
@@ -670,34 +671,43 @@ function pickTree(mix, R) {
   const last = FOREST[mix][FOREST[mix].length - 1][0];
   return last[0];
 }
-function natFlora(scene, { R, tier, pineLists, bushLists, fernLists, flowers, rocks, mushLists, tallGrass, mats }) {
+function natFlora(scene, { R, hf, tier, pineLists, bushLists, fernLists, flowers, rocks, mushLists, tallGrass, mats, logs, stumps }) {
   const M = natMaterials();
   const shadowHi = tier.rank >= 2;
-  const leafDepth = { leafCommon: M.leafCommon.map, leafPine: M.leafPine.map, leafBush: M.leafBush.map, leafTwisted: M.leafBush.map, leaves: M.leaves.map, flowers: M.flowers.map };
+  const leafDepth0 = { leafCommon: M.leafCommon.map, leafPine: M.leafPine.map, leafBush: M.leafBush.map, leafTwisted: M.leafBush.map, leaves: M.leaves.map, flowers: M.flowers.map };
+  const leafDepth = realReady() ? Object.fromEntries(Object.entries(M).filter(([k]) => k.startsWith('leaf')).map(([k, m]) => [k, m.map])) : leafDepth0;
   // 모형 하나를 재질 조각마다 인스턴스로
-  const put = (name, list, { shadow = false, sc = 1 } = {}) => {
+  const soft = []; // 실사 시험(2026-12-27): 스캔 식물은 삼각형이 많아 둘레 것만 그린다
+  const put = (name, list, { shadow = false, sc = 1, tree = false, range = REAL_LOD.plant } = {}) => {
     const parts = natModel(name);
     if (!parts || !list.length) return [];
     const L = sc === 1 ? list : list.map((t) => ({ ...t, s: (t.s || 1) * sc }));
+    if (realReady() && !tree) {
+      const meshes = Object.entries(parts).map(([k, g]) => instanced(scene, g, M[k], L, { shadow, depthMap: leafDepth[k] }));
+      soft.push({ L, meshes, range, m4: meshes[0].instanceMatrix.array.slice() });
+      return meshes;
+    }
     return Object.entries(parts).map(([k, g]) => instanced(scene, g, M[k], L, { shadow, depthMap: shadow ? leafDepth[k] : null }));
   };
   // 나무: 띠 숲은 전나무가 많고, 안쪽 숲은 활엽수가 많다
   const trees = {};
   for (const t of pineLists.flat()) {
-    const name = pickTree(t.mix || 'band', R);
+    let name = pickTree(t.mix || 'band', R);
+    // 실사 시험(2026-12-27): 전나무 넷 중 하나는 키 큰 어른 나무, 하나는 어린 나무로 섞는다
+    if (realReady() && name.startsWith('Pine')) name = R() < 0.25 ? 'Pine_6' : R() < 0.33 ? 'Pine_7' : name;
     const fam = name.split('_')[0];
     (trees[name] ||= []).push({ ...t, y: t.y + (fam === 'DeadTree' ? 0.05 : 0.15), s: t.s * TREE_SCALE[fam] * (0.9 + R() * 0.2) });
   }
   // 낮은 화질은 가까운 나무도 줄인 판으로 그린다
-  const nearR = tier.rank >= 1 ? (tier.nearCrown ?? 55) : 0;
+  const nearR = realReady() ? REAL_LOD.near : tier.rank >= 1 ? (tier.nearCrown ?? 55) : 0;
   // 세 단계 LOD(v3.80): fullR 안은 원래 모형, nearR 안은 Blender로 줄인 중간 판(_mid, 줄기 35%), 그 밖은 먼 판(_far).
   // 중간 판이 없는 옛 묶음(natforge --grid)은 예전처럼 두 단계로 돈다
-  const fullR = natModel(Object.keys(trees)[0] + '_mid') ? Math.min(nearR, tier.fullCrown ?? 32) : nearR;
+  const fullR = realReady() ? Math.min(nearR, REAL_LOD.full) : natModel(Object.keys(trees)[0] + '_mid') ? Math.min(nearR, tier.fullCrown ?? 32) : nearR;
   const tmp = new THREE.Object3D();
   const sets = Object.entries(trees).map(([name, list]) => {
-    const near = put(name, list, { shadow: shadowHi });
-    const mid = fullR < nearR ? put(name + '_mid', list, { shadow: shadowHi }) : [];
-    const far = put(name + '_far', list, { shadow: false }); // 먼 나무는 그림자 범위(60m) 밖이다
+    const near = put(name, list, { shadow: shadowHi, tree: true });
+    const mid = fullR < nearR ? put(name + '_mid', list, { shadow: shadowHi, tree: true }) : [];
+    const far = put(name + '_far', list, { shadow: false, tree: true }); // 먼 나무는 그림자 범위(60m) 밖이다
     const m4 = list.map((t) => {
       tmp.position.set(t.x, t.y, t.z);
       tmp.rotation.set(0, t.ry || 0, 0);
@@ -709,8 +719,34 @@ function natFlora(scene, { R, tier, pineLists, bushLists, fernLists, flowers, ro
   });
   // 덤불: 꽃 덤불 넷에 하나
   const bushes = bushLists.flat();
-  put('Bush_Common', bushes.filter((_, i) => i % 4), { shadow: shadowHi, sc: 1.05 });
-  put('Bush_Common_Flowers', bushes.filter((_, i) => !(i % 4)), { shadow: shadowHi, sc: 1.05 });
+  if (realReady()) {
+    put('RBush', bushes, { shadow: shadowHi, range: REAL_LOD.big });
+    put('RLog', logs, { shadow: shadowHi, range: REAL_LOD.big });
+    put('RStump', stumps, { shadow: shadowHi, range: REAL_LOD.big });
+    // 숲 바닥이 비지 않게 고사리·풀 자리 둘레에 무리를 지어 더 심는다
+    for (const L of fernLists) {
+      const more = [];
+      for (const t of L) for (let k = 0; k < 3; k++) {
+        const a = R() * 6.28;
+        const d = 0.5 + R() * 2.4;
+        const x = t.x + Math.cos(a) * d;
+        const z = t.z + Math.sin(a) * d;
+        more.push({ ...t, x, z, y: hf.height(x, z) - 0.02, ry: R() * 6.28, s: (t.s || 1) * (0.6 + R() * 0.6) });
+      }
+      L.push(...more);
+    }
+    // 떨어진 가지와 나무껍질을 나무 밑동 둘레에 흩는다
+    const drop = Object.values(trees).flat().map((t) => {
+      const a = R() * 6.28;
+      const d = 0.6 + R() * 2.2;
+      return { x: t.x + Math.cos(a) * d, y: t.y - 0.13, z: t.z + Math.sin(a) * d, ry: R() * 6.28, s: 0.8 + R() * 0.8 };
+    });
+    put('RBranch', drop.filter((_, i) => i % 2));
+    put('RDebris', drop.filter((_, i) => !(i % 2)));
+  } else {
+    put('Bush_Common', bushes.filter((_, i) => i % 4), { shadow: shadowHi, sc: 1.05 });
+    put('Bush_Common_Flowers', bushes.filter((_, i) => !(i % 4)), { shadow: shadowHi, sc: 1.05 });
+  }
   // 숲 바닥 풀: 고사리(큰 모형이라 줄인다)·넓은 잎 풀·작은 잎 풀
   put('Fern_1', fernLists[0], { sc: 0.2 });
   put('Plant_1', fernLists[1], { sc: 0.85 });
@@ -734,8 +770,8 @@ function natFlora(scene, { R, tier, pineLists, bushLists, fernLists, flowers, ro
   if (!putRock('moss_c', rocks[1], 0.3)) put('Pebble_Square_3', rocks[1], { shadow: true, sc: 1.8 });
   // 버섯은 삼각형이 많아 줄여 쓴다(화질 중간 이상, 그림자 없음)
   if (tier.rank >= 1) {
-    put('Mushroom_Common', mushLists[0], { sc: 0.9 });
-    put('Mushroom_Laetiporus', mushLists[1].filter((_, i) => i % 4 === 0), { sc: 0.6 });
+    put('Mushroom_Common', mushLists[0], { sc: realReady() ? 0.3 : 0.9 });
+    put('Mushroom_Laetiporus', mushLists[1].filter((_, i) => i % 4 === 0), { sc: realReady() ? 0.3 : 0.6 });
   }
   put('Grass_Wispy_Short', tallGrass[0], { sc: 1.3 });
   // 숲 바닥 덮개: 고사리 자리 둘레에 토끼풀·짧은 풀을 더 심는다
@@ -757,6 +793,20 @@ function natFlora(scene, { R, tier, pineLists, bushLists, fernLists, flowers, ro
     if (Math.hypot(px - lastX, pz - lastZ) < 8) return;
     lastX = px;
     lastZ = pz;
+    for (const S of soft) {
+      let n = 0;
+      for (let i = 0; i < S.L.length; i++) {
+        if (Math.hypot(S.L[i].x - px, S.L[i].z - pz) > S.range) continue;
+        for (const m of S.meshes) m.instanceMatrix.array.set(S.m4.subarray(i * 16, i * 16 + 16), n * 16);
+        n++;
+      }
+      for (const m of S.meshes) {
+        m.count = n;
+        m.instanceMatrix.clearUpdateRanges();
+        if (n) m.instanceMatrix.addUpdateRange(0, n * 16);
+        m.instanceMatrix.needsUpdate = true;
+      }
+    }
     for (const S of sets) {
       let changed = false;
       for (let i = 0; i < S.list.length; i++) {

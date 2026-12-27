@@ -5500,6 +5500,32 @@ test('물 반사 다시 손보기(v3.81): 바다는 더 세게 누르고, 개울
   ok(/mix\(0\.82, 0\.25, smoothstep\(0\.35, 1\.0, edge\)\)/.test(r), '개울 가장자리는 얕은 물처럼 옅게');
 });
 
+test('실사 숲 시험(2026-12-27): 주소에 붙일 때만 켜지고, 바꿔 끼울 모형·질감이 다 있다', () => {
+  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  const rl = read('../client/game/gfx/real.js');
+  ok(/Q\.get\('trial'\)/.test(rl) && /TRIAL === 'real' \|\| \(Q\.has\('real'\)/.test(rl), '기본은 꺼짐');
+  ok(/if \(!TRIAL\) return;\s*Storage\.prototype\.setItem/.test(rl), '저장 막기는 시험판에서만');
+  const dir = new URL('../client/assets/real/', import.meta.url);
+  const parts = {};
+  for (const f of ['trees.glb', 'plants.glb']) {
+    const buf = readFileSync(new URL(f, dir));
+    const j = JSON.parse(buf.subarray(20, 20 + buf.readUInt32LE(12)).toString('utf8'));
+    for (const ri of j.scenes[0].nodes) parts[j.nodes[ri].name] = j.nodes[ri].children.map((c) => ({ key: j.nodes[c].name.split('__').pop(), tris: j.accessors[j.meshes[j.nodes[c].mesh].primitives[0].indices].count / 3 }));
+  }
+  const tri = (n) => parts[n].reduce((a, p) => a + p.tris, 0);
+  const trees = new Set([...rl.matchAll(/: '(R(?:Fir|Sap|Broad)\w)'/g)].map((m) => m[1]));
+  ok(trees.size >= 6, `나무 ${trees.size}종`);
+  for (const n of trees) ok(tri(n) > tri(n + '_mid') && tri(n + '_mid') > tri(n + '_far') * 2, `${n} 세 단계`);
+  const fl = read('../client/game/gfx/flora.js');
+  for (const m of fl.matchAll(/put\('(R[A-Z]\w+)'/g)) ok(parts[m[1]], `식물 ${m[1]}`);
+  const nk = read('../client/game/gfx/natkit.js');
+  const lists = [...nk.matchAll(/const REAL_(?:BARK|LEAF|PLANT|WOOD) = \[([^\]]+)\]/g)].flatMap((m) => [...m[1].matchAll(/'(\w+)'/g)].map((x) => x[1]));
+  const alias = [...nk.match(/const REAL_ALIAS = \{([^}]+)\}/)[1].matchAll(/(\w+):/g)].map((m) => m[1]);
+  for (const ps of Object.values(parts)) for (const p of ps) ok(lists.includes(p.key) || alias.includes(p.key), `재질 ${p.key}`);
+  for (const k of lists) ok(existsSync(new URL(k + '.webp', dir)), `질감 ${k}`);
+  for (const k of ['grass', 'litter', 'dirt', 'sand']) for (const c of 'cno') ok(existsSync(new URL(`ter/${k}_${c}.webp`, dir)), `땅 ${k}_${c}`);
+});
+
 test('먼 언덕 숲(v3.82): 먼 숲 판자를 촘촘히·세 장으로, 판자 아래엔 숲 바닥', () => {
   const q = readFileSync(new URL('../client/game/gfx/quality.js', import.meta.url), 'utf8');
   const fl = readFileSync(new URL('../client/game/gfx/flora.js', import.meta.url), 'utf8');

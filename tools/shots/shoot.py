@@ -7,6 +7,7 @@ from playwright.async_api import async_playwright
 ARGS = ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
 out = sys.argv[1]; port = sys.argv[2]
 import os
+EXTRA = os.environ.get('EXTRA', '')  # 주소 뒤에 붙일 것(예: '&real=1', 2026-12-27)
 SPOTS = json.loads(open(sys.argv[3] if len(sys.argv) > 3 else os.path.join(os.path.dirname(__file__), 'scenes.json')).read())
 for s in SPOTS: s.setdefault('t', float(os.environ.get('SHOT_T', 120)))
 if len(sys.argv) > 4: SPOTS = [s for s in SPOTS if s['name'] in sys.argv[4].split(',')]
@@ -24,11 +25,11 @@ async def main():
             ctx = await b.new_context(viewport={'width': int(os.environ.get('VW', 960)), 'height': int(os.environ.get('VH', 600))})
             pg = await ctx.new_page()
             await pg.add_init_script("localStorage.setItem('mist-isle:gfx','"+os.environ.get('GFX','high')+"');")
-            await pg.goto(f"http://127.0.0.1:{port}/?seed=7&fresh&nowarm")
+            await pg.goto(f"http://127.0.0.1:{port}/?seed=7&fresh&nowarm{EXTRA}")
             await pg.wait_for_function("window.__mist && window.__mist.game", timeout=900000)
             await pg.evaluate(SET, spots[0])
             await pg.evaluate("()=>localStorage.setItem('mist-isle:v1', window.__mist.game.save())")
-            await pg.goto(f"http://127.0.0.1:{port}/?seed=7&nowarm")
+            await pg.goto(f"http://127.0.0.1:{port}/?seed=7&nowarm{EXTRA}")
             await pg.wait_for_function("window.__mist && window.__mist.gfx && window.__mist.cam && !document.getElementById('boot')", timeout=900000)
             await pg.wait_for_timeout(3000)
             await pg.add_style_tag(content="body>*:not(canvas){visibility:hidden!important} canvas{visibility:visible!important}")

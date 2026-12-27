@@ -1,8 +1,7 @@
 // 큰 지도(M): 그림 지도를 따로 그리지 않고 카메라를 하늘로 올려 실제 섬을 내려다본다.
 // 그래서 당기면 잎·지붕·모래가 그대로 드러난다. 그 위에 얹는 표시는 높이에 따라 네 단계로 바뀐다.
 //   0 섬 전체: 구역·마을·유적   1 지역: 산지 고리·길잡이 돌·야영지   2 마을: 작업대·건물·사람·짐승   3 발밑: 노드에 남은 양·짐승 체력
-// 미니맵·이야기 글은 x가 큰 쪽을 동쪽으로 친다. 3D를 북쪽(z+)이 위로 가게 내려다보면 동쪽이 왼쪽에 오므로,
-// 화면을 좌우로 뒤집어(game.css .map-open) 미니맵과 같은 방향으로 맞춘다.
+// 위가 북쪽(z가 큰 쪽), 오른쪽이 동쪽(x가 작은 쪽). 3D 화면·미니맵·이야기 글이 모두 같다(v3.88).
 // 짐승과 노드는 미니맵과 똑같이 내 둘레에서만 보인다(멀리 훔쳐보기 막기).
 
 import * as THREE from 'three';
@@ -79,14 +78,14 @@ export function createWorldMap({ game, view, hf, pid, hud }) {
   const metresPerPx = () => (2 * S.dist * Math.tan(THREE.MathUtils.degToRad(FOV / 2))) / window.innerHeight;
   function pan(dx, dy) {
     const k = metresPerPx();
-    S.toX -= dx * k;
+    S.toX += dx * k;
     S.toZ += (dy * k) / Math.max(0.5, Math.sin(pitchOf(S.dist)));
   }
   // 화면의 점이 가리키는 땅(카메라 광선과 초점 높이의 평면)
   const ray = new THREE.Raycaster();
   const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0));
   function groundPoint(px, py) {
-    ray.setFromCamera(new THREE.Vector2(1 - (px / window.innerWidth) * 2, 1 - (py / window.innerHeight) * 2), view.camera);
+    ray.setFromCamera(new THREE.Vector2((px / window.innerWidth) * 2 - 1, 1 - (py / window.innerHeight) * 2), view.camera);
     plane.constant = -focus.y;
     return ray.ray.intersectPlane(plane, new THREE.Vector3());
   }
@@ -130,7 +129,7 @@ export function createWorldMap({ game, view, hf, pid, hud }) {
     else if (m === 'close') close();
   });
   // 지도가 열린 동안 글쇠는 지도가 먼저 받는다(걷거나 칼을 휘두르지 않게)
-  const PAN = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
+  const PAN = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [1, 0], ArrowLeft: [1, 0], KeyD: [-1, 0], ArrowRight: [-1, 0] };
   window.addEventListener('keydown', (e) => {
     if (!S.open || /INPUT|TEXTAREA/.test(e.target?.tagName || '')) return;
     e.stopImmediatePropagation();
@@ -175,7 +174,7 @@ export function createWorldMap({ game, view, hf, pid, hud }) {
   function at(x, z, up = 0) {
     v.set(x, Math.max(0, hf.height(x, z)) + up, z).project(view.camera);
     if (v.z > 1 || Math.abs(v.x) > 1.08 || Math.abs(v.y) > 1.08) return null;
-    return [(0.5 - v.x * 0.5) * window.innerWidth, (0.5 - v.y * 0.5) * window.innerHeight];
+    return [(0.5 + v.x * 0.5) * window.innerWidth, (0.5 - v.y * 0.5) * window.innerHeight];
   }
   // 글자가 겹치면 뒤에 온(덜 중요한) 것을 뺀다
   function label(p, text, { size = 13, color = '#fff', weight = 600, dy = 0, small = null, force = false } = {}) {
@@ -378,7 +377,7 @@ export function createWorldMap({ game, view, hf, pid, hud }) {
     if (mine) {
       g.save();
       g.translate(mine[0], mine[1]);
-      g.rotate(a.yaw || 0);
+      g.rotate(-(a.yaw || 0));
       g.beginPath();
       g.moveTo(0, -12);
       g.lineTo(8, 8);

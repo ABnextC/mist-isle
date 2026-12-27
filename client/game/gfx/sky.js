@@ -200,12 +200,12 @@ export function createSky(renderer, scene, { tier, textures }) {
       A = Math.PI + Math.PI * p;
       E = -0.03 - 0.35 * Math.sin(Math.PI * p);
     }
-    // 해는 동(+x)에서 떠서 남쪽(바다, -z) 하늘을 지나 서(-x)로 진다
-    sunDir.set(Math.cos(A) * Math.cos(E), Math.sin(E), -Math.sin(A) * Math.cos(E)).normalize();
+    // 해는 동(-x)에서 떠서 남쪽(바다, -z) 하늘을 지나 서(+x)로 진다
+    sunDir.set(-Math.cos(A) * Math.cos(E), Math.sin(E), -Math.sin(A) * Math.cos(E)).normalize();
     // 달은 밤 동안 해와 반대쪽 하늘(바다 위)을 지난다
     const mA = A + Math.PI;
     const mE = f < dayFrac ? -0.2 : 0.12 + 0.7 * Math.sin(Math.PI * (f - dayFrac) / (1 - dayFrac));
-    moonDir.set(Math.cos(mA) * Math.cos(mE), Math.sin(mE), -Math.sin(mA) * Math.cos(mE)).normalize();
+    moonDir.set(-Math.cos(mA) * Math.cos(mE), Math.sin(mE), -Math.sin(mA) * Math.cos(mE)).normalize();
     return E;
   }
 

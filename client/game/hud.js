@@ -19,7 +19,7 @@ import { openProjects, projectOpen, needLeft, silverLeft, projectProgress, shipF
 import { zoneAt, regionAt } from '../../core/terrain.js';
 import { ENGINE_VERSION } from '../../core/state.js';
 // 화면 판(v3.63): 그래픽 패치는 규칙(엔진 판)을 바꾸지 않아 메뉴에 옛 엔진 판만 보였다. 패치노트 번호를 함께 보인다
-const CLIENT_VERSION = '3.87';
+const CLIENT_VERSION = '3.88';
 import { giverNow, strandedQuests, stepText, talkDue, talkReady, boardOffers, available, TALK_RANGE, takeMet, takeProgress, stepSay, npcOffers, npcShown } from '../../core/systems/quests.js';
 import { factionOf, rankOf, tasksOf, taskDone } from '../../core/systems/factions.js';
 import { comfortOf, restValue } from '../../core/systems/housing.js';
@@ -48,7 +48,7 @@ const DIRS = ['북', '북동', '동', '남동', '남', '남서', '서', '북서'
 export const BULK_KEEP = 20; // 한꺼번에 팔 때 종류마다 남길 개수
 
 function direction(dx, dz) {
-  const ang = Math.atan2(dx, dz); // 북(+z) = 0
+  const ang = Math.atan2(-dx, dz); // 북(+z) = 0, 동(-x) = 90°
   return DIRS[((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8];
 }
 
@@ -1693,7 +1693,7 @@ export function createHud(root, game, { touch, onAct }) {
     const ways = wayList(C, a);
     const maps = group.map((r) => {
       const [x0, z0, x1, z1] = r.bounds;
-      const pct = (x, z) => [((x - x0) / (x1 - x0)) * 100, ((z1 - z) / (z1 - z0)) * 100];
+      const pct = (x, z) => [((x1 - x) / (x1 - x0)) * 100, ((z1 - z) / (z1 - z0)) * 100];
       const dots = ways.filter((w) => w.region === r.id).map((w) => {
         const [px, py] = pct(w.x, w.z);
         const cur = here?.way === w.id;

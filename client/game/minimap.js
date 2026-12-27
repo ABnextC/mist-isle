@@ -1,4 +1,5 @@
-// 미니맵: 위가 북쪽(z가 큰 쪽). 산지 소문은 점선 고리, 가까운 노드는 점으로.
+// 미니맵: 위가 북쪽(z가 큰 쪽), 오른쪽이 동쪽(x가 작은 쪽). 3D 화면에서 북쪽을 볼 때의 좌우와 같다(v3.88).
+// 산지 소문은 점선 고리, 가까운 노드는 점으로.
 
 import { ownerInfo } from '../../core/systems/territory.js';
 import { regionAt } from '../../core/terrain.js';
@@ -21,13 +22,25 @@ export function createMinimap(canvas, game, terrain) {
   bg.height = PX;
   paintMinimap(bg.getContext('2d'), terrain, region.bounds, PX);
   const g = canvas.getContext('2d');
-  const toPx = (x, z) => [((x - x0) / (x1 - x0)) * PX, ((z1 - z) / (z1 - z0)) * PX];
+  const toPx = (x, z) => [((x1 - x) / (x1 - x0)) * PX, ((z1 - z) / (z1 - z0)) * PX];
   const scale = PX / (x1 - x0);
+  // 이름은 점 오른쪽에 쓰고, 오른쪽 끝에서 잘릴 자리면 왼쪽에 쓴다. 다른 이름과 겹치면 한 줄 내린다
+  const names = [];
+  function name(text, px, py, gap, outline = false) {
+    const w = g.measureText(text).width;
+    const x = px + gap + w > PX - 10 ? px - gap - w : px + gap;
+    let y = py + 3;
+    while (names.some((n) => x < n[0] + n[2] && x + w > n[0] && Math.abs(y - n[1]) < 10)) y += 11;
+    names.push([x, y, w]);
+    if (outline) g.strokeText(text, x, y);
+    g.fillText(text, x, y);
+  }
 
   function draw(actorId, camYaw, goal = null, time = 0) {
     const { state, data } = game;
     const a = state.actors[actorId];
     g.drawImage(bg, 0, 0);
+    names.length = 0;
     g.lineWidth = 1;
     g.setLineDash([3, 3]);
     // 등불의 각인(v0.5.1): 영맥이 느껴진다 — 산지 고리가 푸르고, 더 먼 노드까지 보인다
@@ -47,7 +60,7 @@ export function createMinimap(canvas, game, terrain) {
     }
     // 참나무 숲 경계(v0.3)와 가까이서 덤비는 짐승
     for (const zn of region.zones || []) {
-      const [, zy] = toPx(x0, zn.z0);
+      const [, zy] = toPx(x1, zn.z0);
       g.fillStyle = zn.paint ? `rgba(${zn.paint.slice(0, 3).map((c) => Math.round(c * 255)).join(',')}, 0.4)` : 'rgba(20, 50, 18, 0.28)';
       g.fillRect(0, 0, PX, zy);
       g.strokeStyle = 'rgba(190, 230, 160, 0.75)';
@@ -101,7 +114,7 @@ export function createMinimap(canvas, game, terrain) {
         g.stroke();
         g.fillStyle = 'rgba(200, 238, 255, 0.95)';
         g.font = '10px sans-serif';
-        g.fillText(s.name, px + 6, py + 3);
+        name(s.name, px, py, 6);
         continue;
       }
       g.fillStyle = '#1d1b1c';
@@ -116,7 +129,7 @@ export function createMinimap(canvas, game, terrain) {
       g.stroke();
       g.fillStyle = 'rgba(255, 190, 170, 0.9)';
       g.font = '10px sans-serif';
-      g.fillText(s.name, px + 6, py + 3);
+      name(s.name, px, py, 6);
     }
     // 길잡이 돌(v3.2): 익힌 돌은 푸른 마름모, 아직이면 흐린 마름모. 마구간은 말굽(탈것이 열린 뒤)
     for (const o of game.statics) {
@@ -198,8 +211,7 @@ export function createMinimap(canvas, game, terrain) {
       g.fillStyle = 'rgba(255,255,255,0.9)';
       g.strokeStyle = 'rgba(0,0,0,0.7)';
       g.lineWidth = 2.5;
-      g.strokeText(s.name, px + 7, py + 3);
-      g.fillText(s.name, px + 7, py + 3);
+      name(s.name, px, py, 7, true);
       g.lineWidth = 1;
     }
     // 개척 일지 목표(v0.4.3): 금빛 마름모와 점선
@@ -233,10 +245,10 @@ export function createMinimap(canvas, game, terrain) {
     g.fillStyle = 'rgba(255,255,255,0.18)';
     g.beginPath();
     g.moveTo(0, 0);
-    g.arc(0, 0, 22, camYaw - Math.PI / 2 - 0.5, camYaw - Math.PI / 2 + 0.5);
+    g.arc(0, 0, 22, -camYaw - Math.PI / 2 - 0.5, -camYaw - Math.PI / 2 + 0.5);
     g.closePath();
     g.fill();
-    g.rotate(a.yaw || 0);
+    g.rotate(-(a.yaw || 0));
     g.fillStyle = '#2fe0bd';
     g.strokeStyle = '#0b2b26';
     g.beginPath();
@@ -253,13 +265,13 @@ export function createMinimap(canvas, game, terrain) {
   return { draw };
 }
 
-// 미니맵 바탕 그림(위가 북쪽 = z가 큰 쪽)
+// 미니맵 바탕 그림(위가 북쪽 = z가 큰 쪽, 오른쪽이 동쪽 = x가 작은 쪽)
 export function paintMinimap(ctx2d, terrain, bounds, px) {
   const [x0, z0, x1, z1] = bounds;
   const img = ctx2d.createImageData(px, px);
   for (let j = 0; j < px; j++) {
     for (let i = 0; i < px; i++) {
-      const x = x0 + ((i + 0.5) / px) * (x1 - x0);
+      const x = x1 - ((i + 0.5) / px) * (x1 - x0);
       const z = z1 - ((j + 0.5) / px) * (z1 - z0);
       const h = terrain.height(x, z);
       let c;

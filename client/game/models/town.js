@@ -1275,7 +1275,7 @@ export function arch() {
   return { parts, fx };
 }
 
-// 벽화: 무너진 벽 한 토막. 가운데 둥근 심장과 둘레의 탑 다섯을 돋을새김했다. 서쪽(늪) 탑 하나만 불이 꺼져 있다
+// 벽화: 무너진 벽 한 토막. 가운데 둥근 심장과 둘레의 탑 다섯을 돋을새김했다. 동쪽(늪) 탑 하나만 불이 꺼져 있다(보는 사람의 오른쪽)
 export function mural() {
   const { parts, fx, add } = kit();
   add('rock', box(3.0, 0.3, 0.72, { y: 0.15 }));
@@ -1292,7 +1292,7 @@ export function mural() {
     const y = cy + Math.cos(a) * 0.62;
     add('muralPaint', box(0.1, 0.26, 0.03, { x, y: y + 0.02, z: 0.228 }));
     add('muralPaint', box(0.16, 0.04, 0.03, { x, y: y + 0.16, z: 0.228 }));
-    add(i === 3 ? 'ash' : 'spiritDim', box(0.08, 0.07, 0.035, { x, y: y + 0.22, z: 0.232 }));
+    add(i === 2 ? 'ash' : 'spiritDim', box(0.08, 0.07, 0.035, { x, y: y + 0.22, z: 0.232 }));
     // 탑에서 심장으로 이어지는 맥(가는 선)
     add('muralPaint', box(0.02, 0.36, 0.02, { x: x * 0.62, y: cy + (y - cy) * 0.62, z: 0.226, rz: -a }));
   }

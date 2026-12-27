@@ -4,6 +4,7 @@
 import { gunzipSync } from 'node:zlib';
 import { loadData } from './load-data.js';
 import { startFight } from '../core/ai/fighter.js';
+import { dirOf } from '../core/systems/survey.js';
 import { equipLoad } from '../core/systems/combat.js';
 import { createGame, loadGame } from '../core/game.js';
 import { makePlan } from '../core/ai/settler.js';
@@ -5680,6 +5681,38 @@ test('옷감과 표정(v3.87): 표정은 부드럽게 오가고 말이 끝나면
     ok(J.meshes.some((m) => m.name === 'teeth'), `hd_${k} 이`);
   }
   ok(/REAL \? '0\.77, 1\.0, 0\.67, 1\.0' : '0\.14, 0\.13, 0\.19, 0\.22'/.test(read('../client/game/models/charmat.js')), '예전 그래픽의 옷감은 그대로');
+});
+
+test('동·서(v3.88): 3D 화면·지도·탐사·글이 모두 x가 작은 쪽을 동쪽으로 친다', () => {
+  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  // 카메라가 북쪽(z+)을 볼 때 화면 오른쪽: 앞 × 위
+  const [f, u] = [[0, 0, 1], [0, 1, 0]];
+  const right = { x: f[1] * u[2] - f[2] * u[1] };
+  ok(right.x < 0, '북쪽을 보면 오른쪽은 x가 작은 쪽');
+  eq(dirOf(right.x, 0), '동', '탐사 동쪽');
+  eq(dirOf(-1, 1), '북동', '탐사 북동쪽');
+  eq(dirOf(1, -1), '남서', '탐사 남서쪽');
+  // 이야기 글의 방향이 실제 자리와 맞는다: [자리, 글, 기준 x]
+  const regions = JSON.parse(read('../data/regions.json'));
+  const quests = JSON.parse(read('../data/quests.json'));
+  const text = JSON.stringify(quests);
+  const siteX = (id) => { const s = regions.flatMap((r) => r.sites || []).find((q) => q.id === id); return s.beach ? s.beach[0] : s.x; };
+  for (const [id, phrase, from] of [['lookout', '쪽 들판의 검은 돛 망루 찾기', 200], ['camp', '쪽 들판의 약탈단 야영지로', 200], ['cove', '쪽 바닷가의 검은 돛 정박지로', 200], ['old_lantern', '쪽 언덕 등지기 옛터', 200], ['sunken_tower', '쪽 끝 가라앉은 탑으로', 1236], ['beast_den', '쪽 늪 소(이무기 소)', 1236], ['gray_fort', '쪽 언덕의 잿빛 요새로', 1190], ['heart_dock_port', '쪽 뱃머리에서 심장', 1190]]) {
+    ok(text.includes((siteX(id) < from ? '동' : '서') + phrase), `${id} 방향 글`);
+    ok(!text.includes((siteX(id) < from ? '서' : '동') + phrase), `${id} 반대 방향 글이 남음`);
+  }
+  // 세 지도의 가로
+  const flip = /\(x1 - x\) \/ \(x1 - x0\)/;
+  ok(flip.test(read('../client/game/minimap.js')) && flip.test(read('../client/game/hud.js')), '미니맵·길잡이 돌 지도');
+  ok(!/map-open > canvas/.test(read('../client/game/game.css')), '큰 지도 화면을 뒤집지 않는다');
+  // 해는 동쪽에서 뜬다
+  ok(/sunDir\.set\(-Math\.cos\(A\)/.test(read('../client/game/gfx/sky.js')), '해 뜨는 쪽');
+  // 옛 저장본의 탐사 방향
+  const g = createGame({ data, seed: 3, actors: [{ id: 'p1', kind: 'player' }] });
+  const o = JSON.parse(serialize(g.state));
+  o.dataVersion = 85;
+  o.state.actors.p1.survey = { t: 0, region: 'wreck_coast', found: [{ dir: '북동' }, { dir: '서' }, { dir: '남' }] };
+  eq(deserialize(JSON.stringify(o), data).actors.p1.survey.found.map((f) => f.dir).join(), '북서,동,남', '옛 저장본');
 });
 
 test('큰 지도(2026-12-27): 높이에 따라 네 단계, 짐승·노드는 미니맵과 같은 범위만', () => {

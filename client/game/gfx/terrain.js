@@ -1,6 +1,7 @@
 // 지형: 높이장(촘촘한 높이 표본), 길·광장 마스크, 땅 재질(풀·흙·모래·바위를 섞는 셰이더).
 // 화면에 놓는 물건(풀·나무·캐릭터)은 메시와 같은 높이장(hf.height)을 써서 떠 보이지 않게 한다.
 
+import { REAL, REAL_GROUND } from './real.js';
 import * as THREE from 'three';
 import { NOISE } from './glsl.js';
 import { SEASON_GLSL, seasonUniforms } from './materials.js';
@@ -274,6 +275,7 @@ export function groundAt(hf, paths, x, z, extra = null) {
 // 여섯 층(풀·낙엽·흙·모래·절벽·자갈)을 텍스처 배열에서 읽고, 높이로 섞는다(돌이 흙 위로 솟고, 풀이 흙 틈을 메운다).
 // 같은 무늬가 되풀이되지 않게 구역마다 텍스처를 엇갈려 읽고(두 번 읽어 섞기), 바위는 세 방향에서 투영한다.
 const TILE = ['4.0', '3.5', '4.0', '5.0', '7.0', '3.0', '1.6'];
+if (REAL) ['grass', 'litter', 'dirt', 'sand'].forEach((k, i) => { TILE[i] = REAL_GROUND[k].tile; }); // 실사 숲 시험(2026-12-27)
 function terrainMaterial(tex, paths, canopy, tier, zone = [1e9, 10], zone2 = null, zone1 = null, outer = false, sand = null) {
   const mat = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
   const U = {

@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { SEASON_GLSL, seasonUniforms } from './materials.js';
+import { REAL } from './real.js';
 
 const CHUNK = 16;
 
@@ -100,7 +101,7 @@ export function createGrass(scene, { hf, ground, tier, avoid }) {
         float flutter = sin(uTime * 4.1 + iDat.w * 6.28 + iOff.x * 0.9);
         vec2 windDir = normalize(vec2(1.0, 0.35));
         float bend = (0.12 + 0.35 * gust * uWind + 0.05 * flutter) * t * t;
-        vec3 off = (F * iDat.z * 0.6 + vec3(windDir.x, 0.0, windDir.y) * bend + tuft * 3.2 * t * t) * hgt;
+        vec3 off = (F * iDat.z * ${REAL ? '1.5 * t' : '0.6'} + vec3(windDir.x, 0.0, windDir.y) * bend + tuft * 3.2 * t * t) * hgt;
         // 밟힌 풀은 바깥으로 눕는다
         vec2 dp = iOff.xz - uPlayer.xz;
         float dpl = length(dp);
@@ -112,7 +113,7 @@ export function createGrass(scene, { hf, ground, tier, avoid }) {
         vTint = iTint;
         vec3 objectNormal = normalize(F * 0.45 + vec3(0.0, 1.0, 0.0) + vec3(windDir.x, 0.0, windDir.y) * bend * 0.4);`)
       .replace('#include <begin_vertex>', `
-        float wid = (0.032 + 0.022 * iDat.y) * (0.6 + 0.4 * fade);
+        float wid = (${REAL ? '0.011 + 0.008' : '0.032 + 0.022'} * iDat.y) * (0.6 + 0.4 * fade);
         vec3 transformed = iOff.xyz + tuft * fade + R * position.x * wid + vec3(0.0, y, 0.0) + off;`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
@@ -125,8 +126,8 @@ export function createGrass(scene, { hf, ground, tier, avoid }) {
         vec3 normal = normalize(vNormal);
         vec3 nonPerturbedNormal = normal;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        vec3 base = vec3(0.034, 0.05, 0.016);
-        vec3 tip = mix(vec3(0.145, 0.25, 0.058), vec3(0.3, 0.27, 0.095), smoothstep(0.78, 0.98, vVar));
+        vec3 base = ${REAL ? 'vec3(0.06, 0.07, 0.028)' : 'vec3(0.034, 0.05, 0.016)'};
+        vec3 tip = ${REAL ? 'mix(vec3(0.2, 0.25, 0.085), vec3(0.38, 0.33, 0.18), smoothstep(0.6, 0.95, vVar))' : 'mix(vec3(0.145, 0.25, 0.058), vec3(0.3, 0.27, 0.095), smoothstep(0.78, 0.98, vVar))'};
         diffuseColor.rgb = seasonize(mix(base, tip, smoothstep(0.0, 1.0, vT)) * (0.84 + 0.32 * fract(vVar * 7.31)) * vTint, 1.0);`)
       .replace('#include <aomap_fragment>', `
         float bladeAo = mix(0.35, 1.0, vT);
@@ -138,7 +139,7 @@ export function createGrass(scene, { hf, ground, tier, avoid }) {
   };
 
   const chunks = new Map();
-  const density = tier.grass / (Math.PI * tier.grassR * tier.grassR * 0.6);
+  const density = (REAL ? 1.7 : 1) * tier.grass / (Math.PI * tier.grassR * tier.grassR * 0.6);
   const group = new THREE.Group();
   scene.add(group);
 

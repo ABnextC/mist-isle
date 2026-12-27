@@ -5,9 +5,11 @@
 
 import * as THREE from 'three';
 import { foliageMaterial, addNearFade, G } from './materials.js';
+import { REAL, REAL_BASE, REAL_TREES, REAL_NODES } from './real.js';
 
 const MODELS = new Map(); // 이름 → { 열쇠: BufferGeometry }
 let TEX = null;
+let REAL_TEX = null; // 실사 숲 시험(2026-12-27)을 켰을 때만
 let loading = null;
 
 export const natReady = () => MODELS.size > 0 && !!TEX;
@@ -88,7 +90,7 @@ export function loadNature(base = new URL('../../assets/nature/', import.meta.ur
     .then(([buf, ts]) => {
       for (const [k, v] of parseNatGLB(buf)) MODELS.set(k, v);
       TEX = Object.fromEntries(TEX_KEYS.map((k, i) => [k, ts[i]]));
-      return MODELS.size;
+      return REAL ? loadReal(tl).then(() => MODELS.size) : MODELS.size;
     })
     .catch((e) => {
       console.warn('자연 묶음을 못 읽음(예전 모형을 쓴다)', e);
@@ -97,6 +99,53 @@ export function loadNature(base = new URL('../../assets/nature/', import.meta.ur
       return 0;
     });
   return loading;
+}
+
+// 실사 숲 시험(2026-12-27, ?real=1): 같은 이름의 모형을 스캔 나무·식물로 바꿔 끼운다. 못 읽으면 지금 모형을 그대로 쓴다
+const REAL_BARK = ['barkfirA', 'barkLfir', 'barksap', 'barkisle', 'barkLisle', 'barkjaca', 'barkisl2'];
+const REAL_LEAF = ['leafCfir', 'leafCsap', 'leafCisle', 'leafCjaca', 'leafCisl2', 'leafisle', 'leafjaca', 'leafisl2'];
+const REAL_PLANT = ['leafRfern', 'leafRnettle', 'leafRweed', 'leafRsorrel', 'leafRcel', 'leafRdand', 'leafRgrass'];
+const REAL_WOOD = ['barkRdry', 'barkRdeb', 'barkRlog', 'barkRstump'];
+// 가지 재질은 활엽수 셋이 한 장을 같이 쓴다(원본도 같은 질감)
+const REAL_ALIAS = { barkLjaca: 'barkLisle', barkLisl2: 'barkLisle' };
+async function loadReal(tl) {
+  try {
+    const glb = (f) => fetch(REAL_BASE + f).then((r) => {
+      if (!r.ok) throw new Error(`${f} ${r.status}`);
+      return r.arrayBuffer();
+    });
+    const keys = [...REAL_BARK, ...REAL_BARK.map((k) => k + 'N'), ...REAL_LEAF, ...REAL_PLANT, ...REAL_WOOD];
+    const [trees, plants, ts] = await Promise.all([glb('trees.glb').then(parseNatGLB), glb('plants.glb').then(parseNatGLB), Promise.all(keys.map(async (k) => {
+      const t = await tl.loadAsync(`${REAL_BASE}${k}.webp`);
+      t.flipY = false;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = 8;
+      if (!k.endsWith('N')) t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    }))]);
+    for (const [name, src] of Object.entries(REAL_TREES)) for (const suf of ['', '_mid', '_far']) MODELS.set(name + suf, trees.get(src + suf));
+    for (const [name, src] of Object.entries(REAL_NODES)) {
+      MODELS.set(name, trees.get(src + '_mid'));
+      MODELS.set(name + '_far', trees.get(src + '_far'));
+    }
+    MODELS.set('RBush', trees.get('RBush'));
+    for (const [name, p] of plants) MODELS.set(name, p);
+    REAL_TEX = Object.fromEntries(keys.map((k, i) => [k, ts[i]]));
+  } catch (e) {
+    console.warn('실사 숲 자료를 못 읽음(지금 모형을 쓴다)', e);
+  }
+}
+export const realReady = () => !!REAL_TEX;
+function realMaterials(M) {
+  const T = REAL_TEX;
+  for (const k of REAL_BARK) M[k] = barkMaterial(T[k], T[k + 'N']);
+  for (const [k, v] of Object.entries(REAL_ALIAS)) M[k] = M[v];
+  for (const k of REAL_WOOD) M[k] = new THREE.MeshStandardMaterial({ map: T[k], vertexColors: true, roughness: 0.95 });
+  for (const k of REAL_LEAF) {
+    const fir = k === 'leafCfir' || k === 'leafCsap';
+    M[k] = foliageMaterial({ map: T[k], color: fir ? new THREE.Color(1.7, 1.65, 1.5) : 0xffffff, nearFade: true, sway: fir ? 0.006 : 0.008, translucency: fir ? 0.5 : 0.55, alphaTest: 0.42, roughness: fir ? 0.8 : 0.6, vertexColors: true });
+  }
+  for (const k of REAL_PLANT) M[k] = foliageMaterial({ map: T[k], sway: 0.25, translucency: 0.45, alphaTest: 0.42, roughness: 0.7, vertexColors: true, seasonal: k !== 'leafRcel' && k !== 'leafRdand' });
 }
 
 // 줄기: 질감 + 법선 지도 + 꼭짓점 색(그늘). 바람에 아주 조금 흔들린다(가지 끝)
@@ -125,6 +174,7 @@ export function natMaterials() {
     mush: new THREE.MeshStandardMaterial({ map: T.mush, vertexColors: true, roughness: 0.7 }),
     pathRocks: new THREE.MeshStandardMaterial({ map: T.pathRocks, color: 0xd2c6ac, vertexColors: true, roughness: 0.95 }),
   };
+  if (REAL_TEX) realMaterials(MATS);
   return MATS;
 }
 export const natTextures = () => TEX;

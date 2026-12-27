@@ -6,6 +6,7 @@
 
 import * as THREE from 'three';
 import { NOISE, BAKE } from './glsl.js';
+import { REAL, REAL_BASE, REAL_GROUND } from './real.js';
 
 // 지형 배열 순서. terrain.js가 이 번호로 층을 고른다.
 export const TERRAIN_LAYERS = ['grass', 'litter', 'dirt', 'sand', 'rock', 'gravel', 'cobble']; // cobble: 광장 돌바닥(v3.54)
@@ -30,6 +31,7 @@ const PHOTO = {
   stone: { src: 'vk_stone', tint: [1.1, 1.1, 1.08], nStr: 1.0 }, // v3.52: 같은 팩 막돌
   boulder: { src: 'rock', tint: [1.5, 1.5, 1.45], nStr: 1.0 },
 };
+if (REAL) for (const [k, v] of Object.entries(REAL_GROUND)) PHOTO[k] = { ...v, base: `${REAL_BASE}ter/` }; // 실사 숲 시험(2026-12-27)
 const PHOTO_FRAG = `
 precision highp float;
 varying vec2 vUv;
@@ -52,7 +54,7 @@ void main() {
 async function loadPhotoLayers() {
   const loader = new THREE.TextureLoader();
   const one = async (name, k, srgb) => {
-    const t = await loader.loadAsync(`${PHOTO_URL}${PHOTO[name].src ?? name}_${k}.webp`);
+    const t = await loader.loadAsync(`${PHOTO[name].base ?? PHOTO_URL}${PHOTO[name].src ?? name}_${k}.webp`);
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.minFilter = t.magFilter = THREE.LinearFilter;

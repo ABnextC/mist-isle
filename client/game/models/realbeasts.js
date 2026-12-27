@@ -1,0 +1,571 @@
+// 실사 짐승 2(2026-12-27): 털 없는 몸 — 해안 게·돌 해태·늪 이무기·망령. creatures.js의 손으로 짠 몸과 묶음 이름·축이 같아서
+// mobs-view.js의 동작(걷기·집게·앉기·굽이치기·떠다니기)을 그대로 쓴다. 겉면은 sculpt.js로 빚고, 잔결은 셰이더가 판다.
+import * as THREE from 'three';
+import { rng } from './build.js';
+import { sculpt, E, K, noise3 } from './sculpt.js';
+
+const cache = {};
+const once = (key, make) => (cache[key] ||= baked[key] || make());
+
+// 빚기는 해태 하나에 24초(소프트웨어 렌더 환경 CPU)라 게임에서 하지 않고, tools/realforge/bake.py가 미리 구운 묶음을 읽는다.
+// 묶음이 없으면 그 자리에서 빚는다. 모양을 고치면 bake.py를 다시 돌린다.
+const baked = {};
+const SET = { position: [Float32Array, 3], normal: [Int8Array, 4], color: [Uint16Array, 4], aBody: [Float32Array, 2] };
+export async function loadSculpts(base) {
+  try {
+    const [meta, bin] = await Promise.all([fetch(base + 'sculpts.json').then((r) => r.json()), fetch(base + 'sculpts.bin').then((r) => r.arrayBuffer())]);
+    for (const [key, d] of Object.entries(meta)) {
+      const g = new THREE.BufferGeometry();
+      for (const [name, at] of Object.entries(d.attr)) {
+        const [T, w] = SET[name];
+        g.setAttribute(name, new THREE.BufferAttribute(new T(bin, at, d.n * w), w, T !== Float32Array));
+      }
+      g.setIndex(new THREE.BufferAttribute(new Uint32Array(bin, d.index, d.tri * 3), 1));
+      g.computeBoundingSphere();
+      baked[key] = g;
+    }
+  } catch (e) {
+    console.warn('빚은 짐승 묶음을 못 읽어 바로 빚는다', e);
+  }
+}
+// 굽기: sculpt()로 만든 것만 묶는다
+export function packSculpts() {
+  const meta = {};
+  const out = [];
+  let size = 0;
+  const put = (arr) => { const at = size; const u = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength); out.push(u); size += u.length; const pad = (4 - (size % 4)) % 4; if (pad) { out.push(new Uint8Array(pad)); size += pad; } return at; };
+  for (const [key, g] of Object.entries(cache)) {
+    if (!g.userData.sculpt) continue;
+    const n = g.attributes.position.count;
+    const attr = {};
+    for (const [name, [T, w]] of Object.entries(SET)) {
+      const a = g.attributes[name];
+      if (!a) continue;
+      const k = T === Int8Array ? 127 : T === Uint16Array ? 65535 : 1;
+      const arr = new T(n * w);
+      for (let i = 0; i < n; i++) for (let c = 0; c < w; c++) arr[i * w + c] = c < a.itemSize ? (k === 1 ? a.array[i * a.itemSize + c] : Math.round(Math.max(k === 127 ? -1 : 0, Math.min(1, a.array[i * a.itemSize + c])) * k)) : k;
+      attr[name] = put(arr);
+    }
+    meta[key] = { n, tri: g.index.count / 3, attr, index: put(Uint32Array.from(g.index.array)) };
+  }
+  const bin = new Uint8Array(size);
+  let o = 0;
+  for (const u of out) { bin.set(u, o); o += u.length; }
+  return { meta, bin };
+}
+const V3 = THREE.Vector3;
+function mesh(geo, m) {
+  const o = new THREE.Mesh(geo, m);
+  o.castShadow = o.receiveShadow = true;
+  return o;
+}
+const group = (parent, x, y, z) => {
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  parent.add(g);
+  return g;
+};
+
+const NOISE = `
+float rbH(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float rbN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(rbH(i), rbH(i + vec3(1,0,0)), f.x), mix(rbH(i + vec3(0,1,0)), rbH(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(rbH(i + vec3(0,0,1)), rbH(i + vec3(1,0,1)), f.x), mix(rbH(i + vec3(0,1,1)), rbH(i + vec3(1,1,1)), f.x), f.y), f.z); }
+float rbF(vec3 p){ return rbN(p) * 0.5 + rbN(p * 2.03 + 1.7) * 0.27 + rbN(p * 4.1 + 5.1) * 0.15 + rbN(p * 8.3 + 2.2) * 0.08; }`;
+
+// 잔결 재질: body는 vRP(몸 좌표 m)에서 높이 h(m)와 색·거칠기를 정하는 GLSL. 높이 차로 법선을 흔든다
+function detail(base, key, body, { uv = false } = {}) {
+  const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, metalness: 0, emissive: 0x000000, ...base });
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vRP;\nvarying vec3 vRN;${uv ? '\nattribute vec2 aBody;\nvarying vec2 vBody;' : ''}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRP = position; vRN = normal;${uv ? '\nvBody = aBody;' : ''}`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying vec3 vRP;\nvarying vec3 vRN;\n${uv ? 'varying vec2 vBody;' : ''}\n${NOISE}\nfloat gH = 0.0;\nfloat gRo = 1.0;`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float lod = clamp(1.4 - length(fwidth(vRP)) * 130.0, 0.0, 1.0);
+        { vec3 col = diffuseColor.rgb; float h = 0.0; ${body} diffuseColor.rgb = col; gH = h; }`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(roughness * gRo, 0.06, 1.0);')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        {
+          vec3 sX = dFdx(-vViewPosition), sY = dFdy(-vViewPosition);
+          vec3 R1 = cross(sY, normal), R2 = cross(normal, sX);
+          float det = dot(sX, R1) * faceDirection;
+          vec3 gr = sign(det) * (dFdx(gH) * R1 + dFdy(gH) * R2);
+          normal = normalize(abs(det) * normal - gr);
+        }`);
+  };
+  m.customProgramCacheKey = () => 'realbeast|' + key;
+  return m;
+}
+
+// ── 해안 게 ─────────────────────────────────────────
+const crabMat = () => detail({ roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.35 }, 'crab1', `
+  float g = rbN(vRP * 210.0), b = rbF(vRP * 24.0);
+  h = (smoothstep(0.55, 0.95, g) * 0.0011 + b * 0.0016) * lod;
+  col *= 0.68 + 0.62 * b;
+  col = mix(col, col * vec3(1.5, 1.28, 1.05) + 0.03, smoothstep(0.62, 0.9, g) * 0.5 * lod);
+  float sp = smoothstep(0.6, 0.72, rbN(vRP * 62.0 + 9.0));
+  col = mix(col, vec3(0.42, 0.3, 0.2), sp * 0.16);
+  gRo = 0.75 + 0.6 * b;`);
+export function realCrab(seed) {
+  const R = rng(seed);
+  const m = crabMat();
+  m.color.setRGB(0.9 + R() * 0.2, 0.9 + R() * 0.2, 0.9 + R() * 0.2);
+  const top = 0x6e3a28;
+  const low = 0xc79a72;
+  const tip = 0x2a1a16;
+  const root = new THREE.Group();
+  const torso = group(root, 0, 0.2, 0);
+  // 등딱지: 앞이 넓은 부채꼴, 가장자리 가시, 위장 자국 골
+  torso.add(mesh(once('crab-body', () => {
+    const p = [E(0.29, 0.085, 0.2, [0, 0.02, 0.01], top), E(0.2, 0.075, 0.2, [0, 0.035, -0.04], top), E(0.24, 0.07, 0.16, [0, -0.03, 0], low), E(0.12, 0.05, 0.09, [0, 0.07, 0.04], top)];
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 7; i++) { const a = 0.32 + i * 0.17; const c = [s * Math.sin(a) * 0.275, 0.015, 0.02 + Math.cos(a) * 0.185]; p.push(K(c, [c[0] * 1.1, 0.02, c[2] + 0.022], 0.018, 0.003, top, { k: 0.02 })); }
+      p.push(E(0.08, 0.035, 0.07, [s * 0.13, 0.075, -0.02], top), E(0.03, 0.03, 0.05, [s * 0.07, 0.035, 0.19], tip, { sub: true, k: 0.02 }));
+    }
+    for (let i = 0; i < 4; i++) p.push(K([-0.05 + i * 0.034, -0.02, 0.19], [-0.05 + i * 0.034, -0.045, 0.185], 0.017, 0.013, low, { k: 0.008 }));
+    return sculpt(p, { res: 0.0085, k: 0.05, bump: (x, y, z) => {
+      const groove = Math.exp(-(((Math.abs(x) - 0.075 - z * z * 1.2) / 0.012) ** 2)) * 0.007 * (y > 0.03 ? 1 : 0);
+      return (noise3(x * 45, y * 45, z * 45) - 0.5) * 0.006 - groove;
+    } });
+  }), m));
+  const eyeM = new THREE.MeshPhysicalMaterial({ color: 0x0a0808, roughness: 0.12, clearcoat: 1 });
+  for (const s of [-1, 1]) {
+    torso.add(mesh(once('crab-stalk' + s, () => sculpt([K([s * 0.07, 0.03, 0.175], [s * 0.085, 0.085, 0.2], 0.013, 0.012, top)], { res: 0.006, k: 0.02 })), m));
+    const e = mesh(once('crab-eye', () => new THREE.SphereGeometry(0.018, 16, 12)), eyeM);
+    e.position.set(s * 0.086, 0.095, 0.203);
+    torso.add(e);
+  }
+  // 걷는 다리: 세 마디(넓적한 넓적마디·정강마디·뾰족한 발끝)
+  const legs = [];
+  for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) {
+    const g = group(torso, sx * 0.22, -0.02, 0.1 - i * 0.075);
+    g.rotation.z = sx * 0.12;
+    g.rotation.y = sx * (-0.45 + i * 0.3);
+    g.add(mesh(once(`crab-leg${sx}`, () => sculpt([
+      K([0, 0, 0], [sx * 0.05, 0.015, 0], 0.024, 0.026, low),
+      E(0.085, 0.036, 0.02, [sx * 0.12, 0.06, 0], top, { rz: sx * 0.62 }),
+      E(0.07, 0.025, 0.017, [sx * 0.235, 0.045, 0], top, { rz: sx * -0.95 }),
+      K([sx * 0.262, -0.01, 0], [sx * 0.3, -0.185, 0], 0.016, 0.003, tip),
+    ], { res: 0.008, k: 0.025 })), m));
+    legs.push({ g, ph: i * 1.7 + (sx > 0 ? Math.PI : 0), side: true });
+  }
+  const head = group(torso, 0, 0, 0.22);
+  const claws = [];
+  for (const sx of [-1, 1]) {
+    const g = group(head, sx * 0.12, 0, 0);
+    const big = sx > 0 ? 1.12 : 0.92;
+    g.add(mesh(once('crab-claw' + sx, () => {
+      const s = big;
+      const p = [
+        K([sx * 0.02, -0.01, -0.04], [sx * 0.11, 0.015, 0.03], 0.03, 0.038, top), E(0.042, 0.04, 0.05, [sx * 0.13, 0.02, 0.06], top),
+        E(0.055 * s, 0.062 * s, 0.09 * s, [sx * 0.1, 0.03, 0.14], top, { ry: -sx * 0.5 }),
+        K([sx * 0.08, 0.055, 0.2], [sx * 0.0, 0.05, 0.3], 0.03 * s, 0.007, 0xb06a48, { k: 0.03 }), K([sx * 0.0, 0.05, 0.3], [sx * -0.02, 0.035, 0.315], 0.008, 0.004, tip, { k: 0.015 }),
+        K([sx * 0.07, 0.0, 0.2], [sx * -0.005, 0.012, 0.295], 0.027 * s, 0.007, 0xb06a48, { k: 0.014 }),
+      ];
+      for (let i = 0; i < 4; i++) { const t = i / 4; p.push(E(0.007, 0.009, 0.007, [sx * (0.065 - t * 0.06), 0.03, 0.215 + t * 0.075], low, { k: 0.008 })); }
+      return sculpt(p, { res: 0.007, k: 0.03, bump: (x, y, z) => Math.max(0, noise3(x * 70, y * 70, z * 70) - 0.62) * 0.014 });
+    }), m));
+    claws.push({ g, sx });
+  }
+  return { m, root, torso, legs, neck: null, head, tail: null, claws, R };
+}
+
+// ── 돌 해태 ─────────────────────────────────────────
+// 화강암을 쪼아 만든 석상: 정 자국·검은 알갱이·빗물 얼룩·이끼
+const stoneMat = () => detail({ roughness: 0.93 }, 'stone1', `
+  float f = rbF(vRP * 9.0), g = rbN(vRP * 150.0), pit = smoothstep(0.62, 0.9, rbN(vRP * 58.0));
+  h = (f * 0.012 + g * 0.0016 - pit * 0.0035) * lod;
+  float ck = abs(rbF(vRP * 3.1 + 4.0) - 0.5);
+  float crack = (1.0 - smoothstep(0.0, 0.007, ck)) * smoothstep(0.52, 0.66, rbN(vRP * 2.2 + 11.0));
+  h -= crack * 0.004 * lod;
+  col *= 0.66 + 0.6 * f;
+  col = mix(col, vec3(0.1, 0.1, 0.105), smoothstep(0.7, 0.82, rbN(vRP * 190.0 + 3.0)) * 0.55 * lod);
+  col = mix(col, vec3(0.7, 0.67, 0.62), smoothstep(0.72, 0.84, rbN(vRP * 165.0 + 17.0)) * 0.35 * lod);
+  col *= 1.0 - 0.5 * crack * (0.4 + 0.6 * lod);
+  float rain = rbN(vec3(vRP.x * 14.0, vRP.y * 1.6, vRP.z * 14.0));
+  col *= 1.0 - 0.32 * smoothstep(0.52, 0.85, rain) * (1.0 - abs(vRN.y));
+  float moss = smoothstep(0.42, 0.68, f * 0.55 + vRN.y * 0.42 + rbN(vRP * 5.0) * 0.18);
+  float tuft = rbN(vRP * 260.0);
+  col = mix(col, mix(vec3(0.045, 0.06, 0.018), vec3(0.15, 0.17, 0.05), tuft), moss * 0.85);
+  h += moss * (0.004 + tuft * 0.004) * lod;`);
+// 소라 모양으로 말린 곱슬 갈기 한 뭉치: 가운데가 솟은 나선
+function curl(p, at, r, out, color) {
+  const n = new V3(...out).normalize();
+  const u = new V3(0, 1, 0).cross(n);
+  if (u.lengthSq() < 0.01) u.set(1, 0, 0);
+  u.normalize();
+  const v = new V3().crossVectors(n, u);
+  let last = null;
+  for (let i = 0; i <= 11; i++) {
+    const t = i / 11;
+    const a = t * Math.PI * 3.6;
+    const q = new V3(...at).addScaledVector(u, Math.cos(a) * r * (1 - t * 0.86)).addScaledVector(v, Math.sin(a) * r * (1 - t * 0.86)).addScaledVector(n, r * (0.1 + 0.75 * t));
+    if (last) p.push(K(last.toArray(), q.toArray(), r * 0.27, r * 0.25, color, { k: r * 0.14 }));
+    last = q;
+  }
+}
+export function realHaetae(seed) {
+  const R0 = rng(seed);
+  const S = 0x9a968c;
+  const D = 0x76736b;
+  const W = 0xb4afa3;
+  const m = stoneMat();
+  const L = 1.5;
+  const R = 0.42;
+  const legLen = 0.75;
+  const H = legLen + 0.2 * R;
+  const root = new THREE.Group();
+  const torso = group(root, 0, H, 0);
+  torso.add(mesh(once('ht-body', () => {
+    const p = [
+      E(0.37, 0.36, 0.62, [0, 0, 0], S), E(0.44, 0.45, 0.4, [0, 0.05, 0.4], S), E(0.39, 0.38, 0.36, [0, 0.01, -0.44], S), E(0.27, 0.16, 0.5, [0, -0.24, 0], W),
+      E(0.2, 0.24, 0.14, [0, 0.0, 0.76], W), E(0.17, 0.2, 0.05, [0, 0, 0.9], D, { k: 0.02 }), E(0.115, 0.145, 0.09, [0, 0, 0.93], D, { sub: true, k: 0.015 }),
+    ];
+    for (const s of [-1, 1]) p.push(E(0.17, 0.3, 0.24, [s * 0.28, -0.06, 0.5], S), E(0.18, 0.31, 0.27, [s * 0.25, -0.05, -0.5], S), E(0.05, 0.2, 0.3, [s * 0.36, 0.0, 0.02], S));
+    for (let i = 0; i < 9; i++) p.push(E(0.07, 0.075, 0.075, [0, 0.4 - Math.abs(i - 3) * 0.008, 0.5 - i * 0.14], D, { k: 0.025, rx: -0.5 }));
+    for (let r = 0; r < 2; r++) for (let i = 0; i < 9; i++) {
+      const a = -Math.PI * 0.86 + ((i + r * 0.5) / 8.5) * Math.PI * 1.72;
+      const o = [Math.sin(a), Math.cos(a) * 0.9, 0.25];
+      curl(p, [Math.sin(a) * (0.42 - r * 0.03), Math.cos(a) * 0.42 + 0.07, 0.62 - r * 0.16], 0.1, o, S);
+    }
+    // 옆구리 비늘: 겹친 기와처럼
+    return sculpt(p, { res: 0.0155, k: 0.09, bump: (x, y, z) => {
+      const side = Math.min(1, Math.max(0, (Math.abs(x) - 0.2) * 9)) * Math.min(1, Math.max(0, (0.36 - z) * 9)) * Math.min(1, Math.max(0, (y + 0.2) * 7));
+      const a = Math.atan2(y, Math.abs(x)) * 5.2;
+      const row = Math.floor(z * 8.5);
+      const fz = z * 8.5 - row;
+      const fa = ((a + (row & 1) * 0.5) % 1 + 1) % 1 - 0.5;
+      return side * (0.016 * (1 - fz) * (1 - 2.4 * fa * fa) - 0.004) + (noise3(x * 16, y * 16, z * 16) - 0.5) * 0.012;
+    } });
+  }), m));
+  const legs = [];
+  for (const [sx, sz, ph] of [[-1, 1, 0], [1, 1, Math.PI], [-1, -1, Math.PI], [1, -1, 0]]) {
+    const g = group(torso, sx * R * 0.6, -R * 0.2, sz * L * 0.36);
+    const l1 = legLen * 0.55;
+    const l2 = legLen * 0.45;
+    g.add(mesh(once(`ht-thigh${sz}`, () => sculpt([E(0.19, 0.24, 0.23, [0, -0.02, 0], S), K([0, -0.05, 0], [0, -l1, 0.01], 0.17, 0.125, S), E(0.12, 0.1, 0.13, [0, -l1 + 0.02, 0.03], S)], { res: 0.018, k: 0.09, bump: (x, y, z) => (noise3(x * 16, y * 16, z * 16 + sz) - 0.5) * 0.012 })), m));
+    const kn = group(g, 0, -l1, 0);
+    kn.add(mesh(once('ht-foot', () => {
+      const p = [E(0.13, 0.12, 0.13, [0, 0, 0.01], S), K([0, 0, 0], [0, -l2 + 0.08, 0], 0.118, 0.115, S), E(0.15, 0.085, 0.17, [0, -l2 + 0.05, 0.05], S)];
+      for (let k = 0; k < 4; k++) {
+        const x = (k - 1.5) * 0.072;
+        const z = 0.18 - Math.abs(k - 1.5) * 0.018;
+        p.push(E(0.042, 0.055, 0.075, [x, -l2 + 0.045, z], W, { k: 0.022 }), K([x, -l2 + 0.05, z + 0.06], [x, -l2 + 0.005, z + 0.105], 0.02, 0.006, D, { k: 0.012 }));
+      }
+      curl(p, [0.125, -0.06, -0.04], 0.055, [1, 0, -0.3], S);
+      curl(p, [-0.125, -0.06, -0.04], 0.055, [-1, 0, -0.3], S);
+      return sculpt(p, { res: 0.013, k: 0.06, bump: (x, y, z) => (noise3(x * 18, y * 18, z * 18) - 0.5) * 0.009 });
+    }), m));
+    legs.push({ g, kn, ph, front: sz > 0, sx, l1, l2, hip: H - R * 0.2 });
+  }
+  const neckUp = 0.5;
+  const neck = group(torso, 0, R * 0.4, L * 0.42);
+  neck.rotation.x = -neckUp;
+  neck.add(mesh(once('ht-neck', () => {
+    const p = [E(0.27, 0.29, 0.32, [0, 0, 0.06], S)];
+    for (let i = 0; i < 9; i++) { const a = -Math.PI * 0.85 + (i / 8) * Math.PI * 1.7; curl(p, [Math.sin(a) * 0.27, Math.cos(a) * 0.28, 0.06], 0.09, [Math.sin(a), Math.cos(a), 0.2], S); }
+    return sculpt(p, { res: 0.014, k: 0.06 });
+  }), m));
+  const head = group(neck, 0, 0, 0.3);
+  head.rotation.x = neckUp * 0.8;
+  head.add(mesh(once('ht-head', () => {
+    const p = [
+      E(0.28, 0.26, 0.26, [0, 0.01, 0], S), E(0.21, 0.125, 0.19, [0, -0.045, 0.22], S), E(0.12, 0.09, 0.1, [0, 0.03, 0.29], S),
+      E(0.085, 0.055, 0.06, [0, 0.03, 0.4], W, { k: 0.03 }),
+      // 벌린 입
+      E(0.165, 0.05, 0.17, [0, -0.155, 0.32], 0x2c2a27, { sub: true, k: 0.025 }), E(0.175, 0.06, 0.18, [0, -0.225, 0.2], S, { k: 0.03 }), E(0.1, 0.022, 0.13, [0, -0.175, 0.24], 0x6a5a52, { k: 0.02 }),
+      K([0, 0.22, 0.04], [0, 0.44, -0.08], 0.06, 0.018, D, { k: 0.05 }),
+    ];
+    for (const s of [-1, 1]) {
+      p.push(
+        E(0.035, 0.028, 0.03, [s * 0.04, 0.02, 0.45], 0x2c2a27, { sub: true, k: 0.012 }), E(0.04, 0.035, 0.04, [s * 0.075, 0.03, 0.39], S, { k: 0.02 }),
+        // 부리부리한 눈: 두꺼운 눈꺼풀과 치켜 올라간 눈썹
+        E(0.085, 0.07, 0.05, [s * 0.13, 0.075, 0.2], S, { k: 0.02 }), E(0.058, 0.046, 0.045, [s * 0.128, 0.07, 0.25], D, { sub: true, k: 0.01 }), E(0.05, 0.04, 0.035, [s * 0.126, 0.07, 0.215], W, { k: 0.004 }),
+        K([s * 0.05, 0.12, 0.27], [s * 0.2, 0.18, 0.18], 0.032, 0.026, S, { k: 0.02 }), K([s * 0.2, 0.18, 0.18], [s * 0.255, 0.24, 0.1], 0.026, 0.008, S, { k: 0.02 }),
+        E(0.1, 0.075, 0.09, [s * 0.15, -0.06, 0.2], S, { k: 0.05 }), K([s * 0.17, -0.12, 0.28], [s * 0.2, -0.2, 0.2], 0.026, 0.024, S, { k: 0.02 }),
+        E(0.03, 0.09, 0.06, [s * 0.28, 0.12, -0.02], S, { rz: -s * 0.9, k: 0.03 }),
+        K([s * 0.105, -0.12, 0.36], [s * 0.11, -0.215, 0.375], 0.021, 0.005, W, { k: 0.01 }), K([s * 0.085, -0.19, 0.34], [s * 0.088, -0.125, 0.352], 0.017, 0.005, W, { k: 0.01 }),
+      );
+    }
+    for (let i = 0; i < 6; i++) p.push(E(0.014, 0.02, 0.012, [(i - 2.5) * 0.03, -0.125, 0.385 - Math.abs(i - 2.5) * 0.008], W, { k: 0.006 }));
+    for (let r = 0; r < 2; r++) for (let i = 0; i < 12; i++) {
+      const a = -Math.PI * 0.92 + ((i + r * 0.5) / 11.5) * Math.PI * 1.84;
+      curl(p, [Math.sin(a) * (0.3 - r * 0.02), Math.cos(a) * 0.29 + 0.01, -0.05 - r * 0.12], 0.075, [Math.sin(a), Math.cos(a), 0.35 - r * 0.5], S);
+    }
+    return sculpt(p, { res: 0.0098, k: 0.045, bump: (x, y, z) => (noise3(x * 26, y * 26, z * 26) - 0.5) * 0.006 });
+  }), m));
+  const glow = new THREE.MeshBasicMaterial({ color: 0x2e3438 });
+  const ball = once('ht-ball', () => new THREE.SphereGeometry(1, 20, 14));
+  for (const s of [-1, 1]) {
+    const e = new THREE.Mesh(ball, glow);
+    e.position.set(s * 0.127, 0.068, 0.238);
+    e.scale.set(0.022, 0.022, 0.014);
+    head.add(e);
+  }
+  const gem = new THREE.Mesh(ball, glow);
+  gem.position.set(0, 0, 0.885);
+  gem.scale.set(0.085, 0.11, 0.045);
+  torso.add(gem);
+  const tail = group(torso, 0, R * 0.4, -L * 0.48);
+  tail.add(mesh(once('ht-tail', () => {
+    const p = [K([0, -0.02, 0], [0, 0.14, -0.13], 0.1, 0.085, S), K([0, 0.14, -0.13], [0, 0.36, -0.1], 0.085, 0.07, S), K([0, 0.36, -0.1], [0, 0.56, -0.2], 0.07, 0.02, S)];
+    for (let i = 0; i < 6; i++) for (const s of [-1, 1]) curl(p, [s * (0.1 - i * 0.008), 0.06 + i * 0.07, -0.13 + Math.sin(i) * 0.03], 0.07 - i * 0.005, [s, 0.2, -0.3], S);
+    return sculpt(p, { res: 0.013, k: 0.04 });
+  }), m));
+  root.scale.setScalar(1.45);
+  return { m, root, torso, legs, neck, head, tail, glow, R: R0, L, H, rad: R, statue: true };
+}
+
+// ── 늪 이무기 ───────────────────────────────────────
+// 몸통은 뼈 16개에 붙은 한 장짜리 겉면이라 굽이쳐도 마디가 갈라지지 않는다. 비늘은 몸 좌표(둘레·길이)로 판다
+const SCALE = `
+  vec2 q = vBody;
+  float belly = smoothstep(0.30, 0.36, abs(q.x - 0.5));
+  vec2 s = vec2(q.x * 44.0, q.y * 13.0);
+  float row = floor(s.y);
+  s.x += mod(row, 2.0) * 0.5;
+  vec2 f = vec2(fract(s.x) - 0.5, fract(s.y));
+  float edge = 1.0 - smoothstep(0.30, 0.52, length(vec2(f.x * 1.05, (f.y - 0.42) * 0.86)));
+  float hs = edge * (1.0 - f.y * 0.55) + (1.0 - smoothstep(0.0, 0.07, abs(f.x))) * 0.22 * edge;
+  float bf = fract(q.y * 7.0);
+  float hb = smoothstep(0.0, 0.12, bf) * (1.0 - bf * 0.5);
+  float id = rbH(vec3(floor(s.x), row, 3.0));
+  float mott = rbF(vec3(q.x * 9.0, q.y * 3.2, 1.0));
+  h = mix(hs * 0.010, hb * 0.013, belly) * lod + rbN(vRP * 120.0) * 0.0006 * lod;
+  col *= mix((0.42 + 0.62 * hs) * (0.78 + 0.4 * id), 0.6 + 0.45 * hb, belly);
+  float band = smoothstep(0.48, 0.6, mott);
+  col = mix(col, col * vec3(0.42, 0.48, 0.4), band * (1.0 - belly));
+  col = mix(col, col * vec3(1.5, 1.35, 0.75), smoothstep(0.3, 0.2, mott) * 0.7 * (1.0 - belly));
+  gRo = mix(1.25, 0.72, max(hs, belly * hb)) + 0.3 * mott;`;
+const scaleMat = () => detail({ roughness: 0.46, clearcoat: 0.45, clearcoatRoughness: 0.28 }, 'scale1', SCALE, { uv: true });
+export function realImugi(seed) {
+  const R0 = rng(seed);
+  const m = scaleMat();
+  const root = new THREE.Group();
+  const torso = group(root, 0, 0, 0);
+  const N = 16;
+  const segs = [];
+  const segZ = [];
+  const segY = [];
+  const rad = (k) => 0.5 * (1 - Math.max(0, k) * 0.82) * (0.8 + 0.2 * Math.min(1, Math.max(0, k * 7 + 0.4))) + 0.06;
+  for (let i = 0; i < N; i++) {
+    const b = new THREE.Bone();
+    segZ.push(-i * 0.5);
+    segY.push(rad(i / (N - 1)) * 0.86);
+    b.position.set(0, segY[i], segZ[i]);
+    torso.add(b);
+    segs.push(b);
+  }
+  const geo = once('im-body', () => {
+    const RN = 190;
+    const AN = 56;
+    const pos = [], nor = [], col = [], bod = [], si = [], sw = [], idx = [];
+    const dark = new THREE.Color(0x5a6a3e), back = new THREE.Color(0x3a4629), pale = new THREE.Color(0xa89c66), c = new THREE.Color();
+    for (let r = 0; r <= RN; r++) {
+      const f = -0.7 + (r / RN) * (N - 1 + 1.75); // 마디 단위 자리
+      const k = f / (N - 1);
+      let R1 = rad(k);
+      if (f > N - 1) R1 *= Math.max(0.02, 1 - (f - N + 1) / 1.06);
+      const i0 = Math.max(0, Math.min(N - 2, Math.floor(f)));
+      const w = Math.max(0, Math.min(1, f - i0));
+      const y0 = segY[i0] + (segY[i0 + 1] - segY[i0]) * w;
+      for (let a = 0; a <= AN; a++) {
+        const u = a / AN;
+        const t = (u - 0.5) * Math.PI * 2; // u 0.5 = 등, 0·1 = 배
+        const ridge = Math.exp(-((t / 0.16) ** 2)) * 0.1 * (0.55 + 0.45 * Math.abs(Math.sin(f * Math.PI * 2.4)));
+        const x = Math.sin(t) * R1;
+        let y = Math.cos(t) * R1 * 0.88 * (1 + ridge * 1.6);
+        if (y < -R1 * 0.62) y = -R1 * 0.62 + (y + R1 * 0.62) * 0.4; // 바닥에 눌린 배
+        pos.push(x, y0 + y, -f * 0.5);
+        nor.push(Math.sin(t), Math.cos(t), 0);
+        const bl = THREE.MathUtils.smoothstep(Math.abs(u - 0.5), 0.29, 0.37);
+        c.copy(back).lerp(dark, THREE.MathUtils.smoothstep(Math.abs(u - 0.5), 0.02, 0.2)).lerp(pale, bl);
+        col.push(c.r, c.g, c.b);
+        bod.push(u, f * 0.5 * (0.8 + k * 0.9));
+        si.push(i0, i0 + 1, 0, 0);
+        sw.push(1 - w, w, 0, 0);
+        if (r < RN && a < AN) { const o = r * (AN + 1) + a; idx.push(o, o + AN + 1, o + 1, o + 1, o + AN + 1, o + AN + 2); }
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setAttribute('aBody', new THREE.Float32BufferAttribute(bod, 2));
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
+    g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  });
+  const body = new THREE.SkinnedMesh(geo, m);
+  body.castShadow = body.receiveShadow = true;
+  body.frustumCulled = false;
+  torso.add(body);
+  root.updateMatrixWorld(true);
+  body.bind(new THREE.Skeleton(segs));
+  // 머리: 악어와 뱀 사이. 벌어진 입, 이빨, 콧구멍, 눈두덩, 자라다 만 뿔, 수염
+  const G = 0x37432a;
+  const B = 0x202818;
+  const Y = 0xa3965f;
+  const bone = 0x8d8468;
+  const head = group(torso, 0, 0.62, 0.55);
+  const hg = once('im-head', () => {
+    const p = [
+      E(0.4, 0.29, 0.46, [0, 0.02, -0.12], G), E(0.31, 0.2, 0.36, [0, 0.04, 0.3], G), E(0.235, 0.13, 0.34, [0, 0.03, 0.66], G), E(0.2, 0.11, 0.13, [0, 0.055, 0.92], B),
+      E(0.24, 0.05, 0.46, [0, -0.125, 0.66], 0x4a1f1c, { sub: true, k: 0.03 }), E(0.24, 0.085, 0.5, [0, -0.215, 0.5], Y, { k: 0.05 }), E(0.3, 0.15, 0.3, [0, -0.17, 0.05], Y), E(0.08, 0.025, 0.32, [0, -0.145, 0.6], 0x7a3a34, { k: 0.02 }),
+    ];
+    for (const s of [-1, 1]) {
+      p.push(
+        E(0.14, 0.15, 0.2, [s * 0.27, -0.03, 0.02], G), E(0.11, 0.075, 0.15, [s * 0.215, 0.2, 0.3], B, { k: 0.05, rz: -s * 0.35 }), E(0.068, 0.06, 0.07, [s * 0.285, 0.15, 0.345], B, { sub: true, k: 0.02 }),
+        E(0.028, 0.02, 0.04, [s * 0.085, 0.15, 0.97], 0x0c0d0a, { sub: true, k: 0.02 }), E(0.05, 0.035, 0.06, [s * 0.085, 0.13, 0.93], B, { k: 0.03 }),
+        K([s * 0.17, 0.22, 0.02], [s * 0.25, 0.42, -0.24], 0.06, 0.042, bone, { k: 0.04 }), K([s * 0.25, 0.42, -0.24], [s * 0.24, 0.47, -0.5], 0.042, 0.008, bone, { k: 0.02 }),
+      );
+      for (let i = 0; i < 9; i++) {
+        const z = 0.32 + i * 0.075;
+        const w = 0.235 - Math.max(0, i - 4) * 0.018;
+        const l = i === 7 || i === 3 ? 0.12 : 0.065 + (i % 2) * 0.02;
+        p.push(K([s * w, -0.06, z], [s * (w + 0.005), -0.06 - l, z + 0.01], 0.019, 0.003, 0xcfc4a0, { k: 0.008 }));
+        if (i < 8) p.push(K([s * (w - 0.03), -0.18, z + 0.035], [s * (w - 0.03), -0.11, z + 0.035], 0.015, 0.003, 0xcfc4a0, { k: 0.008 }));
+      }
+      for (let i = 0; i < 5; i++) p.push(K([s * 0.33, 0.06 - i * 0.05, -0.18 - i * 0.02], [s * (0.47 - i * 0.02), 0.13 - i * 0.075, -0.42], 0.035, 0.006, B, { k: 0.03 }));
+      // 수염: 굽이치며 가늘어진다
+      let a = [s * 0.19, 0.0, 0.92];
+      for (let i = 1; i <= 8; i++) { const b = [s * (0.19 + i * 0.065), -0.02 - Math.sin(i * 0.55) * 0.16, 0.92 + Math.sin(i * 0.5) * 0.12 - i * 0.03]; p.push(K(a, b, 0.02 - i * 0.0018, 0.018 - i * 0.0018, bone, { k: 0.015 })); a = b; }
+    }
+    const g = sculpt(p, { res: 0.0165, k: 0.09, bump: (x, y, z) => (noise3(x * 20, y * 20, z * 20) - 0.5) * 0.016 });
+    const P = g.attributes.position;
+    const b = new Float32Array(P.count * 2);
+    for (let i = 0; i < P.count; i++) { b[i * 2] = Math.min(0.79, Math.max(0.21, 0.5 + Math.atan2(P.getX(i), P.getY(i) + 0.12) / (Math.PI * 2))); b[i * 2 + 1] = 2 - P.getZ(i) * 1.25; }
+    g.setAttribute('aBody', new THREE.BufferAttribute(b, 2));
+    return g;
+  });
+  head.add(mesh(hg, m));
+  const eye = new THREE.MeshPhysicalMaterial({ color: 0xc99322, emissive: 0x6a3c06, emissiveIntensity: 0.7, roughness: 0.1, clearcoat: 1 });
+  const slit = new THREE.MeshBasicMaterial({ color: 0x050403 });
+  for (const s of [-1, 1]) {
+    const e = new THREE.Mesh(once('im-eye', () => new THREE.SphereGeometry(0.052, 24, 16)), eye);
+    e.position.set(s * 0.262, 0.148, 0.342);
+    const p = new THREE.Mesh(once('im-slit', () => new THREE.SphereGeometry(1, 12, 10)), slit);
+    p.position.set(s * 0.036, 0.004, 0.026);
+    p.scale.set(0.012, 0.034, 0.012);
+    e.add(p);
+    head.add(e);
+  }
+  root.scale.setScalar(1.3 + R0() * 0.05);
+  return { m, root, torso, legs: [], neck: null, head, tail: null, segs, segZ, segY, R: R0, L: 3.2, serpent: true };
+}
+
+// ── 망령 ───────────────────────────────────────────
+// 해진 수의와 두건, 속에 마른 해골. 자락은 구멍 나고 올이 풀려 허리 아래로 흩어진다
+function shroudMat() {
+  const m = detail({ roughness: 1, transparent: true, opacity: 0.8, side: THREE.DoubleSide, sheen: 0.4, sheenRoughness: 0.7, sheenColor: 0x9fb4c4 }, 'shroud1', `
+    float wv = sin(vRP.x * 900.0 + vRP.z * 500.0) * sin(vRP.y * 1000.0);
+    float f = rbF(vRP * vec3(9.0, 3.0, 9.0));
+    h = (wv * 0.0004 + rbN(vRP * vec3(60.0, 18.0, 60.0)) * 0.004) * lod;
+    col *= 0.45 + 0.85 * f;
+    col = mix(col, vec3(0.1, 0.09, 0.075), smoothstep(0.55, 0.75, rbF(vRP * 5.0 + 8.0)) * 0.5);
+    float hem = diffuseColor.a;
+    float hole = rbF(vRP * vec3(21.0, 7.0, 21.0) + 3.0);
+    if (hole < (1.0 - hem) * 0.95 - 0.1) discard;
+    if (rbN(vRP * 34.0 + 21.0) > 0.93) discard;`);
+  return m;
+}
+const rgba = (g, fn) => {
+  const c = g.attributes.color;
+  const p = g.attributes.position;
+  const a = new Float32Array(c.count * 4);
+  for (let i = 0; i < c.count; i++) a.set([c.getX(i), c.getY(i), c.getZ(i), fn(p.getY(i))], i * 4);
+  g.setAttribute('color', new THREE.BufferAttribute(a, 4));
+  return g;
+};
+// 천 통: 둘레로 주름이 지고 아래로 갈수록 벌어진다. prof(t) → [반지름 x, 반지름 z, y]
+function drape(prof, { rows = 44, cols = 96, folds = 9, deep = 0.12, seed = 0, color = 0x8d99a2, dark = 0x3e474f, fade = () => 1 }) {
+  const pos = [], col = [], idx = [];
+  const A = new THREE.Color(color);
+  const B = new THREE.Color(dark);
+  const c = new THREE.Color();
+  for (let r = 0; r <= rows; r++) {
+    const t = r / rows;
+    const [rx, rz, y] = prof(t);
+    for (let k = 0; k <= cols; k++) {
+      const a = (k / cols) * Math.PI * 2;
+      const n = noise3(Math.cos(a) * 2 + seed, Math.sin(a) * 2, t * 2.2 + seed);
+      const w = Math.sin(a * folds + n * 5 + seed) * 0.6 + Math.sin(a * (folds * 2 + 1) + n * 7) * 0.4;
+      const s = 1 + w * deep * Math.min(1, t * 2.2);
+      const hem = t > 0.8 ? (noise3(a * 3.3, seed, 1) - 0.5) * 0.3 * (t - 0.8) * 5 : 0;
+      pos.push(Math.sin(a) * rx * s, y + hem, Math.cos(a) * rz * s);
+      c.copy(B).lerp(A, Math.min(1, Math.max(0, 0.55 + w * 0.45)));
+      col.push(c.r, c.g, c.b, fade(t));
+      if (r < rows && k < cols) { const o = r * (cols + 1) + k; idx.push(o, o + cols + 1, o + 1, o + 1, o + cols + 1, o + cols + 2); }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+const lerp = THREE.MathUtils.lerp;
+export function realWraith(seed) {
+  const R = rng(seed);
+  const m = shroudMat();
+  const root = new THREE.Group();
+  const torso = group(root, 0, 1.05, 0);
+  const cloth = (g) => new THREE.Mesh(g, m);
+  torso.add(cloth(once('wr-robe', () => drape((t) => [lerp(0.2, 0.3, Math.min(1, t * 6)) * (t < 0.2 ? 1 : 1 - (t - 0.2) * 0.22) + t * 0.05, lerp(0.13, 0.2, Math.min(1, t * 6)) + t * 0.04, 0.24 - t * 1.42], { rows: 60, folds: 11, deep: 0.17, fade: (t) => 1 - THREE.MathUtils.smoothstep(t, 0.5, 1) * 0.95 }))));
+  torso.add(cloth(once('wr-cape', () => drape((t) => [0.14 + Math.sqrt(t) * 0.25, 0.12 + Math.sqrt(t) * 0.16, 0.3 - t * 0.5], { rows: 26, folds: 8, deep: 0.14, seed: 4, color: 0x9aa6ae, fade: (t) => 1 - THREE.MathUtils.smoothstep(t, 0.7, 1) * 0.6 }))));
+  const head = group(torso, 0, 0.4, 0.03);
+  // 두건: 앞이 트인 껍데기. 겉은 천, 속은 어둡다
+  head.add(cloth(once('wr-hood', () => {
+    const g = sculpt([
+      E(0.185, 0.225, 0.21, [0, 0.0, -0.02], 0x8a959d), E(0.1, 0.12, 0.14, [0, 0.13, -0.14], 0x6c767e), E(0.19, 0.1, 0.17, [0, -0.19, -0.02], 0x7c878f), K([-0.12, 0.13, 0.12], [0.12, 0.13, 0.12], 0.05, 0.05, 0x97a2aa),
+      E(0.125, 0.175, 0.24, [0, -0.02, 0.17], 0x15181b, { sub: true, k: 0.03 }),
+    ], { res: 0.0095, k: 0.07, bump: (x, y, z) => Math.sin(Math.atan2(x, y + 0.3) * 26 + noise3(x * 9, y * 9, z * 9) * 6) * 0.007 });
+    return rgba(g, () => 1);
+  })));
+  const boneM = detail({ roughness: 0.75 }, 'bone1', `
+    float f = rbF(vRP * 38.0), g = rbN(vRP * 260.0);
+    h = (f * 0.004 - smoothstep(0.7, 0.95, g) * 0.0012) * lod;
+    col *= 0.45 + 0.8 * f;`);
+  const face = new THREE.Group();
+  head.add(face);
+  face.add(new THREE.Mesh(once('wr-skull', () => {
+    const b = 0x8b8674;
+    const d = 0x0b0b0b;
+    const p = [E(0.098, 0.115, 0.11, [0, 0.03, 0.03], b), E(0.07, 0.05, 0.05, [0, -0.045, 0.1], b), E(0.058, 0.035, 0.05, [0, -0.105, 0.085], b), E(0.016, 0.026, 0.03, [0, -0.02, 0.142], d, { sub: true, k: 0.01 })];
+    for (const s of [-1, 1]) p.push(E(0.034, 0.029, 0.05, [s * 0.042, 0.022, 0.135], d, { sub: true, k: 0.014 }), K([s * 0.05, -0.022, 0.12], [s * 0.095, -0.005, 0.05], 0.013, 0.012, b, { k: 0.015 }), K([s * 0.015, 0.055, 0.138], [s * 0.08, 0.05, 0.105], 0.014, 0.012, b, { k: 0.016 }), E(0.03, 0.05, 0.05, [s * 0.085, -0.065, 0.085], d, { sub: true, k: 0.02 }));
+    for (let i = 0; i < 8; i++) for (const y of [-0.074, -0.091]) p.push(E(0.0062, 0.0095, 0.008, [(i - 3.5) * 0.0125, y, 0.141 - Math.abs(i - 3.5) ** 2 * 0.0018], 0xa8a084, { k: 0.003 }));
+    return sculpt(p, { res: 0.0052, k: 0.025, pad: 0.03, paint: (c, x, y, z) => { const e = Math.min(Math.hypot((Math.abs(x) - 0.042) / 0.034, (y - 0.022) / 0.03), Math.hypot(x / 0.016, (y + 0.02) / 0.026)); if (e < 1.05 && z < 0.13) c[0] = c[1] = c[2] = 0.01; } });
+  }), boneM));
+  const glow = new THREE.MeshBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: 1 });
+  for (const s of [-1, 1]) {
+    const e = new THREE.Mesh(once('wr-eye', () => new THREE.SphereGeometry(0.0085, 12, 10)), glow);
+    e.position.set(s * 0.042, 0.022, 0.108);
+    head.add(e);
+  }
+  const arms = [];
+  for (const sx of [-1, 1]) {
+    const g = group(torso, sx * 0.27, 0.12, 0.02);
+    g.add(cloth(once('wr-arm', () => drape((t) => { const o = Math.sqrt(Math.min(1, t * 5)); return [o * lerp(0.085, 0.1, t), o * lerp(0.09, 0.1, t), 0.1 - t * 0.54]; }, { rows: 22, cols: 48, folds: 6, deep: 0.14, seed: 2 }))));
+    const kn = group(g, 0, -0.4, 0);
+    kn.add(cloth(once('wr-sleeve', () => drape((t) => [lerp(0.09, 0.155, t), lerp(0.09, 0.17, t), 0.05 - t * 0.44], { rows: 26, cols: 60, folds: 7, deep: 0.18, seed: 7, fade: (t) => 1 - THREE.MathUtils.smoothstep(t, 0.6, 1) * 0.8 }))));
+    kn.add(new THREE.Mesh(once('wr-hand', () => {
+      const b = 0x7d7864;
+      const p = [K([0, -0.05, 0], [0, -0.28, 0], 0.018, 0.015, b), E(0.036, 0.045, 0.016, [0, -0.32, 0.004], b)];
+      for (let k = 0; k < 5; k++) {
+        const x = (k - 2) * 0.018;
+        const th = k === 0;
+        let a = [x, th ? -0.31 : -0.35, 0.004];
+        for (let i = 0; i < 3; i++) { const l = (th ? 0.034 : 0.05) - i * 0.006; const e = [a[0] + (k - 2) * 0.007 * (th ? 2 : 1), a[1] - l * Math.cos(i * 0.35), a[2] + l * Math.sin(0.15 + i * 0.4)]; p.push(K(a, e, 0.0088 - i * 0.0012, i === 2 ? 0.002 : 0.0066 - i * 0.001, b, { k: 0.006 }), E(0.0098, 0.0098, 0.0098, a, b, { k: 0.006 })); a = e; }
+      }
+      return sculpt(p, { res: 0.0055, k: 0.014, pad: 0.03 });
+    }), boneM));
+    arms.push({ g, kn, sx });
+  }
+  const tail = group(torso, 0, -0.9, 0);
+  tail.add(cloth(once('wr-tail', () => drape((t) => [0.2 - t * 0.06, 0.15 - t * 0.04, 0.35 - t * 0.75], { rows: 30, folds: 7, deep: 0.3, seed: 11, color: 0x6c7780, fade: (t) => 0.75 * (1 - t) }))));
+  return { m, root, torso, legs: [], neck: null, head, tail, arms, glow, face, R, float: true, alpha: 0.8, emis: [0.1, 0.14, 0.18], L: 0.6 };
+}

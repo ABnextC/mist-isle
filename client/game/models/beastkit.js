@@ -3,7 +3,7 @@
 // 못 읽으면(파일 없음·Node 테스트·?nobeast) beastReady()가 false이고, creatures.js의 손으로 짠 몸을 쓴다.
 
 import * as THREE from 'three';
-import { REAL } from '../gfx/real.js';
+import { REAL, REAL_BASE } from '../gfx/real.js';
 import { furBeast, smoothBody, shapeKit, addTusks } from './realfur.js';
 
 const KITS = new Map(); // 이름 → { geo, bones, ibm, clips, bounds }
@@ -44,11 +44,12 @@ function build(meta, bin) {
 
 export function loadBeasts(base = new URL('../../assets/beasts/', import.meta.url).href) {
   if (loading) return loading;
+  const sculpts = REAL ? import('./realbeasts.js').then((m) => m.loadSculpts(REAL_BASE)) : null;
   loading = Promise.all(BEAST_NAMES.map((n) => Promise.all([
     fetch(base + n + '.json').then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status)))),
     fetch(base + n + '.bin').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status)))),
   ]).then(([meta, bin]) => { KITS.set(n, build(meta, bin)); if (n === 'wolf') RAW = { ...KITS.get(n), geo: rawGeo }; })
-    .catch((e) => console.warn('짐승 키트를 못 읽음(손으로 짠 몸을 쓴다)', n, e)))).then(() => {
+    .catch((e) => console.warn('짐승 키트를 못 읽음(손으로 짠 몸을 쓴다)', n, e)))).then(() => sculpts).then(() => {
     // 실사: 곰·멧돼지 몸은 늑대 뼈대에서 빚는다
     if (REAL && RAW) for (const n of ['bear', 'boar']) KITS.set(n, shapeKit(RAW, n));
     return KITS.size;

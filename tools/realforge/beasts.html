@@ -14,7 +14,8 @@ const S = new THREE.Scene(); S.background = new THREE.Color(0x9fb0b8);
 S.add(new THREE.HemisphereLight(0xdfe8ff, 0x6a5a44, 1.5));
 const sun = new THREE.DirectionalLight(0xfff0dc, 3); sun.position.set(3, 6, 5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.03; S.add(sun);
 const g = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x5f6a3e })); g.rotation.x = -Math.PI / 2; g.receiveShadow = true; S.add(g);
-await loadBeasts();
+if (!new URLSearchParams(location.search).has('bake')) await loadBeasts(); // bake: 미리 구운 묶음을 읽지 않는다
+if (new URLSearchParams(location.search).has('bake')) await new Promise(() => {});
 const L = (q.get('set') || 'deer,moon_stag,wolf').split(',');
 const gap = +(q.get('gap') || 2);
 L.forEach((t, i) => { const c = makeCreature(t, 3 + i); c.root.position.x = (i - (L.length - 1) / 2) * gap; c.root.rotation.y = +(q.get('yaw') || 0.9); if (c.acts?.Idle) { c.acts.Idle.play(); c.mixer.update(0.4); } S.add(c.root); });

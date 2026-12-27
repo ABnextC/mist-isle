@@ -5563,6 +5563,25 @@ test('실사 짐승(2026-12-27): 털 층·곰·멧돼지는 실사에서만, 뼈
   ok(/q\.fur\.visible = v\.pos\.distanceTo\(camera\.position\) < \d+/.test(read('../client/game/mobs-view.js')), '먼 짐승은 털을 끈다');
 });
 
+test('빚은 짐승(2026-12-27): 게·해태·이무기·망령 겉면이 묶음에 있고 크기가 맞다', () => {
+  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  const cr = read('../client/game/models/creatures.js');
+  for (const n of ['Crab', 'Haetae', 'Imugi', 'Wraith']) ok(cr.includes(`if (REAL) return real${n}(seed);`), `${n}은 실사에서만`);
+  const meta = JSON.parse(read('../client/assets/real/sculpts.json'));
+  const bin = readFileSync(new URL('../client/assets/real/sculpts.bin', import.meta.url));
+  for (const [k, d] of Object.entries(meta)) {
+    ok(d.index % 4 === 0 && d.index + d.tri * 12 <= bin.length && d.attr.position + d.n * 12 <= bin.length, `${k} 자리`);
+    let top = 0;
+    for (let i = 0; i < d.tri * 3; i++) top = Math.max(top, bin.readUInt32LE(d.index + i * 4));
+    ok(top < d.n, `${k} 색인`);
+  }
+  // sculpt()로 빚는 열쇠는 모두 구워져 있어야 게임이 멈칫하지 않는다
+  const rb = read('../client/game/models/realbeasts.js');
+  for (const k of ['crab-body', 'ht-body', 'ht-head', 'ht-foot', 'ht-tail', 'im-head', 'wr-skull', 'wr-hand']) ok(meta[k] && rb.includes(`'${k}'`), k);
+  const tris = Object.entries(meta).filter(([k]) => k.startsWith('ht-')).reduce((s, [, d]) => s + d.tri, 0);
+  ok(tris < 300000, `해태 ${tris}`);
+});
+
 test('실사 사람(2026-12-27): 가닥 머리·맨얼굴은 실사에서만', () => {
   const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
   const ac = read('../client/game/models/actor.js');

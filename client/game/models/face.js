@@ -20,11 +20,8 @@ const BIAS = {
     fNoseW: -0.5, fNoseL: -0.2, fNoseProj: 0.05, fNoseTip: 0.35, fNoseBridge: -0.35, fBrow: 0.15, fForehead: -0.4, fMouthW: -0.05, fFaceLen: -0.15, fEar: -0.5, fMouthTilt: 0.25, fHeadShape: 0.3 },
 };
 
-// 실사(2026-12-27): 예쁘게 다듬은 쏠림을 걷고 실제 사람 비율로. 눈은 반쯤 뜨고, 코·턱·귀는 사람마다 제 크기
-const BIAS_REAL = {
-  m: { fJaw: 0.2, fBrow: 0.1, fChin: 0.1, fLips: -0.1, fCheekFull: -0.35, fCheekBone: 0.15, fEyeSize: -0.3, fEyeOpen: -0.45, fForehead: -0.1, fEar: -0.2, fNoseProj: 0.15, fNoseBridge: 0.1 },
-  f: { fJaw: -0.25, fLips: 0.05, fCheekFull: -0.2, fCheekBone: 0.1, fEyeSize: 0.05, fEyeOpen: 0.05, fEyeTilt: 0.1, fChin: -0.15, fNoseW: -0.15, fForehead: -0.15, fEar: -0.3 },
-};
+// 실사(2026-12-27): 바탕이 실제 사람 평균이라 쏠림을 두지 않는다. 사람마다 다른 폭만 준다
+const BIAS_REAL = { m: { fMouthTilt: 0.05 }, f: { fMouthTilt: 0.1, fLips: 0.05 } };
 
 /** seed → { fFaceLen: 0.3, ... }. opt.age(0~1)는 fAge를, opt.set은 축 값을 덮어쓴다 */
 export function faceOf(seed, female, opt = {}) {
@@ -32,17 +29,14 @@ export function faceOf(seed, female, opt = {}) {
   const bias = (REAL ? BIAS_REAL : BIAS)[female ? 'f' : 'm'];
   FACE_KEYS.forEach((k, i) => {
     const u = hash01(seed, i + 1) + hash01(seed, i + 101) - 1; // 삼각 분포(−1~1): 가운데가 흔하다
-    out[k] = Math.max(-1, Math.min(1, u * (REAL ? 0.75 : 0.5) + (bias[k] || 0)));
+    out[k] = Math.max(-1, Math.min(1, u * (REAL ? 0.6 : 0.5) + (bias[k] || 0)));
   });
   // 나이는 따로: 기본은 젊은 쪽에 몰린다
   out.fAge = opt.age !== undefined ? opt.age * 2 - 1 : Math.max(-0.35, Math.min(0.45, out.fAge * 0.5 + 0.05));
   out.fEyeSize = Math.max(-0.4, Math.min(0.5, out.fEyeSize)); // 눈이 너무 작아 감겨 보이지 않게
   out.fFaceLen = Math.max(-0.7, out.fFaceLen);
   if (!REAL) out.fNoseW = Math.min(0.1, out.fNoseW); out.fNoseL = Math.min(0.15, out.fNoseL); out.fJaw = Math.min(0.45, out.fJaw); // 미형: 큰 코·각진 턱 제외
-  if (REAL) {
-    out.fEyeOpen = female ? Math.max(-0.1, Math.min(0.25, out.fEyeOpen)) : Math.max(-0.5, Math.min(-0.1, out.fEyeOpen));
-    out.fEyeSize = Math.max(-0.35, Math.min(0.2, out.fEyeSize));
-  }
+  if (REAL) for (const k of ['fEyeOpen', 'fEyeSize', 'fEyeTilt', 'fEyeSpace']) out[k] = Math.max(-0.3, Math.min(0.3, out[k] * 0.6));
   if (opt.set) Object.assign(out, opt.set);
   return out;
 }

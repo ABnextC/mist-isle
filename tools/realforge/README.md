@@ -21,7 +21,7 @@ celandine_01, dandelion_01, shrub_sorrel_01, grass_medium_01, dry_branches_mediu
 함정: 법선을 바깥으로 짜 둔 잎·머리카락을 DoubleSide 재질로 그리면 뒷면이 뒤집혀 검게 나온다. uv는 정수로 줄여 담겨 있어 읽을 때 나눠야 한다.
 
 ## 빚은 짐승·탈것 묶음(2026-12-27)
-8. `CHROMIUM=/opt/pw-browsers/chromium python3 tools/realforge/bake.py` → client/assets/real/sculpts.{json,bin}. 약 1분.
+8. `CHROMIUM=/opt/pw-browsers/chromium python3 tools/realforge/bake.py` → client/assets/real/sculpts.json·sculpts.bin.gz. 약 1분.
    client/game/models/realbeasts.js에서 sculpt() 모양을 바꾸면 꼭 다시 굽는다. 안 구우면 게임이 켤 때 그 자리에서 빚어 수십 초 멈춘다.
    탈것 몸은 한 덩어리로 빚고 뼈 무게는 켤 때 매긴다(다리·목을 따로 빚으면 인형 관절처럼 갈라져 보인다).
 

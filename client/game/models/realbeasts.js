@@ -11,9 +11,17 @@ const once = (key, make) => (cache[key] ||= baked[key] || make());
 // 묶음이 없으면 그 자리에서 빚는다. 모양을 고치면 bake.py를 다시 돌린다.
 const baked = {};
 const SET = { position: [Float32Array, 3], normal: [Int8Array, 4], color: [Uint16Array, 4], aBody: [Float32Array, 2] };
+// 받는 양을 절반 아래로(24MB → 11MB). 서버가 이미 풀어 보냈으면 그대로 쓴다
+async function gunzip(r) {
+  if (!r.ok) throw new Error(`sculpts ${r.status}`);
+  const buf = await r.arrayBuffer();
+  const h = new Uint8Array(buf, 0, 2);
+  if (h[0] !== 0x1f || h[1] !== 0x8b) return buf;
+  return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+}
 export async function loadSculpts(base) {
   try {
-    const [meta, bin] = await Promise.all([fetch(base + 'sculpts.json').then((r) => r.json()), fetch(base + 'sculpts.bin').then((r) => r.arrayBuffer())]);
+    const [meta, bin] = await Promise.all([fetch(base + 'sculpts.json').then((r) => r.json()), fetch(base + 'sculpts.bin.gz').then(gunzip)]);
     for (const [key, d] of Object.entries(meta)) {
       const g = new THREE.BufferGeometry();
       for (const [name, at] of Object.entries(d.attr)) {

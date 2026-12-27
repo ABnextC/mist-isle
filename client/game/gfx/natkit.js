@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { foliageMaterial, addNearFade, G } from './materials.js';
-import { REAL, REAL_BASE, REAL_TREES, REAL_NODES } from './real.js';
+import { REAL, REAL_BASE, REAL_TREES, REAL_NODES, REAL_DEAD } from './real.js';
 
 const MODELS = new Map(); // 이름 → { 열쇠: BufferGeometry }
 let TEX = null;
@@ -128,6 +128,11 @@ async function loadReal(tl) {
       MODELS.set(name, trees.get(src + '_mid'));
       MODELS.set(name + '_far', trees.get(src + '_far'));
     }
+    // 선 채 마른 나무(v3.85): 스캔 활엽수에서 잎을 떼고 줄기와 잔가지만 쓴다. 껍질은 바랜 재질(barkD…)로 바꾼다
+    for (const [name, src] of Object.entries(REAL_DEAD)) for (const suf of ['', '_mid', '_far']) {
+      const p = trees.get(src + suf);
+      MODELS.set(name + suf, Object.fromEntries(Object.entries(p).filter(([k]) => k.startsWith('bark')).map(([k, g]) => [k.replace('bark', 'barkD'), g])));
+    }
     MODELS.set('RBush', trees.get('RBush'));
     for (const [name, p] of plants) MODELS.set(name, p);
     REAL_TEX = Object.fromEntries(keys.map((k, i) => [k, ts[i]]));
@@ -140,6 +145,11 @@ function realMaterials(M) {
   const T = REAL_TEX;
   for (const k of REAL_BARK) M[k] = barkMaterial(T[k], T[k + 'N']);
   for (const [k, v] of Object.entries(REAL_ALIAS)) M[k] = M[v];
+  for (const k of ['isle', 'jaca', 'isl2']) {
+    M['barkD' + k] = barkMaterial(T['bark' + k], T[`bark${k}N`]);
+    M['barkD' + k].color.setRGB(0.78, 0.76, 0.74); // 볕에 바랜 마른 껍질
+    M['barkDL' + k] = M['barkD' + k];
+  }
   for (const k of REAL_WOOD) M[k] = new THREE.MeshStandardMaterial({ map: T[k], vertexColors: true, roughness: 0.95 });
   for (const k of REAL_LEAF) {
     const fir = k === 'leafCfir' || k === 'leafCsap';

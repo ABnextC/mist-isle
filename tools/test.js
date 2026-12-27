@@ -1,6 +1,7 @@
 // 엔진 테스트. 외부 라이브러리 없이 돈다.
 //   node tools/test.js
 
+import { gunzipSync } from 'node:zlib';
 import { loadData } from './load-data.js';
 import { startFight } from '../core/ai/fighter.js';
 import { equipLoad } from '../core/systems/combat.js';
@@ -15,6 +16,7 @@ import { fitsHabitat, regionAt, makeTerrain, makeWorld } from '../core/terrain.j
 import { deserialize, serialize } from '../core/save.js';
 const serializeOf = (g) => serialize(g.state);
 import * as L from '../client/game/playlog-core.js';
+import { pickReal, REAL } from '../client/game/gfx/real.js';
 import { fracOf } from '../core/systems/salvage.js';
 import { allOrders, bookOf } from '../core/market.js';
 import { storeOf, nearestSettlement, npcPos, sitePos, objPos, stationFor } from '../core/world.js';
@@ -5504,10 +5506,24 @@ test('물 반사 다시 손보기(v3.81): 바다는 더 세게 누르고, 개울
   ok(/mix\(0\.82, 0\.25, smoothstep\(0\.35, 1\.0, edge\)\)/.test(r), '개울 가장자리는 얕은 물처럼 옅게');
 });
 
-test('실사 숲 시험(2026-12-27): 주소에 붙일 때만 켜지고, 바꿔 끼울 모형·질감이 다 있다', () => {
+test('실사 기본(v3.85): PC는 실사, 터치 기기·Node는 예전 그래픽, 설정과 주소로 바꾼다', () => {
+  const base = { trial: null, real: null, style: null, browser: true, touch: false };
+  const P = (o) => pickReal({ ...base, ...o });
+  eq(P({}), true, 'PC 기본');
+  eq(P({ touch: true }), false, '터치 기기');
+  eq(P({ browser: false }), false, 'Node');
+  eq(P({ style: 'old' }), false, '설정: 예전');
+  eq(P({ style: 'real', touch: true }), true, '설정: 실사');
+  eq(P({ style: 'old', real: '1' }), true, '주소가 설정보다 앞선다');
+  eq(P({ real: '0' }), false, '주소로 끄기');
+  eq(P({ trial: 'now', style: 'real' }), false, '비교판');
+  eq(REAL, false, 'Node에서는 꺼짐');
+  ok(/case 'style':/.test(readFileSync(new URL('../client/game/main.js', import.meta.url), 'utf8')), '설정 단추');
+});
+
+test('실사 숲 시험(2026-12-27): 바꿔 끼울 모형·질감이 다 있다', () => {
   const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
   const rl = read('../client/game/gfx/real.js');
-  ok(/Q\.get\('trial'\)/.test(rl) && /TRIAL === 'real' \|\| \(Q\.has\('real'\)/.test(rl), '기본은 꺼짐');
   ok(/if \(!TRIAL\) return;\s*Storage\.prototype\.setItem/.test(rl), '저장 막기는 시험판에서만');
   const dir = new URL('../client/assets/real/', import.meta.url);
   const parts = {};
@@ -5572,7 +5588,7 @@ test('빚은 짐승(2026-12-27): 게·해태·이무기·망령 겉면이 묶음
   const cr = read('../client/game/models/creatures.js');
   for (const n of ['Crab', 'Haetae', 'Imugi', 'Wraith']) ok(cr.includes(`if (REAL) return real${n}(seed);`), `${n}은 실사에서만`);
   const meta = JSON.parse(read('../client/assets/real/sculpts.json'));
-  const bin = readFileSync(new URL('../client/assets/real/sculpts.bin', import.meta.url));
+  const bin = gunzipSync(readFileSync(new URL('../client/assets/real/sculpts.bin.gz', import.meta.url)));
   for (const [k, d] of Object.entries(meta)) {
     ok(d.index % 4 === 0 && d.index + d.tri * 12 <= bin.length && d.attr.position + d.n * 12 <= bin.length, `${k} 자리`);
     let top = 0;

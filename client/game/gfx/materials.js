@@ -332,6 +332,8 @@ function realObjects(m, tex) {
   if (tex.straw) m.straw = boxMaterial(tex.straw, { scale: O.straw.tile });
   m.fishReal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.35, side: THREE.DoubleSide });
   m.mushroom = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, side: THREE.DoubleSide });
+  m.birchLeaf = foliageMaterial({ color: 0xffffff, sway: 0.012, translucency: 1.7, vertexColors: true, roughness: 0.5 });
+  m.birch.normalScale?.multiplyScalar(0.4); // 자작 껍질은 매끈하다(가로 숨구멍은 그림으로만)
   if (tex.leather) m.leather = weave(tex.leather, O.leather.tile, 0xffffff);
 }
 

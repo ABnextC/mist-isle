@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { natModel } from '../gfx/natkit.js';
-import { rng, P, xf, merge, lathe, prep, n3 } from './build.js';
+import { rng, P, xf, merge, lathe, prep, n3, taperTube } from './build.js';
 import { rockModel, realRocks } from './rockkit.js';
 import { addScan, scanReady } from './realkit.js';
 
@@ -191,10 +191,94 @@ function realBerry(seed) {
   return [...out, { geo: merge(berries), mat: 'berry', when: 'live' }];
 }
 
+// 자작나무(펜둘라): 줄기는 곧고 희며, 큰 가지는 비스듬히 오르다 끝이 늘어진다. 잔가지는 짙은 갈색이고 잎은 세모꼴 한 장씩이다.
+// far: 잎을 크게·적게, 줄기 면을 줄인 먼 판
+function realBirch(seed, far) {
+  const R = rng(seed);
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const H = 8.2 + R() * 1.8;
+  const N = far ? 7 : 26;
+  const lean = V((R() - 0.5) * 0.7, 0, (R() - 0.5) * 0.7);
+  const ph = R() * 6;
+  const pts = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N;
+    pts.push(V(lean.x * t * t + Math.sin(t * 7 + ph) * 0.07 * t, -0.35 + t * (H + 0.35), lean.z * t * t + Math.cos(t * 6 + ph) * 0.07 * t));
+  }
+  const rad = pts.map((p, i) => 0.165 * (1 - (i / N) * 0.93) + 0.09 * Math.exp(-Math.max(0, p.y) * 5));
+  const wood = [taperTube(pts, rad, { radial: far ? 6 : 18, vScale: 2 })];
+  const pos = [];
+  const nor = [];
+  const col = [];
+  const twigs = [];
+  const c = new THREE.Color();
+  const mid = V(0, H * 0.62, 0);
+  const X = V(0, 0, 0), Y = V(0, 0, 0), Z = V(0, 0, 0), P0 = V(0, 0, 0);
+  // 잎 한 장: 가운데 골이 접힌 네모꼴(뾰족한 끝이 아래로)
+  const leaf = (q, size) => {
+    const yaw = R() * 6.283;
+    const droop = 0.5 + R() * 0.9;
+    Y.set(Math.cos(yaw) * Math.cos(droop), -Math.sin(droop), Math.sin(yaw) * Math.cos(droop));
+    X.set(-Math.sin(yaw), (R() - 0.5) * 0.7, Math.cos(yaw)).normalize();
+    Z.crossVectors(X, Y).normalize();
+    const A = P0.copy(q).clone();
+    const B = A.clone().addScaledVector(Y, size * 0.38).addScaledVector(X, size * 0.4).addScaledVector(Z, size * 0.1);
+    const C = A.clone().addScaledVector(Y, size);
+    const D = A.clone().addScaledVector(Y, size * 0.38).addScaledVector(X, -size * 0.4).addScaledVector(Z, size * 0.1);
+    const out = q.clone().sub(mid).normalize();
+    const depth = Math.min(1, Math.hypot(q.x, q.z) / 1.7);
+    const n = Z.clone().multiplyScalar(Z.dot(out) < 0 ? -0.6 : 0.6).add(out).normalize();
+    c.setHSL(0.215 + R() * 0.05 - (R() < 0.05 ? 0.07 : 0), 0.44 + R() * 0.14, (0.33 + R() * 0.13) * (0.7 + 0.3 * depth));
+    for (const v of [A, B, C, A, C, D]) { pos.push(v.x, v.y, v.z); nor.push(n.x, n.y, n.z); col.push(c.r, c.g, c.b); }
+  };
+  const nb = 26;
+  for (let b = 0; b < nb; b++) {
+    const t = 0.27 + (b / nb) * 0.7;
+    const i = Math.min(N - 1, Math.floor(t * N));
+    const o = pts[i].clone().lerp(pts[i + 1], t * N - i);
+    const yaw = b * 2.4 + R() * 0.7;
+    const L = (0.7 + 1.75 * Math.sin(Math.PI * Math.min(1, (1 - t) * 1.25 + 0.08)) ** 0.8) * (0.8 + R() * 0.4);
+    const bp = [];
+    for (let k = 0; k <= 8; k++) {
+      const u = k / 8;
+      bp.push(V(o.x + Math.cos(yaw + u * 0.3) * L * u * 0.85, o.y + L * (1.25 * u - 0.7 * u * u), o.z + Math.sin(yaw + u * 0.3) * L * u * 0.85));
+    }
+    const r0 = Math.min(rad[i] * 0.5, 0.045);
+    if (!far || b % 3 === 0) wood.push(taperTube(bp, bp.map((_, k) => r0 * (1 - (k / 8) * 0.85)), { radial: far ? 3 : 7, vScale: 2 }));
+    const nt = far ? 8 : 30;
+    for (let k = 0; k < nt; k++) {
+      const u = 0.22 + 0.78 * ((k + R()) / nt);
+      const j = Math.min(7, Math.floor(u * 8));
+      const q = bp[j].clone().lerp(bp[j + 1], u * 8 - j);
+      const ty = yaw + (R() - 0.5) * 3.4;
+      const tl = 0.35 + R() * 0.6;
+      const rise = R() * 0.9;
+      const tp = [0, 1, 2, 3, 4].map((e) => V(q.x + Math.cos(ty) * tl * 0.75 * Math.sqrt(e / 4), q.y + tl * (rise * (e / 4) - 0.8 * (e / 4) ** 2), q.z + Math.sin(ty) * tl * 0.75 * Math.sqrt(e / 4)));
+      if (!far) twigs.push(taperTube(tp, [0.006, 0.005, 0.004, 0.003, 0.0015], { radial: 3, color: 0x3a2416 }));
+      const nl = far ? 5 : 18;
+      for (let m = 0; m < nl; m++) {
+        const e = Math.min(3.999, (0.12 + 0.88 * (m / nl)) * 4);
+        const lp = tp[Math.floor(e)].clone().lerp(tp[Math.floor(e) + 1], e % 1);
+        const sc = far ? 0.3 : 0.11;
+        lp.set(lp.x + (R() - 0.5) * sc, lp.y + (R() - 0.5) * sc, lp.z + (R() - 0.5) * sc);
+        leaf(lp, (far ? 0.27 : 0.085) * (0.8 + R() * 0.45));
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return [{ geo: merge(wood), mat: 'birch', when: 'live' }, { geo: merge([prep(g), ...twigs]), mat: 'birchLeaf', when: 'live' }];
+}
+
 // 바닷말 한 가닥: 바위 위에서 흘러내려 바닥에 눕는다. 가장자리가 물결치고 군데군데 공기주머니가 있다
 function kelp(R) {
-  const a0 = R() * Math.PI * 2;
-  const len = 0.45 + R() * 0.5;
+  const a0 = Math.floor(R() * 4) * 1.7 + (R() - 0.5) * 1.5; // 몇 갈래로 쏠려 바위 결이 드러난다
+  const len = 0.35 + R() * 0.75;
+  const top = 0.13 + R() * 0.09;
+  const x0 = (R() - 0.5) * 0.3;
+  const z0 = (R() - 0.5) * 0.3;
   const w = 0.016 + R() * 0.02;
   const N = 16;
   const base = new THREE.Color(R() < 0.5 ? 0x4a3a10 : 0x3a3c12);
@@ -210,15 +294,15 @@ function kelp(R) {
     const t = i / N;
     const r = 0.06 + t * len;
     const a = a0 + Math.sin(t * 5 + ph) * wig * t * 0.5;
-    const y = r < 0.46 ? 0.02 + 0.34 * Math.sqrt(Math.max(0, 1 - (r / 0.46) ** 2.4)) : 0.02 + 0.008 * Math.sin(t * 20 + ph);
+    const y = 0.015 + top / (1 + (r / 0.34) ** 5) + 0.007 * Math.sin(t * 17 + ph);
     const ww = w * (0.45 + 1.1 * Math.sin(Math.PI * Math.min(1, t * 0.86 + 0.1)));
     for (let k = -1; k <= 1; k++) {
-      pos.push(Math.cos(a) * r - Math.sin(a) * ww * k, y + (k ? Math.sin(t * 26 + ph + k * 1.3) * 0.009 : 0.004), Math.sin(a) * r + Math.cos(a) * ww * k);
+      pos.push(x0 + Math.cos(a) * r - Math.sin(a) * ww * k, y + (k ? Math.sin(t * 26 + ph + k * 1.3) * 0.009 : 0.004), z0 + Math.sin(a) * r + Math.cos(a) * ww * k);
       c.copy(base).lerp(tip, t).multiplyScalar((k ? 0.85 : 1.2) * (0.8 + R() * 0.3));
       col.push(c.r, c.g, c.b);
     }
     if (i < N) for (let k = 0; k < 2; k++) { const q = i * 3 + k; idx.push(q, q + 1, q + 3, q + 1, q + 4, q + 3); }
-    if (i > 4 && R() < 0.16) bits.push(P(new THREE.SphereGeometry(0.009 + R() * 0.005, 8, 6), 0x7a6420, { x: Math.cos(a) * r, y: y + 0.008, z: Math.sin(a) * r }));
+    if (i > 4 && R() < 0.16) bits.push(P(new THREE.SphereGeometry(0.005 + R() * 0.004, 7, 5), 0x7a6420, { x: x0 + Math.cos(a) * r, y: y + 0.006, z: z0 + Math.sin(a) * r }));
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -232,7 +316,7 @@ function realSeaweed(seed) {
   const R = rng(seed);
   const rock = rockPile(seed, 'wetRock', 'rock_b', 0.5, undefined, 3);
   const strips = [];
-  for (let i = 0; i < 70; i++) strips.push(...kelp(R));
+  for (let i = 0; i < 46; i++) strips.push(...kelp(R));
   return [{ ...rock[0], shrink: undefined }, { geo: merge(strips), mat: 'seaweed', when: 'live' }];
 }
 
@@ -305,14 +389,9 @@ export function realNodes(base, far) {
       if (i) addScan(add, 'drift_b', { x: -0.2, z: -0.5, y: 0.1, ry: -0.7 - i, s: 0.65 }, { rz: Math.PI / 2, x: 0.9 });
     }, 'both', 0.4));
   }
-  // 자작나무: 스캔 활엽수 수관에 자작 껍질
-  const tree = natModel(far ? 'CommonTree_2_far' : 'CommonTree_2');
-  if (tree) {
-    const cut = base.node_birch.map((v) => v.filter((x) => x.when === 'empty'));
-    out.node_birch = [0.82, 0.92, 0.74].map((s, i) => [...Object.entries(tree).map(([k, g]) => ({
-      geo: g.clone().scale(s * 0.85, s * 1.1, s * 0.85), mat: k.startsWith('bark') ? 'birch' : 'nk_' + k, when: 'live', leaves: k.startsWith('bark') ? null : 'nk_' + k,
-    })), ...cut[i]]);
-  }
+  // 자작나무: 곧은 흰 줄기 하나에 늘어진 잔가지, 잎은 한 장씩
+  const cut = base.node_birch.map((v) => v.filter((x) => x.when === 'empty'));
+  out.node_birch = [101, 202, 303].map((q, i) => [...realBirch(q, far), ...cut[i]]);
   if (realRocks()) {
     out.node_copper = [rockPile(21, 'oreCopper', 'boulder_b', 1.15, 0.6), rockPile(23, 'oreCopper', 'boulder_b', 1.0, 0.6)];
     out.node_iron = [rockPile(91, 'oreIron', 'boulder_b', 1.3, 0.6), rockPile(95, 'oreIron', 'boulder_b', 1.15, 0.6)];
@@ -338,12 +417,10 @@ export function realNodes(base, far) {
   // 거리 단계: 촘촘한 새 모형은 가까이만, 멀리는 예전 가벼운 모형(나무는 먼 판)
   for (const [type, vs] of Object.entries(out)) {
     if (vs === base[type]) continue;
-    const treeFar = type === 'node_birch' && !far && natModel('CommonTree_2_far');
+    const treeFar = type === 'node_birch' && !far;
     const R0 = treeFar ? 48 : 38;
     out[type] = vs.map((parts, i) => {
-      const lo = treeFar
-        ? Object.entries(treeFar).map(([k, g]) => ({ geo: g.clone().scale(0.72, 0.95, 0.72), mat: k.startsWith('bark') ? 'birch' : 'nk_' + k, when: 'live', leaves: k.startsWith('bark') ? null : 'nk_' + k }))
-        : base[type][i % base[type].length].filter((x) => !parts.includes(x));
+      const lo = treeFar ? realBirch([101, 202, 303][i], true) : base[type][i % base[type].length].filter((x) => !parts.includes(x));
       const keep = parts.filter((x) => base[type][i % base[type].length].includes(x));
       return [...keep, ...parts.filter((x) => !keep.includes(x)).map((x) => ({ ...x, near: R0 })), ...lo.map((x) => ({ ...x, from: R0 }))];
     });

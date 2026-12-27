@@ -5526,6 +5526,27 @@ test('실사 숲 시험(2026-12-27): 주소에 붙일 때만 켜지고, 바꿔 �
   for (const k of ['grass', 'litter', 'dirt', 'sand']) for (const c of 'cno') ok(existsSync(new URL(`ter/${k}_${c}.webp`, dir)), `땅 ${k}_${c}`);
 });
 
+test('실사 대상(2026-12-27): 스캔 소품·바위·광석·껍질 질감이 다 있고, 코드가 부르는 이름이 묶음에 있다', () => {
+  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  const dir = new URL('../client/assets/real/', import.meta.url);
+  const pack = (f) => {
+    const buf = readFileSync(new URL(f, dir));
+    const j = JSON.parse(buf.subarray(20, 20 + buf.readUInt32LE(12)).toString('utf8'));
+    return Object.fromEntries(j.scenes[0].nodes.map((ri) => [j.nodes[ri].name, j.nodes[ri].children.map((c) => ({ key: j.nodes[c].name.split('__').pop(), tris: j.accessors[j.meshes[j.nodes[c].mesh].primitives[0].indices].count / 3 }))]));
+  };
+  const scans = pack('scans.glb'), rocks = pack('rocks.glb');
+  for (const ps of [...Object.values(scans), ...Object.values(rocks)]) for (const p of ps) for (const t of ['', 'N', 'O']) ok(existsSync(new URL(`${p.key}${t}.webp`, dir)), `질감 ${p.key}${t}`);
+  for (const k of ['rkr_oreCopper', 'rkr_oreIron']) for (const t of ['', 'O']) ok(existsSync(new URL(`${k}${t}.webp`, dir)), `광석 ${k}${t}`);
+  let n = 0;
+  for (const f of ['town', 'props', 'decor', 'interior', 'furniture', 'realnodes']) {
+    for (const m of read(`../client/game/models/${f}.js`).matchAll(/addScan\(\w+, '(\w+)'/g)) { n++; ok(scans[m[1]], `${f}: 스캔 ${m[1]}`); }
+  }
+  ok(n > 20, `스캔을 부르는 곳 ${n}`);
+  for (const k of Object.keys(rocks)) if (rocks[k + '_far']) ok(rocks[k + '_far'][0].tris < rocks[k][0].tris * 0.6, `${k} 먼 판`);
+  const rl = read('../client/game/gfx/real.js');
+  for (const m of rl.slice(rl.indexOf('REAL_OBJECTS')).matchAll(/src: '(\w+)'/g)) for (const c of 'cno') ok(existsSync(new URL(`ter/${m[1]}_${c}.webp`, dir)), `질감 ${m[1]}_${c}`);
+});
+
 test('먼 언덕 숲(v3.82): 먼 숲 판자를 촘촘히·세 장으로, 판자 아래엔 숲 바닥', () => {
   const q = readFileSync(new URL('../client/game/gfx/quality.js', import.meta.url), 'utf8');
   const fl = readFileSync(new URL('../client/game/gfx/flora.js', import.meta.url), 'utf8');

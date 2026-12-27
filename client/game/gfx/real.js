@@ -1,11 +1,33 @@
-// 실사 숲 시험(2026-12-27): 주소에 붙였을 때만 켜진다. 본편은 이 파일이 있어도 그대로다.
+// 실사 그래픽: v3.85(2026-12-27 사용자 결정)부터 PC 본편의 기본이다. 설정 창에서 예전 그래픽으로 되돌릴 수 있다.
+// 휴대폰·태블릿은 기본이 예전 그래픽이다(PC 기준으로 만든 무게라서). Node(테스트·도구)에서는 꺼져 있다.
+// 주소로 고르면 설정보다 앞선다:
 //   ?trial=real  실사 숲(스캔 나무·식물·2K 바닥). 정해진 섬의 숲에서 새로 시작하고, 저장은 하지 않는다
 //   ?trial=now   같은 자리를 지금 그래픽으로(견주기용)
-//   ?real=1      내 섬 그대로 숲 그림만 실사로(저장 그대로)
+//   ?real=1·0    내 섬 그대로 실사로 · 예전 그래픽으로(저장 그대로)
 // 자료: Poly Haven(CC0). 굽는 도구 tools/realforge
 const Q = new URLSearchParams(globalThis.location?.search || '');
 export const TRIAL = ['real', 'now'].includes(Q.get('trial')) ? Q.get('trial') : null;
-export const REAL = TRIAL === 'real' || (Q.has('real') && Q.get('real') !== '0');
+const STYLE_KEY = 'mist-isle:style';
+function chosenStyle() {
+  try { return globalThis.localStorage?.getItem(STYLE_KEY) || null; } catch { return null; }
+}
+export function pickReal({ trial, real, style, browser, touch }) {
+  if (trial) return trial === 'real';
+  if (real !== null) return real !== '0';
+  if (style) return style === 'real';
+  return browser && !touch;
+}
+const BROWSER = typeof location !== 'undefined' && typeof document !== 'undefined';
+export const REAL = pickReal({ trial: TRIAL, real: Q.get('real'), style: chosenStyle(), browser: BROWSER, touch: BROWSER && matchMedia('(pointer: coarse)').matches });
+// 그래픽을 바꾸고 다시 연다. 주소에 붙은 real이 설정을 덮지 않게 뗀다
+export function switchStyle(style) {
+  if (TRIAL) return location.replace(`?trial=${style === 'real' ? 'real' : 'now'}`); // 시험판은 설정을 저장하지 않는다
+  localStorage.setItem(STYLE_KEY, style);
+  const u = new URL(location.href);
+  u.searchParams.delete('real');
+  if (u.href === location.href) location.reload();
+  else location.replace(u.href);
+}
 export const TRIAL_SPOT = { x: 196, z: 275, yaw: 0, pitch: 0.06, dist: 4.5 };
 export const TRIAL_SEED = 7;
 export const REAL_BASE = new URL('../../assets/real/', import.meta.url).href;
@@ -19,6 +41,7 @@ export const REAL_TREES = {
   TwistedTree_1: 'RBroadC', TwistedTree_3: 'RBroadC', TwistedTree_5: 'RBroadA',
 };
 export const REAL_NODES = { Pine_1: 'RSapA', Pine_2: 'RSapB', Pine_3: 'RSapC', CommonTree_1: 'RBroadA', CommonTree_2: 'RBroadC', CommonTree_4: 'RBroadB' };
+export const REAL_DEAD = { DeadTree_1: 'RBroadA', DeadTree_2: 'RBroadB', DeadTree_4: 'RBroadC' };
 
 // 땅 사진(2K). 바닥 무늬 한 장이 덮는 넓이(m)를 실제 크기에 맞춰 한 점이 1mm 안팎이 된다
 export const REAL_GROUND = {
@@ -58,6 +81,6 @@ export function trialPanel(perf) {
   el.id = 'trialpanel';
   el.style.cssText = 'position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:60;background:rgba(16,20,16,.82);color:#eef2e6;padding:8px 14px;border-radius:10px;font:14px/1.5 sans-serif;text-align:center';
   const other = TRIAL === 'real' ? 'now' : 'real';
-  el.innerHTML = `<b>숲 시험판 · ${TRIAL === 'real' ? '실사 숲' : '지금 그래픽'}</b> <a style="color:#bfe08a;margin-left:10px" href="?trial=${other}">${other === 'real' ? '실사 숲' : '지금 그래픽'}으로 보기</a><br><small>왼쪽 성능 창의 fps와 그래픽카드 이름을 알려 주세요. 저장은 되지 않습니다.</small>`;
+  el.innerHTML = `<b>숲 시험판 · ${TRIAL === 'real' ? '실사 숲' : '예전 그래픽'}</b> <a style="color:#bfe08a;margin-left:10px" href="?trial=${other}">${other === 'real' ? '실사 숲' : '예전 그래픽'}으로 보기</a><br><small>왼쪽 성능 창의 fps와 그래픽카드 이름을 알려 주세요. 저장은 되지 않습니다.</small>`;
   document.body.appendChild(el);
 }

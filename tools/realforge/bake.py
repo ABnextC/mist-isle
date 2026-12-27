@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""빚은 짐승(client/game/models/realbeasts.js)의 겉면을 미리 구워 client/assets/real/sculpts.{json,bin}에 담는다.
+"""빚은 짐승(client/game/models/realbeasts.js)의 겉면을 미리 구워 client/assets/real/sculpts.json·sculpts.bin.gz에 담는다.
 
 사용: 저장소 뿌리를 정적 서버로 띄운 뒤  python3 tools/realforge/bake.py http://127.0.0.1:8790
 playwright(파이썬)가 있어야 한다. 약 30초 걸린다.
 """
 import base64
+import gzip
 import json
 import os
 import pathlib
@@ -34,5 +35,5 @@ with sync_playwright() as p:
     meta, data = pg.evaluate(JS)
     b.close()
 (OUT / 'sculpts.json').write_text(meta)
-(OUT / 'sculpts.bin').write_bytes(base64.b64decode(data))
+(OUT / 'sculpts.bin.gz').write_bytes(gzip.compress(base64.b64decode(data), 9, mtime=0))
 print({k: v['tri'] for k, v in json.loads(meta).items()}, len(data) * 3 // 4 // 1024, 'KB')

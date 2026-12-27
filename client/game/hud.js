@@ -19,7 +19,7 @@ import { openProjects, projectOpen, needLeft, silverLeft, projectProgress, shipF
 import { zoneAt, regionAt } from '../../core/terrain.js';
 import { ENGINE_VERSION } from '../../core/state.js';
 // 화면 판(v3.63): 그래픽 패치는 규칙(엔진 판)을 바꾸지 않아 메뉴에 옛 엔진 판만 보였다. 패치노트 번호를 함께 보인다
-const CLIENT_VERSION = '3.84';
+const CLIENT_VERSION = '3.85';
 import { giverNow, strandedQuests, stepText, talkDue, talkReady, boardOffers, available, TALK_RANGE, takeMet, takeProgress, stepSay, npcOffers, npcShown } from '../../core/systems/quests.js';
 import { factionOf, rankOf, tasksOf, taskDone } from '../../core/systems/factions.js';
 import { comfortOf, restValue } from '../../core/systems/housing.js';
@@ -1648,6 +1648,8 @@ export function createHud(root, game, { touch, onAct }) {
     const bd = [['m', '남자'], ['f', '여자']]
       .map(([v, l]) => `<button data-act="body" data-v="${v}" class="${settings.body === v ? 'on' : ''}">${l}</button>`).join('');
     return `<h3>내 개척자</h3><div class="row">${bd}</div>
+      <h3>그래픽</h3><div class="row"><button data-act="style" data-v="real" class="${settings.style === 'real' ? 'on' : ''}">실사</button><button data-act="style" data-v="old" class="${settings.style === 'old' ? 'on' : ''}">예전(가벼움)</button></div>
+      <p class="muted">누르면 저장하고 섬을 다시 연다. 화면이 버벅이면 예전 그래픽이 훨씬 가볍다.</p>
       <h3>화질</h3><div class="row">${gf}</div>
       <p class="muted">지금 ${esc(settings.gfxNow)} · 그림자·후처리·해상도는 바로 바뀌고, 풀 양·지형·텍스처 해상도는 다시 열 때 바뀐다. 자동은 여유가 있으면 최고까지 올린다.</p>
       <div class="row"><button data-act="perf" class="${settings.perf ? 'on' : ''}">📊 성능 표시 (F3)</button></div>

@@ -46,7 +46,7 @@ import { createMinimap } from './minimap.js';
 import { createWorldMap } from './worldmap.js';
 import { createGuide } from './guide.js';
 import { createPerf } from './perf.js';
-import { TRIAL, TRIAL_SPOT, TRIAL_SEED, guardTrialStorage, trialPanel } from './gfx/real.js';
+import { TRIAL, TRIAL_SPOT, TRIAL_SEED, guardTrialStorage, trialPanel, REAL, switchStyle } from './gfx/real.js';
 import { createPlaylog } from './playlog.js';
 import { ENGINE_VERSION } from '../../core/state.js';
 import { currentQuest, questCtx } from './quest.js';
@@ -91,7 +91,20 @@ function restore(data) {
   return null;
 }
 
+// 실사 자료는 처음 받을 때 100MB 안팎이라, 멈춘 것이 아님을 받은 양으로 보여 준다
+function countLoad() {
+  const el = bootEl.querySelector('.bootmsg') || bootEl;
+  const show = () => {
+    const mb = performance.getEntriesByType('resource').reduce((n, r) => n + (r.encodedBodySize || 0), 0) / 1e6;
+    el.textContent = `실사 그림을 받는 중… ${Math.round(mb)}MB (처음 한 번만 오래 걸린다)`;
+  };
+  show();
+  const id = setInterval(show, 400);
+  return () => clearInterval(id);
+}
+
 async function boot() {
+  performance.setResourceTimingBufferSize?.(2000);
   guardTrialStorage(); // 숲 시험판(2026-12-27)은 저장을 건드리지 않는다
   const propsP = new URLSearchParams(location.search).has('noprops') ? Promise.resolve(0) : loadProps(); // Blender 소품 묶음(v3.50). ?noprops = 예전 모형(비교용)
   const natP = new URLSearchParams(location.search).has('nonat') ? Promise.resolve(0) : loadNature(); // 자연 키트(v3.52). ?nonat = 예전 나무·덤불(비교용)
@@ -153,6 +166,7 @@ async function boot() {
   setArea(region.bounds);
   await loadItemIcons(); // 물건 아이콘(v2.2)
   await say('🌫️ 땅과 돌의 결을 굽는 중…');
+  const stopCount = REAL ? countLoad() : null; // 받은 양이 이 말 대신 보인다
   const tex = await bakeMaterials(view.renderer, { terrainSize: tier.texTerrain, objectSize: tier.texObject });
   const mats = makeMaterials(tex, ctex);
   await propsP;
@@ -161,6 +175,7 @@ async function boot() {
   await rockP;
   await scanP;
   await beastP;
+  stopCount?.();
   Object.assign(mats, vkMaterials() || {}, rockMaterials() || {}, scanMaterials() || {});
   await say('🌫️ 섬의 지형을 그리는 중…');
   const ground = createTerrain(view.scene, { terrain: game.terrain, region, tier, tex });
@@ -826,6 +841,11 @@ async function boot() {
         break;
       }
       case 'perf': perf.toggle(); hud.settings.perf = perf.on; break;
+      case 'style':
+        if (v === hud.settings.style) break;
+        save();
+        try { switchStyle(v); } catch { hud.toast('이 브라우저에서는 설정을 저장할 수 없다', 'warn'); }
+        break;
       case 'gfx': {
         setChosenTier(v);
         applyTier(v === 'auto' ? startTier(touch) : TIERS[v]);
@@ -907,13 +927,14 @@ async function boot() {
     hud.settings.gfxNow = `${t.label} 화질`;
   }
   hud.settings.gfx = chosenTier();
+  hud.settings.style = REAL ? 'real' : 'old';
   actorsView.setDetail(tier.charNear ?? 22);
   hud.settings.body = playerBody();
   hud.settings.gfxNow = `${tier.label} 화질`;
   const tuner = createAutoTuner((next, fps, dir) => {
     applyTier(next);
     if (dir === 'up') hud.toast(`그래픽카드에 여유가 있어(${Math.round(fps)}fps) 화질을 '${next.label}'으로 올렸다. 풀·지형 세밀도는 다음에 열 때 오른다.`, 'good');
-    else hud.toast(`화면이 버거워 보여(${Math.round(fps)}fps) 화질을 '${next.label}'으로 낮췄다. 설정에서 바꿀 수 있다.`, 'info');
+    else hud.toast(`화면이 버거워 보여(${Math.round(fps)}fps) 화질을 '${next.label}'으로 낮췄다. ${REAL && next.rank <= 1 ? '설정에서 예전 그래픽으로 바꾸면 훨씬 가볍다.' : '설정에서 바꿀 수 있다.'}`, 'info');
   });
   const perf = createPerf(view.renderer, { tierLabel: () => `${liveTier.label} 화질`, onGpu: (ms) => tuner.gpu(ms) });
   window.__mist.perf = perf;

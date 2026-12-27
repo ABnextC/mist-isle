@@ -334,7 +334,7 @@ function terrainMaterial(tex, paths, canopy, tier, zone = [1e9, 10], zone2 = nul
           vec2 dx = gDX / tile;
           vec2 dy = gDY / tile;
           ${anti ? `
-          float l = k * 8.0;
+          float l = k * ${REAL ? '15.0' : '8.0'};
           float ia = floor(l);
           float f = fract(l);
           vec2 oa = sin(vec2(3.0, 7.0) * ia);
@@ -343,7 +343,15 @@ function terrainMaterial(tex, paths, canopy, tier, zone = [1e9, 10], zone2 = nul
           vec4 A2 = textureGrad(tTerA, vec3(uv + ob, layer), dx, dy);
           float b = smoothstep(0.25, 0.75, f + (A2.a - A1.a) * 0.4);
           A = mix(A1, A2, b);
-          N = mix(textureGrad(tTerN, vec3(uv + oa, layer), dx, dy), textureGrad(tTerN, vec3(uv + ob, layer), dx, dy), b);` : `
+          N = mix(textureGrad(tTerN, vec3(uv + oa, layer), dx, dy), textureGrad(tTerN, vec3(uv + ob, layer), dx, dy), b);
+          ${REAL ? `// 멀리서는 무늬 한 장이 몇 화소로 줄어 점무늬처럼 되풀이된다: 돌려서 크게 깐 결을 섞는다(v3.85)
+          float fd = smoothstep(6.0, 32.0, distance(vWPos, cameraPosition));
+          if (fd > 0.01) {
+            mat2 rot = mat2(0.8, -0.6, 0.6, 0.8);
+            vec4 B = textureGrad(tTerA, vec3(rot * uv / 5.3 + 0.37, layer), rot * dx / 5.3, rot * dy / 5.3);
+            A = mix(A, B, 0.62 * fd);
+            N.xy = mix(N.xy, vec2(0.5), 0.55 * fd);
+          }` : ''}` : `
           A = textureGrad(tTerA, vec3(uv, layer), dx, dy);
           N = textureGrad(tTerN, vec3(uv, layer), dx, dy);`}
         }
@@ -364,7 +372,7 @@ function terrainMaterial(tex, paths, canopy, tier, zone = [1e9, 10], zone2 = nul
         float m1 = fbm3(xz * 0.045);
         float m2 = fbm3(xz * 0.21 + 11.0);
         float m3 = fbm3(xz * 0.13 + 23.0);
-        float kv = fbm3(xz * 0.07 + 5.0);
+        float kv = fbm3(xz * ${REAL ? '0.16' : '0.07'} + 5.0);
         vec2 auv = (xz - uArea.xy) / uArea.z;
         vec4 pathT = texture2D(tPath, auv);
         float path = pathT.r;

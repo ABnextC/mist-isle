@@ -42,8 +42,8 @@ export async function loadHeads(kinds) {
       const pk = await loadPack(DIR + 'hd_' + k);
       const n = Object.keys(pk.meshes).filter((x) => x.startsWith('brow')).length;
       const brows = k === 'm' ? ['eyebrow009', 'eyebrow003', 'eyebrow001'] : ['eyebrow001', 'eyebrow003', 'eyebrow006'];
-      const [skin, lash, eye, ...bt] = await Promise.all([tex(`hd_${k}_s0`), tex(k === 'f' ? 'hl_2' : 'hl_1'), tex('he_brown'), ...brows.slice(0, n).map((b) => tex('hb_' + b))]);
-      out[k] = { pk, skin, lash, eye, brows: bt };
+      const [skin, lash, eye, teeth, ...bt] = await Promise.all([tex(`hd_${k}_s0`), tex(k === 'f' ? 'hl_2' : 'hl_1'), tex('he_brown'), tex('ht_teeth'), ...brows.slice(0, n).map((b) => tex('hb_' + b))]);
+      out[k] = { pk, skin, lash, eye, teeth, brows: bt };
     } catch (e) {
       console.warn('실사 머리를 못 읽음', k, e);
     }
@@ -165,7 +165,7 @@ export function hatMaterial(kind, color) {
         diffuseColor.rgb *= mix( 0.85, hT.y * ( 0.7 + 0.35 * hT.x ), hNear );`)
       .replace('#include <normal_fragment_maps>', `
         { vec3 q0 = dFdx( - vViewPosition ), q1 = dFdy( - vViewPosition ), R1 = cross( q1, normal ), R2 = cross( normal, q0 );
-          float h = hT.x * 0.0011 * hNear, d = dot( q0, R1 ) ;
+          float h = hT.x * 0.0006 * hNear, d = dot( q0, R1 ) ;
           vec3 g = sign( d ) * ( dFdx( h ) * R1 + dFdy( h ) * R2 );
           normal = normalize( abs( d ) * normal - g ); }`);
   };
@@ -203,4 +203,50 @@ export function tailGeometry(len, k) {
   }
   g.computeVertexNormals();
   return g;
+}
+
+/** 이: 입 안이라 하늘빛을 거의 받지 않는다 */
+export function teethMaterial(map) {
+  return new THREE.MeshStandardMaterial({ map, color: 0xe6d6c2, roughness: 0.35, envMapIntensity: 0.15, side: THREE.DoubleSide });
+}
+
+// ── 표정(v3.87) ─────────────────────────────────────
+const EXPR = ['eOpen', 'eWide', 'eRound', 'eBrow', 'eFrown', 'eSad', 'ePain', 'smile'];
+/** 표정 상태: 목표값을 정하면 부드럽게 따라간다. 말할 때는 음절마다 입 모양이 바뀐다 */
+export function makeExpression(seed = 1) {
+  const now = Object.fromEntries(EXPR.map((k) => [k, 0]));
+  let t = seed * 7.3;
+  let syl = 0;
+  let shape = [0, 0, 0];
+  let beat = 0;
+  /** s: { talk 말하는 중, mood -1 언짢음 ~ 1 반가움, pain 0~1, fight 싸우는 중, down 쓰러짐 } */
+  return (dt, s) => {
+    t += dt;
+    const goal = { eOpen: 0, eWide: 0, eRound: 0, eBrow: 0, eFrown: 0, eSad: 0, ePain: 0, smile: 0 };
+    const mood = s.mood ?? 0.15;
+    goal.smile = Math.max(0, mood) * 0.75;
+    goal.eFrown = Math.max(0, -mood) * 0.7 + (s.fight ? 0.55 : 0);
+    goal.eSad = Math.max(0, -mood) * 0.25;
+    if (s.talk) {
+      syl -= dt;
+      if (syl <= 0) {
+        // 음절 하나: 0.11~0.23초. 여섯에 하나는 숨을 고르며 다문다
+        const r = hash(Math.floor(t * 97), 3), q = hash(Math.floor(t * 97), 5);
+        syl = 0.11 + 0.12 * r;
+        shape = q < 0.17 ? [0, 0, 0] : q < 0.5 ? [0.45 + 0.4 * r, 0.1, 0] : q < 0.76 ? [0.18 + 0.2 * r, 0.65, 0] : [0.22 + 0.15 * r, 0, 0.75];
+        if (hash(Math.floor(t * 97), 7) < 0.16) beat = 0.5; // 힘주는 말에 눈썹이 들린다
+      }
+      [goal.eOpen, goal.eWide, goal.eRound] = shape;
+      goal.smile *= 0.55;
+    }
+    beat = Math.max(0, beat - dt);
+    goal.eBrow = beat > 0 ? 0.5 : 0;
+    if (s.pain > 0) {
+      goal.ePain = 0.9 * s.pain; goal.eFrown = Math.max(goal.eFrown, 0.9 * s.pain); goal.eOpen = Math.max(goal.eOpen, 0.3 * s.pain); goal.smile = 0;
+    }
+    if (s.down) for (const k of EXPR) goal[k] = k === 'eOpen' ? 0.12 : 0;
+    const fast = 1 - Math.exp(-dt * 22), slow = 1 - Math.exp(-dt * 5);
+    for (const k of EXPR) now[k] += (goal[k] - now[k]) * (s.pain > 0 || k === 'eOpen' || k === 'eWide' || k === 'eRound' ? fast : slow);
+    return now;
+  };
 }

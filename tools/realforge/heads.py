@@ -150,6 +150,15 @@ class Proxy:
         return normals(P, t)[self.v]
 
 
+EXPR = {
+    'eOpen': {'mouth-open': 0.75}, 'eWide': {'mouth-retraction': 0.7, 'mouth-part-later': 0.3}, 'eRound': {'mouth-pursing': 0.8, 'mouth-protusion': 0.3},
+    'eBrow': {'eyebrows-left-up': 1, 'eyebrows-right-up': 1, 'eye-left-opened-up': 0.3, 'eye-right-opened-up': 0.3},
+    'eFrown': {'eyebrows-left-down': 1, 'eyebrows-right-down': 1, 'nose-compression': 0.5},
+    'eSad': {'eyebrows-left-inner-up': 1, 'eyebrows-right-inner-up': 1, 'mouth-depression': 0.6},
+    'ePain': {'mouth-upward-retraction': 0.8, 'mouth-depression-retraction': 0.5, 'nose-left-elevation': 0.6, 'nose-right-elevation': 0.6},
+}
+
+
 def head_shape(k):
     """실제 사람 평균(다듬지 않음)과 나이·생김새 모프. 돌려주는 값은 MakeHuman 자리(1 = 10cm)"""
     s = 'male' if k == 'm' else 'female'
@@ -161,6 +170,9 @@ def head_shape(k):
     M = {}
     for name, u in (('blinkL', 'eye-left-closure'), ('blinkR', 'eye-right-closure'), ('smile', 'mouth-corner-puller')):
         M[name] = target(f'expression/units/caucasian/{u}')
+    # 표정과 말할 때 입 모양(v3.87)
+    for name, us in EXPR.items():
+        M[name] = sum(target(f'expression/units/caucasian/{u}') * w for u, w in us.items())
     for name, (up, dn, amp) in FACE.items():
         M[name] = (sum(target(n) * w for n, w in up) - sum(target(n) * w for n, w in dn)) * amp * 0.5
     M['rOld'] = uni['old'] + rc['caucasian', 'old'] - uni['young'] - rc['caucasian', 'young']
@@ -250,6 +262,8 @@ def build(k):
         spm = {}
         assert np.isfinite(p).all()
         for n2, d in M.items():
+            if mesh == 'hair' and n2 in EXPR:
+                continue
             q = toD(prox.at(base + d) - X)[prox.v]
             if (keep and n2 in keep) or np.abs(q).max() > thr:
                 spm[n2] = q
@@ -258,6 +272,7 @@ def build(k):
     piece('lashes', Proxy('proxies/eyelashes_eyelashes02.pack' if k == 'f' else 'proxies/eyelashes_eyelashes01.pack'), False, keep=BASEM)
     for i, b in enumerate(BROWS[k]):
         piece(f'brow{i}', Proxy(f'proxies/eyebrows_{b}.pack'), False)
+    piece('teeth', Proxy('proxies/teeth_teeth_base.pack'), False)
     # 눈: 흰자·홍채(안쪽으로 오목)와 투명한 각막을 나눈다
     ey = Proxy('proxies/eyes_high-poly.pack')
     X = toG(ey.at(base))

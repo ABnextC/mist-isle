@@ -12,6 +12,7 @@ import { tickLerp } from './interp.js';
 import { workSpots, npcPos } from '../../core/world.js';
 import { accompanying } from '../../core/systems/allies.js';
 import { makeActorModel } from './models/actor.js';
+import { makeExpression } from './models/realhead.js';
 import { makeMount } from './models/mounts.js';
 import { poseMount } from './mount-pose.js';
 import { loadClips, clips as animClips, sample as animSample, sampleOnce as animOnce, sampleTool, hasClip, blend as animBlend, smoothstep, NB } from './anim.js';
@@ -141,8 +142,11 @@ export function createActorsView(scene, game, hf, camera = null) {
   }
 
   // 눈 깜빡임과 눈동자: 2~5초마다 깜빡, 1~3초마다 시선이 조금 옮겨 간다
-  function face(v, dt) {
+  const speech = { npc: null, left: 0, mood: 0.35 }; // 지금 나와 말하는 사람(v3.87)
+  function face(v, dt, a) {
     const m = v.m;
+    const down = a.cb?.downUntil > game.state.t;
+    const near = speech.npc && a.npc === speech.npc;
     v.blinkIn -= dt;
     if (v.blinkIn <= 0 && v.blink < 0) {
       v.blink = 0;
@@ -154,14 +158,22 @@ export function createActorsView(scene, game, hf, camera = null) {
       b = Math.sin(Math.min(1, v.blink) * Math.PI);
       if (v.blink >= 1) v.blink = -1;
     }
+    if (REAL && down) b = 1; // 쓰러지면 눈을 감는다
     if (REAL) b = 0.1 + 0.9 * b; // 눈꺼풀이 홍채 위를 살짝 덮는다
     m.setMorph('blinkL', b);
     m.setMorph('blinkR', b);
-    m.setMorph('smile', REAL ? 0 : m.kind === 'f' ? 0.22 : 0.1); // v3.41 기본은 살짝 웃는 얼굴(굳은 표정이면 정이 안 간다)
+    if (REAL && m.hasExpression) {
+      if (camera && camera.position.distanceTo(v.pos) < 14) {
+        v.expr ||= makeExpression(a.look?.seed ?? 2);
+        const e = v.expr(dt, { talk: near && speech.left > 0, mood: near ? speech.mood : 0.12, pain: v.hurtT < 0.6 ? 1 - v.hurtT / 0.6 : 0, fight: !!a.cb?.act || !!a.cb?.block, down });
+        for (const k in e) m.setMorph(k, e[k]);
+      }
+    } else m.setMorph('smile', REAL ? 0 : m.kind === 'f' ? 0.22 : 0.1); // v3.41 기본은 살짝 웃는 얼굴(굳은 표정이면 정이 안 간다)
     v.gazeIn -= dt;
     if (v.gazeIn <= 0) {
       v.gazeIn = 0.8 + Math.random() * 2.4;
-      v.gazeTo.set((Math.random() - 0.5) * 0.36, (Math.random() - 0.5) * 0.16);
+      const gz = near ? 0.2 : 1; // 말할 때는 상대에게 눈을 둔다
+      v.gazeTo.set((Math.random() - 0.5) * 0.36 * gz, (Math.random() - 0.5) * 0.16 * gz);
     }
     v.gaze.lerp(v.gazeTo, 1 - Math.exp(-dt * 18));
     for (const e of m.eyes) e.rotation.set(-v.gaze.y, v.gaze.x, 0);
@@ -634,6 +646,51 @@ export function createActorsView(scene, game, hf, camera = null) {
     v.m.hips.position.y -= 0.025 * k;
   }
 
+  // 고개(v3.87): 서 있는 동작이 땅을 보고 있어 모자가 얼굴을 가렸다. 앞을 보게 들고, 말할 때는 상대 얼굴을 본다
+  const hF = new THREE.Vector3();
+  const hT = new THREE.Vector3();
+  const hQ = new THREE.Quaternion();
+  const hP = new THREE.Quaternion();
+  const AY = new THREE.Vector3(0, 1, 0);
+  function headUp(v, dt, a, free) {
+    const m = v.m;
+    if (!m.hasExpression) return;
+    const on = free && !(a.cb?.downUntil > game.state.t) ? 1 - 0.6 * (v.wMove || 0) : 0;
+    v.headK = damp(v.headK || 0, on, 1 - Math.exp(-dt * 6));
+    if (v.headK < 0.01) return;
+    const { head, neck } = m.bones;
+    m.root.updateMatrixWorld(true);
+    // 몸 기준으로 지금 얼굴이 보는 쪽
+    head.getWorldQuaternion(hQ);
+    m.root.getWorldQuaternion(hP).invert();
+    hF.set(0, 0, 1).applyQuaternion(hQ).applyQuaternion(hP);
+    let pitch = -0.02;
+    let yaw = Math.atan2(hF.x, hF.z);
+    const mate = speech.npc && a.npc === speech.npc ? views.get(game.pid || 'p1') : null;
+    if (mate) {
+      mate.m.bones.head.getWorldPosition(hT);
+      head.getWorldPosition(tmpV);
+      hT.sub(tmpV).applyQuaternion(hP);
+      pitch = Math.max(-0.35, Math.min(0.35, Math.atan2(hT.y, Math.hypot(hT.x, hT.z))));
+      yaw = Math.max(-0.7, Math.min(0.7, Math.atan2(hT.x, hT.z)));
+    }
+    const dp = Math.asin(Math.max(-1, Math.min(1, hF.y))) - pitch;
+    const dy = yaw - Math.atan2(hF.x, hF.z);
+    v.headP = damp(v.headP ?? dp, dp, 1 - Math.exp(-dt * 8));
+    v.headY = damp(v.headY || 0, dy, 1 - Math.exp(-dt * 8));
+    const right = hT.set(hF.z, 0, -hF.x).normalize();
+    // 목과 머리가 반씩 나눠 돈다(몸 기준 축을 뼈의 부모 축으로 옮긴다)
+    for (const b of [neck, head]) {
+      if (!b) continue;
+      m.root.getWorldQuaternion(hP);
+      b.parent.getWorldQuaternion(hQ).invert().multiply(hP); // 몸 → 부모
+      tmpQ.setFromAxisAngle(AY, v.headY * v.headK * 0.5).multiply(tmpQ2.setFromAxisAngle(right, v.headP * v.headK * 0.5));
+      hP.copy(hQ).invert();
+      b.quaternion.premultiply(hP).premultiply(tmpQ).premultiply(hQ);
+      b.updateMatrixWorld(true);
+    }
+  }
+
   // 손 동작(채집·전투·시전)을 모션 캡처 위에 섞는다. 달리면서 휘두르면 다리는 달리기를 따른다
   function overlay(v, p, mode, dt) {
     const m = v.m;
@@ -812,6 +869,7 @@ export function createActorsView(scene, game, hf, camera = null) {
   }
 
   function update(dt, t) {
+    speech.left = Math.max(0, speech.left - dt);
     const { state, data } = game;
     sweepT -= dt;
     if (sweepT <= 0) {
@@ -912,6 +970,7 @@ export function createActorsView(scene, game, hf, camera = null) {
         } else overlay(v, p, mode, dt);
         crossfade(v, act ? act.name : 'loco', dt);
         flinch(v, dt);
+        headUp(v, dt, a, !act && !work && !casting);
         v.m.showProp(act?.prop || null);
         if (skill || wDef || act?.prop) {
           const over = act && sampleTool(act.name, act.t, act.once, v.tov) ? v.tov : null;
@@ -929,7 +988,7 @@ export function createActorsView(scene, game, hf, camera = null) {
       } else pose(v, p);
       clothSway(v, dt, t);
       if (camera) v.m.lod(camera.position.distanceTo(v.pos), detailNear);
-      face(v, dt);
+      face(v, dt, a);
     }
   }
 
@@ -938,6 +997,8 @@ export function createActorsView(scene, game, hf, camera = null) {
     onEvent,
     rebuild,
     views,
+    // 대화창의 말이 바뀔 때마다: sec초 동안 입을 움직인다. npc가 null이면 대화가 끝난 것
+    speak(npc, sec = 0, mood = 0.35) { Object.assign(speech, { npc, left: sec, mood }); },
     takeStrikes: () => strikes.splice(0, strikes.length),
     setDetail(d) { detailNear = d; },
     setFar(d) { FAR_M = d; },

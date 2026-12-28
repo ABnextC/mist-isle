@@ -5,10 +5,11 @@ import * as THREE from 'three';
 import { rng, P, xf, merge, taperTube, bentPath, rockGeo, lathe, prep } from './build.js';
 import { addProp } from './props.js';
 import { addRock, realRocks } from './rockkit.js';
-import { addScan, addCrates } from './realkit.js';
+import { addScan, addCrates, scanReady } from './realkit.js';
 import { addVk, vkReady } from './vkit.js';
 import { crystalGeo } from '../gfx/crystal.js';
 import { emberBed } from './interior.js';
+import { cabbageGeo, chiliString, raspberryGeo, wickerGeo, addVeg } from './greens.js';
 import { realWreck, realShip, realBoat } from './realship.js';
 import { REAL } from '../gfx/real.js';
 
@@ -339,9 +340,17 @@ export function campfire() {
 
 
 // ── 진열 소품(v3.67) ── 좌판·작업대를 채운다. 따로 씨앗을 써서 원래 조각 자리는 그대로다
+// 실사(v3.94): 스캔에 없는 양배추·고추·산딸기·바구니는 greens.js가 빚고, 마늘·약초·생선은 nv_ 스캔을 쓴다
+const realFood = () => scanReady('nv_garlic');
 const PRODUCE = { apple: [0xb0302a, 0x9a2a24, 0x7f9a3a], pear: [0xc9b24a, 0xa9a040], onion: [0xc89a5a, 0xb88648], cabbage: [0x8aa25c, 0x7a9450], turnip: [0xe8dccb, 0xd8c8c0], plum: [0x5a2a5a, 0x6a3266] };
 // 채소·과일 한 알. 사과는 스캔이 있으면 그 자리에 스캔을 놓는다(난수는 그대로 쓴다)
 function produce(add, kind, g) {
+  if (kind === 'cabbage' && realFood()) {
+    g.computeBoundingBox();
+    const c = g.boundingBox.getCenter(new THREE.Vector3());
+    const s = Math.round(c.x * 977 + c.z * 631 + c.y * 353);
+    return void addVeg(add, cabbageGeo(((s % 5) + 5) % 5, (g.boundingBox.max.x - c.x) * 1.12), { x: c.x, y: c.y, z: c.z, ry: s, rx: Math.sin(s) * 0.5 });
+  }
   const scan = { apple: 'apple', onion: 'onion', pear: 'pear', turnip: 'potato' }[kind];
   if (scan) {
     g.computeBoundingBox();
@@ -352,6 +361,11 @@ function produce(add, kind, g) {
 }
 // 바구니: 짠 몸통에 과일·채소를 소복이
 function basket(add, R, x, y, z, kind = 'apple', r = 0.17, deep = 0.13) {
+  if (realFood()) {
+    addVeg(add, wickerGeo(Math.round(x * 31 + z * 17 + 90), r * 1.04, deep), { x, y, z });
+    heap(add, R, x, y + deep * 0.62, z, kind, r * 0.94, deep * 0.38);
+    return;
+  }
   const scan = addScan(add, 'basket', { x, y, z, sx: r / 0.19, sy: deep / 0.105, sz: r / 0.145 });
   if (scan) add('sack', cyl(r * 0.85, r * 0.8, 0.02, 14, { x, y: y + deep * 0.75, z }));
   else add('sack', lathe([[0, 0], [r * 0.8, 0], [r, deep * 0.6], [r * 1.05, deep], [r * 0.98, deep + 0.012], [0, deep + 0.012]], 14).translate(x, y, z));
@@ -366,6 +380,39 @@ function basket(add, R, x, y, z, kind = 'apple', r = 0.17, deep = 0.13) {
     produce(add, kind, P(new THREE.SphereGeometry(big * (0.85 + R() * 0.3), 7, 5), cols[Math.floor(R() * cols.length)], { x: x + Math.cos(a) * d, y: y + deep + big * 0.4 + hy, z: z + Math.sin(a) * d, sy: kind === 'onion' ? 1.1 : 0.9 }));
   }
 }
+// 먹거리 한 알의 반지름과 스캔
+const FOOD = { apple: [0.04, 'nv_apple', 0.95], pear: [0.036, 'pear', 0.84], onion: [0.036, 'onion', 1], turnip: [0.04, 'potato', 1], cabbage: [0.078] };
+function food(add, kind, p, i, R) {
+  const [r, scan, s] = FOOD[kind];
+  if (kind === 'cabbage') return void addVeg(add, cabbageGeo(i % 5, r * (0.92 + R() * 0.16)), { x: p.x, y: p.y + r * 0.85, z: p.z, ry: R() * 6.28, rx: (R() - 0.5) * 0.7 });
+  addScan(add, scan, { x: p.x, y: p.y + (kind === 'turnip' ? r : 0), z: p.z, ry: R() * 6.28, rx: (kind === 'turnip' ? 1.45 : 0) + (R() - 0.5) * 0.5, rz: (R() - 0.5) * 0.4, s: s * (0.92 + R() * 0.16) });
+}
+// 둥근 그릇에 소복이: 바깥 고리부터 채우고 위로 갈수록 좁힌다. 아래층이 받쳐 떠 보이지 않는다
+function heap(add, R, x, y, z, kind, r, rise) {
+  add('sack', cyl(r * 0.97, r * 0.9, 0.02, 20, { x, y: y - 0.01, z }));
+  const q = FOOD[kind][0];
+  let i = 0;
+  for (let k = 0, w = r - q; w > -q * 0.6; k++, w -= q * 1.15) {
+    const n = w < q * 0.7 ? 1 : Math.floor((Math.PI * 2 * w) / (q * 2.02));
+    for (let j = 0; j < n; j++) {
+      const a = ((j + k * 0.5) / n) * Math.PI * 2 + k;
+      food(add, kind, V(x + (n > 1 ? Math.cos(a) * w : 0), y + k * q * 0.75 + rise * 0.1, z + (n > 1 ? Math.sin(a) * w : 0)), i++, R);
+    }
+  }
+}
+// 네모 상자에 줄 맞춰: 아래층을 채운 뒤 틈 위에 성기게 한 층 더
+function pack(add, R, kind, w, d, at) {
+  const q = FOOD[kind][0] * 2.05;
+  const nx = Math.floor(w / q);
+  const nz = Math.max(2, Math.floor(d / q));
+  let i = 0;
+  for (let l = 0; l < 2; l++) for (let a = 0; a < nx - l; a++) for (let b = 0; b < nz - l; b++) {
+    const skip = R();
+    const [ja, jb] = [R() - 0.5, R() - 0.5];
+    if (l && skip < 0.45) continue;
+    food(add, kind, at(((a + l * 0.5 + 0.5) / nx - 0.5) * w + ja * q * 0.12, l * q * 0.62, ((b + l * 0.5 + 0.5) / nz - 0.5) * d + jb * q * 0.12), i++, R);
+  }
+}
 // 낮은 진열 상자: 앞으로 기울인 상자에 채소를 가득
 function displayCrate(add, R, x, z, kind, ry = 0) {
   const t = { x, z, ry };
@@ -375,6 +422,7 @@ function displayCrate(add, R, x, z, kind, ry = 0) {
   for (const sx of [-1, 1]) add('planksDark', xf(box(0.04, 0.36, D, { x: sx * (W / 2 - 0.02), y: 0.2 }), t));
   add('planksDark', xf(box(W, 0.18, 0.04, { y: 0.4, z: D / 2 - 0.02 }), t));
   add('planksDark', xf(box(W, 0.1, 0.04, { y: 0.3, z: -D / 2 + 0.02 }), t));
+  if (realFood()) return void pack(add, R, kind, W - 0.09, D - 0.09, (lx, ly, lz) => V(x + lx * Math.cos(ry) + lz * Math.sin(ry), 0.345 - lz * 0.25 + ly, z - lx * Math.sin(ry) + lz * Math.cos(ry)));
   const cols = PRODUCE[kind];
   const big = kind === 'cabbage' ? 0.08 : 0.045;
   for (let i = 0; i < (kind === 'cabbage' ? 8 : 26); i++) {
@@ -385,6 +433,16 @@ function displayCrate(add, R, x, z, kind, ry = 0) {
 }
 // 매단 다발: 들보에서 늘어뜨린 마늘·약초·말린 고추
 function hangBundle(add, R, x, y, z, kind = 'herb', len = 0.45) {
+  if (realFood()) {
+    const s = Math.round(x * 40 + 200);
+    const body = kind === 'herb' ? 0.1 : 0.36;
+    add('rope', cyl(0.005, 0.005, len * 0.5 + body, 5, { x, y: y - (len * 0.5 + body) / 2, z }));
+    const y0 = y - len * 0.5;
+    if (kind === 'herb') addScan(add, s % 2 ? 'nv_rosemary' : 'nv_oregano', { x, y: y0 - 0.16, z, ry: s, s: s % 2 ? 1.15 : 1.45 }, { rz: Math.PI / 2 });
+    else if (kind === 'chili') addVeg(add, chiliString(s, 10), { x, y: y0, z, ry: s });
+    else for (let i = 0; i < 9; i++) addScan(add, 'nv_garlic', { x: x + Math.cos(i * 2.3 + s) * 0.027, y: y0 - 0.06 - i * 0.034, z: z + Math.sin(i * 2.3 + s) * 0.027, ry: i * 2.1, rx: Math.sin(i * 2.3 + s) * 0.5, rz: -Math.cos(i * 2.3 + s) * 0.5, s: 1.15 });
+    return;
+  }
   add('rope', cyl(0.006, 0.006, len, 3, { x, y: y - len / 2, z }));
   if (kind === 'herb') {
     for (let i = 0; i < 4; i++) add('fern', P(new THREE.ConeGeometry(0.06, 0.28, 5), 0x6f8f4a, { x: x + (R() - 0.5) * 0.06, y: y - len - 0.08, z: z + (R() - 0.5) * 0.06, rx: Math.PI }));
@@ -471,8 +529,18 @@ export function market() {
     add('iron', cyl(0.1, 0.075, 0.025, 14, { x: 0.72 + dx, y: 1.155, z: 0.5 }));
   }
   // 산딸기 바구니
-  add('sack', lathe([[0, 0], [0.14, 0], [0.18, 0.05], [0.2, 0.14], [0.19, 0.15]], 12).translate(0.05, 0.91, 0.62));
-  for (let i = 0; i < 9; i++) add('berry', P(new THREE.SphereGeometry(0.035, 6, 5), 0xa3182f, { x: 0.05 + (R() - 0.5) * 0.2, y: 1.05 + R() * 0.03, z: 0.62 + (R() - 0.5) * 0.2 }));
+  if (realFood()) {
+    addVeg(add, wickerGeo(11, 0.15, 0.09), { x: 0.05, y: 0.91, z: 0.62 });
+    add('sack', cyl(0.14, 0.13, 0.02, 18, { x: 0.05, y: 0.965, z: 0.62 }));
+    for (let i = 0; i < 64; i++) {
+      const a = i * 2.39996;
+      const d = Math.sqrt((i + 0.5) / 64) * 0.13;
+      addVeg(add, raspberryGeo(i % 7, 0.0145 + (i % 3) * 0.001), { x: 0.05 + Math.cos(a) * d, y: 0.988 + (1 - (d / 0.13) ** 2) * 0.04, z: 0.62 + Math.sin(a) * d, rx: Math.sin(i * 7) * 0.9, rz: Math.cos(i * 5) * 0.9 });
+    }
+  }
+  const berries = realFood() ? 0 : 9;
+  if (berries) add('sack', lathe([[0, 0], [0.14, 0], [0.18, 0.05], [0.2, 0.14], [0.19, 0.15]], 12).translate(0.05, 0.91, 0.62));
+  for (let i = 0; i < berries; i++) add('berry', P(new THREE.SphereGeometry(0.035, 6, 5), 0xa3182f, { x: 0.05 + (R() - 0.5) * 0.2, y: 1.05 + R() * 0.03, z: 0.62 + (R() - 0.5) * 0.2 }));
   // 뒤쪽 짐: 상자·통·자루
   crate(add, 0.6, { x: -0.85, y: 0.3, z: -0.45 });
   crate(add, 0.45, { x: -0.8, y: 0.83, z: -0.45, ry: 0.4 });
@@ -658,8 +726,17 @@ function kitchen() {
   add('soup', cyl(0.28, 0.28, 0.02, 16, { y: 0.86 }));
   add('iron', cyl(0.006, 0.006, 0.65, 3, { y: 1.22 }));
   add('planks', box(1.3, 0.07, 0.6, { x: 1.4, y: 0.85, z: 0.2, ry: -0.4 }));
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add('planksDark', box(0.07, 0.82, 0.07, { x: 1.4 + sx * 0.55 * Math.cos(0.4) + sz * 0.25 * Math.sin(0.4), y: 0.41, z: 0.2 + sz * 0.25 * Math.cos(0.4) - sx * 0.55 * Math.sin(0.4) }));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add('planksDark', box(0.07, 0.82, 0.07, { x: 1.4 + sx * 0.55 * Math.cos(0.4) - sz * 0.25 * Math.sin(0.4), y: 0.41, z: 0.2 + sz * 0.25 * Math.cos(0.4) + sx * 0.55 * Math.sin(0.4), ry: -0.4 }));
   for (let i = 0; i < 3; i++) add('clay', lathe([[0, 0], [0.09, 0], [0.12, 0.06], [0.13, 0.1], [0.11, 0.1]], 12).translate(1.2 + i * 0.25, 0.89, 0.25 - i * 0.1));
+  if (realFood()) { // 손질하던 도마와 당근·버섯(v3.94). 식탁 축을 따라 놓는다
+    const on = (n, lx, lz, ry, y = 0, k = 1) => addScan(add, n, { x: 1.4 + lx * Math.cos(0.4) - lz * Math.sin(0.4), y: 0.885 + y, z: 0.2 + lx * Math.sin(0.4) + lz * Math.cos(0.4), ry, s: k });
+    on('nv_board', 0.3, 0.02, -0.3);
+    for (const [lx, lz, ry] of [[0.24, 0.03, 1.1], [0.3, -0.02, 1.35], [0.27, 0.07, 1.0]]) on('nv_carrot', lx, lz, ry, 0.026, 1.1);
+    on('nv_mushroom', 0.42, 0.02, 0.4, 0.026, 1.2);
+    on('nv_mushroom', 0.45, 0.07, 2.2, 0.026);
+    on('nv_loaf', -0.5, 0.16, 0.7, 0, 1.4);
+    on('nv_pitcher', 0.56, -0.18, 0.9);
+  }
   woodpile(add, R, { x: -1.2, z: 0.2, ry: 0.4 });
   // 진열(v3.67): 채소 바구니, 곡식 자루, 말리는 생선 걸이, 항아리
   const RV = rng(3567);
@@ -672,6 +749,7 @@ function kitchen() {
   for (let i = 0; i < 5; i++) {
     const x = -0.95 + i * 0.22;
     add('rope', cyl(0.005, 0.005, 0.15, 3, { x, y: 1.47, z: -1.2 }));
+    if (addScan(add, 'nv_trout', { x, y: 1.21, z: -1.2, ry: 0.3 + (i % 3) * 0.25, s: 0.85 }, { rx: Math.PI / 2 })) continue; // 꼬리를 묶어 매단 송어(v3.94)
     add('fishSilver', P(new THREE.SphereGeometry(0.07, 8, 6), 0xffffff, { x, y: 1.22, z: -1.2, sy: 2.4, sx: 0.45 }));
   }
   jars(add, RV, -0.4, -0.75, 3);
@@ -756,7 +834,7 @@ function alembic() {
   // 선반과 약초
   add('planksDark', box(0.06, 1.6, 0.06, { x: 0.9, y: 0.8, z: 0.1 }));
   add('planks', box(0.55, 0.05, 0.3, { x: 0.9, y: 1.35, z: 0.1 }));
-  for (let i = 0; i < 3; i++) add('fern', P(new THREE.ConeGeometry(0.07, 0.32, 5), 0x6f8f4a, { x: 0.74 + i * 0.15, y: 1.16, z: 0.1, rx: Math.PI }));
+  for (let i = 0; i < 3; i++) if (!addScan(add, i % 2 ? 'nv_oregano' : 'nv_rosemary', { x: 0.74 + i * 0.15, y: 1.16, z: 0.1, ry: i * 2 + 1, s: 1.1 }, { rz: Math.PI / 2 })) add('fern', P(new THREE.ConeGeometry(0.07, 0.32, 5), 0x6f8f4a, { x: 0.74 + i * 0.15, y: 1.16, z: 0.1, rx: Math.PI }));
   fx.fires.push({ p: V(-0.25, 1.02, 0), s: 0.22 });
   fx.lights.push({ kind: 'torch', p: V(-0.25, 1.25, 0) });
   return { parts, fx };
@@ -1116,7 +1194,7 @@ export function watchtower() {
   add('iron', lathe([[0, 0], [0.12, 0.02], [0.15, 0.14], [0.13, 0.16], [0, 0.1]].map(([r, y]) => [r * R0, y * R0]), REAL ? 28 : 10).translate(fx0, fy0, fx0));
   if (realRocks()) {
     emberBed(add, fx0, fy0 + 0.13, fx0, 0.32, 0.32, true);
-    add('iron', taperTube([V(w * 0.92, fy0 - 0.3, w * 0.92), V(w * 1.15, fy0 - 0.12, w * 1.15), V(fx0, fy0 + 0.02, fx0)], [0.025, 0.02], { radial: 7, vScale: 1 }));
+    add('iron', taperTube([V(w * 0.92, fy0 - 0.3, w * 0.92), V(w * 1.15, fy0 - 0.12, w * 1.15), V(fx0, fy0 + 0.02, fx0)], [0.025, 0.022, 0.02], { radial: 7, vScale: 1 }));
   }
   return { parts, fx };
 }

@@ -449,6 +449,7 @@ export function makeMaterials(tex, ctex) {
     cloth: plainMaterial(0xd8cfb8, { roughness: 0.95, side: THREE.DoubleSide }),
     painted: plainMaterial(0xffffff, { roughness: 0.6, vertexColors: true }),
     berry: plainMaterial(0xffffff, { roughness: 0.28, vertexColors: true }),
+    veg: plainMaterial(0xffffff, { roughness: 0.62, vertexColors: true, side: THREE.DoubleSide }), // 채소·고추·버들 바구니(v3.94)
     mushroom: plainMaterial(0xffffff, { roughness: 0.62, vertexColors: true }),
     coal: plainMaterial(0x1a1410, { roughness: 0.9, emissive: 0xff5a10, emissiveIntensity: 1.5 }),
     glass: new THREE.MeshPhysicalMaterial({ color: 0xfff1c8, roughness: 0.08, metalness: 0, transmission: 0, emissive: 0xffc56a, emissiveIntensity: 0.05 }),
@@ -488,7 +489,7 @@ export function makeMaterials(tex, ctex) {
   m.plasterTint = m.plaster;
   m.wreckWood = boxMaterial(tex.driftwood, { scale: 1.5, tint: 0x8a7a66 });
   // 카메라와 나 사이 마을 물체(기둥·깃발·탑·가로등·벽)를 점무늬로 비운다(v3.69). 카메라 2.8m 안(v3.72: 1.4m는 탑·큰 벽이 화면을 덮었다)은 비운다
-  for (const k of ['planks', 'planksDark', 'plaster', 'stone', 'shingle', 'shingleWood', 'woodBox', 'barkDark', 'birch', 'iron', 'metal', 'copperMetal', 'cloth', 'clothRed', 'clothDyed', 'clothBlue', 'clothGreen', 'sailBlack', 'rope', 'painted', 'sack', 'leather', 'clay']) {
+  for (const k of ['planks', 'planksDark', 'plaster', 'stone', 'shingle', 'shingleWood', 'woodBox', 'barkDark', 'birch', 'iron', 'metal', 'copperMetal', 'cloth', 'clothRed', 'clothDyed', 'clothBlue', 'clothGreen', 'sailBlack', 'rope', 'painted', 'sack', 'leather', 'clay', 'veg', 'soup']) {
     if (m[k]) addNearFade(m[k], { near: [0.8, 2.8, 3.5, 6.0, 0.35, 0.5] });
   }
   return m;

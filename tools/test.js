@@ -5185,6 +5185,20 @@ test('실내 창과 불(v3.91): 유리·숯 재질이 있고, 벽 구멍 크기�
   }
 });
 
+test('수정·파수꾼·촛불(v3.92): 재질과 불빛이 이어져 있고, 눈은 방 안에 안 내린다', () => {
+  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  const town = read('../client/game/models/town.js');
+  const heart = town.slice(town.indexOf('export function heartCrystal'), town.indexOf('// 해든의 채굴 장치'));
+  ok(heart.includes('crystalGeo(') && !heart.includes('OctahedronGeometry'), '심장은 팔면체가 아니라 육각 수정');
+  ok(!heart.includes('Math.random'), '모양은 늘 같다(정해진 난수)');
+  ok(read('../client/game/gfx/materials.js').includes('crystal: crystalMaterial('), '수정 재질');
+  const c = read('../client/game/models/creatures.js');
+  for (const k of ['fire', 'frost', 'storm']) ok(c.includes(`guardian(seed, '${k}'`) && read('../client/game/models/realbeasts.js').includes(`  ${k}: [`), `파수꾼 ${k}`);
+  const tv = read('../client/game/town-view.js');
+  ok(/show: \(\) => H\.decor1\.visible/.test(tv), '다락을 감추면 다락 초도 끈다');
+  ok(tv.includes('roomsNear') && read('../client/game/main.js').includes('particles.setRooms(townView.roomsNear('), '지붕 자리를 눈에 알린다');
+});
+
 test('마을 키트(v3.53): village.glb 모듈·재질 열쇠·질감, 집·내부 모형이 부르는 모듈, 크기 한도', () => {
   const dir = new URL('../client/assets/village/', import.meta.url);
   const buf = readFileSync(new URL('village.glb', dir));

@@ -49,6 +49,8 @@ export const gaitWeight = (sp) => Math.min(1, sp / 0.6);
 const SIT_PITCH = 0.55;
 const lerp = (a, b, k) => a + (b - a) * k;
 
+const STONE_EYE = [0.58, 0.92, 1];
+
 export function createMobsView(scene, game, hf, overlay, { posOf = null, wakeHint = null, hides = null } = {}) {
   const views = new Map();
   const tmp = new THREE.Vector3();
@@ -90,6 +92,8 @@ export function createMobsView(scene, game, hf, overlay, { posOf = null, wakeHin
     const W = window.innerWidth;
     const H = window.innerHeight;
     const seen = new Set();
+    flames.length = 0;
+    if (lights) lights.length = 0;
     for (const m of Object.values(state.mobs)) {
       const type = data.creatures[m.type];
       // 사람 모양 적(v0.5)은 actors-view가 그린다. 여기서는 체력 막대와 이름만
@@ -278,7 +282,7 @@ export function createMobsView(scene, game, hf, overlay, { posOf = null, wakeHin
       // 번쩍임: 맞으면 흰빛, 준비 동작이면 붉은빛이 깜빡인다
       v.flash = Math.max(0, v.flash - dt * 7);
       // 키트 짐승은 밝은 털이라 붉은빛이 몸 전체를 분홍으로 덮는다(v3.60): 절반 세기로
-      const tele = (winding ? 0.35 + 0.35 * Math.sin(t * 40) : 0) * (q.kit ? 0.5 : 1);
+      const tele = (winding ? 0.35 + 0.35 * Math.sin(t * 40) : 0) * (q.heat ? 0.14 : q.kit ? 0.5 : 1); // 파수꾼(v3.92)은 금의 빛으로 알린다. 온몸을 붉게 덮으면 돌이 분홍 플라스틱처럼 보인다
       const e0 = q.emis || ZERO3;
       q.m.emissive.setRGB(e0[0] + v.flash * 0.16 + tele * 0.34, e0[1] + v.flash * 0.15 + tele * 0.03, e0[2] + v.flash * 0.13 + tele * 0.02);
       const op = (q.alpha ?? 1) * v.fade * (q.float ? 1 - v.fall : 1);
@@ -505,7 +509,28 @@ export function createMobsView(scene, game, hf, overlay, { posOf = null, wakeHin
     const hint = !dead && v.wake < 0.05 && wakeHint?.(type) ? 0.3 + 0.12 * Math.sin(t * 2.2) : 0;
     // 몸을 일으키기 시작하면 바로 눈에 불이 들어온다
     const k = dead ? Math.max(0, 1 - v.fall * 1.5) * 0.15 : Math.max(Math.min(1, v.wake * 6) * (0.85 + 0.15 * Math.sin(t * 5)), hint);
-    q.glow.color.setRGB(0.18 + 0.4 * k, 0.2 + 0.72 * k, 0.22 + 0.78 * k);
+    const [er, eg, eb] = q.eye || STONE_EYE;
+    q.glow.color.setRGB(0.18 + (er - 0.18) * k, 0.2 + (eg - 0.2) * k, 0.22 + (eb - 0.22) * k);
+    if (q.heat) q.heat.value = dead ? Math.max(0, 1 - v.fall * 0.9) : 0.3 + 0.7 * Math.min(1, v.wake * 2) + (m.mode === 'windup' ? 0.35 + 0.35 * Math.sin(t * 40) : 0); // 잠든 채로도 금 속은 은은히 달아 있다. 덮치기 직전에는 금이 확확 밝아진다
+    if (q.mane && !dead && v.wake > 0.05) burn(v, q);
+  }
+
+  // 불 파수꾼의 갈기 불길과 몸에서 나는 빛(v3.92). 불길은 gfx/flames.js, 빛은 town-view.js의 불빛 풀이 그린다
+  const flames = [];
+  let lights = null;
+  function burn(v, q) {
+    const k = Math.min(1, v.wake * 2) * v.fade;
+    q.mane.forEach((o, i) => {
+      const e = (o.userData.e ||= { p: new THREE.Vector3(), s: 0, id: (i * 0.37) % 1 });
+      o.getWorldPosition(e.p);
+      e.s = o.userData.s * q.root.scale.x * k;
+      flames.push(e);
+    });
+    if (!lights) return;
+    const L = (v.light ||= { p: new THREE.Vector3(), range: 11, max: 14, always: 0.5, color: 0xff6a22, k: 1 });
+    L.p.set(v.pos.x, v.pos.y + 1.9, v.pos.z);
+    L.k = k;
+    lights.push(L);
   }
 
   // 약탈단 체력 막대: 다쳤거나 덤빌 때. 부두목·두목은 이름에 칭호
@@ -544,5 +569,5 @@ export function createMobsView(scene, game, hf, overlay, { posOf = null, wakeHin
     }
   }
 
-  return { update, onEvent, views, positionOf: (id) => views.get(id)?.pos };
+  return { update, onEvent, views, flames, shareLights: (list) => { lights = list; }, positionOf: (id) => views.get(id)?.pos };
 }

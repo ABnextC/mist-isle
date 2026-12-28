@@ -290,7 +290,8 @@ function wraith(seed) {
 const ellF = (rx, ry, rz, c, t = {}) => P(new THREE.IcosahedronGeometry(1, 1), c, { ...t, sx: rx, sy: ry, sz: rz });
 const cylF = (r0, r1, h, c, t = {}) => P(new THREE.CylinderGeometry(r1, r0, h, 7), c, t);
 const coneF = (r, h, c, t = {}) => P(new THREE.ConeGeometry(r, h, 5), c, t);
-function haetae(seed) {
+function haetae(seed, kind) {
+  if (REAL && kind) return realHaetae(seed, kind);
   if (REAL) return realHaetae(seed);
   const R0 = rng(seed);
   const stone = C(0xbfb7a5);
@@ -458,12 +459,12 @@ const MAKERS = { crab, deer, boar, wolf, mist_wolf: mistWolf, mist_wraith: wrait
   // 불과 서리 능선(v0.9): 기존 몸에 색을 입힌다(재질 색 × 꼭짓점 색)
   ash_wolf: (seed) => tint(wolf(seed), 0x6a625c, 0x3a1206, 1.08),
   frost_wolf: (seed) => tint(mistWolf(seed), 0xdfeaf6, 0x0a1622, 1.05),
-  fire_guardian: (seed) => tint(haetae(seed), 0x9a7466, 0x5a1a04, 1.12),
-  frost_guardian: (seed) => tint(haetae(seed), 0xd8e6f2, 0x123048, 1.12),
+  fire_guardian: (seed) => guardian(seed, 'fire', 0x9a7466, 0x5a1a04, 1.12),
+  frost_guardian: (seed) => guardian(seed, 'frost', 0xd8e6f2, 0x123048, 1.12),
   // 안개의 심장(v1.3)
   storm_wraith: (seed) => tint(wraith(seed), 0x8a90c8, 0x1a2a58, 1.12),
   storm_wolf: (seed) => tint(mistWolf(seed), 0x7a7ca0, 0x101a3a, 1.1),
-  gate_warden: (seed) => tint(haetae(seed), 0x9aa4c8, 0x1e3070, 1.2),
+  gate_warden: (seed) => guardian(seed, 'storm', 0x9aa4c8, 0x1e3070, 1.2),
   // 달무리 만(v3.6): 기존 몸에 푸른 달빛 색을 입힌다
   tide_wolf: (seed) => tint(mistWolf(seed), 0x9fb6c8, 0x0c2a3a, 1.08),
   moon_wraith: (seed) => tint(wraith(seed), 0xc8d8f0, 0x2a4a78, 1.15),
@@ -481,6 +482,11 @@ const MAKERS = { crab, deer, boar, wolf, mist_wolf: mistWolf, mist_wraith: wrait
   },
 };
 
+// 파수꾼(v3.92): 실사에서는 돌 자체가 다르고(realbeasts.js guardMat), 예전 그래픽에서는 해태에 색을 입힌다
+function guardian(seed, kind, color, emissive, scale) {
+  return REAL ? tint(haetae(seed, kind), 0xffffff, 0x000000, scale) : tint(haetae(seed), color, emissive, scale);
+}
+
 function tint(q, color, emissive, scale) {
   q.m.color.setHex(color);
   const e = new THREE.Color(emissive);
@@ -493,7 +499,7 @@ function tint(q, color, emissive, scale) {
 const KIT = {
   deer: ['deer', 1.6], wolf: ['wolf', 0.95, 0xc4b8a6, 0x000000],
   mist_wolf: ['wolf', 1.05, 0x9aa4b0, 0x000000],
-  ash_wolf: ['wolf', 1.03, 0x6a625c, 0x3a1206], frost_wolf: ['wolf', 1.1, 0xdfeaf6, 0x0a1622],
+  ash_wolf: ['wolf', 1.03, 0x6a625c, REAL ? 0x0c0402 : 0x3a1206], frost_wolf: ['wolf', 1.1, 0xdfeaf6, 0x0a1622],
   storm_wolf: ['wolf', 1.15, 0x7a7ca0, 0x101a3a], tide_wolf: ['wolf', 1.13, 0x9fb6c8, 0x0c2a3a],
   moon_stag: ['stag', 2.15, 0xd8e4f0, 0x1a3a5a],
   // 실사(2026-12-27)에서만 있는 몸(models/realfur.js shapeKit)

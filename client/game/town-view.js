@@ -3,11 +3,12 @@
 // 마을 사업이 끝나면(project.done) 짓는 자리를 걷고 작업대·건물을 세운다. 2단계 작업대엔 깃발을 단다.
 // 모닥불·대장간·횃불 불빛은 점광원 두 개를 돌려 쓴다(가까운 곳에만 켠다. 광원 수가 늘면 모든 재질이 무거워진다).
 
+import { REAL } from './gfx/real.js';
 import * as THREE from 'three';
 import { STATIONS, house, lighthouse, board, market, campfire, wreck, pier, lampPost, fence, bake, tent, cabin, site, pennant, torch,
   banner, palisade, crates, watchtower, shipBlack, chest, supply, papers, altar, pillar, arch, mural, rubble, brazier, towerOld, pump, heartCrystal, drillRig, waystone, stable } from './models/town.js';
 import { makeMount } from './models/mounts.js';
-import { homeKit } from './models/interior.js';
+import { homeKit, topOf } from './models/interior.js';
 import { furnitureModel } from './models/furniture.js';
 import { assignSlots, stationSlots } from '../../core/systems/interiors.js';
 
@@ -40,7 +41,8 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
   const lights = [];
   const spots = []; // 불빛 자리(점광원 풀이 가까운 것부터 맡는다)
   let beam = null;
-  const POOL = 2;
+  // 점광원 수. 실사(PC)는 화로·횃불에 더해 가까운 촛불 몇 자루까지 둘레를 밝힌다(v3.92)
+  const POOL = REAL ? 6 : 2;
   const pool = [];
   for (let i = 0; i < POOL; i++) {
     const pl = new THREE.PointLight(0xff9a48, 0, 14, 1.7);
@@ -91,7 +93,7 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
         beam.position.copy(p);
         scene.add(beam);
       } else {
-        const sp = { p, range: l.kind === 'forge' ? 9 : l.kind === 'torch' ? 8 : 14, max: l.kind === 'forge' ? 6 : l.kind === 'torch' ? 4 : 10, always: l.kind === 'forge' ? 0.35 : 0.15, off: false };
+        const sp = l.kind === 'crystal' ? { p, range: 15, max: 9, always: 0.35, color: 0x62c4ff, calm: true, off: false } : { p, range: l.kind === 'forge' ? 9 : l.kind === 'torch' ? 8 : 14, max: l.kind === 'forge' ? 6 : l.kind === 'torch' ? 4 : 10, always: l.kind === 'forge' ? 0.35 : 0.15, off: false };
         spots.push(sp);
         group.userData.spots.push(sp);
       }
@@ -252,6 +254,8 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
     const H = { b, small, root, base: grp(kitSet.base), roof: grp(kitSet.roof), slab: grp(kitSet.slab), stairs: grp(kitSet.stairs), decor0: grp(kitSet.decor0), decor1: grp(kitSet.decor1), walls: {}, fires: [], spots: [], candles: [], hearths: [] };
     for (const [side, w] of Object.entries(kitSet.walls)) H.walls[side] = { w0: grp(w.w0), w0low: grp(w.w0low), w1: grp(w.w1), w1low: grp(w.w1low) };
     root.updateMatrixWorld(true);
+    // 다락의 초(v3.92): 다락을 감춘 동안에는 불꽃도 끈다
+    for (const p of kitSet.decor1.fx?.candles || []) H.candles.push({ p: p.clone().applyMatrix4(root.matrixWorld), show: () => H.decor1.visible });
     for (const model of [kitSet.base, kitSet.decor0]) {
       for (const f of model.fx.fires) {
         const e = { p: f.p.clone().applyMatrix4(root.matrixWorld), s: f.s, low: !!f.low, fine: !!f.fine, off: false };
@@ -430,6 +434,11 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
       }
     }
   }
+  // 눈·꽃잎이 들어오면 안 되는 지붕 자리: 가까운 순(particles.js)
+  function roomsNear(x, z) {
+    return Object.values(homes).filter((h) => h.H).map(({ H }) => ({ x: H.b.x, z: H.b.z, rot: H.b.rot, hw: H.b.def.w / 2, hd: H.b.def.d / 2, top: H.root.position.y + topOf(H.b.def, H.b.tier) + 1.2, d: (H.b.x - x) ** 2 + (H.b.z - z) ** 2 }))
+      .sort((a, b) => a.d - b.d);
+  }
   syncHomes();
   syncFurniture();
   for (const t of ['house.buy', 'house.upgrade']) game.on(t, () => {
@@ -535,6 +544,8 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
 
   const windowMat = mats.window;
   const near = [];
+  const want = [];
+  const moving = []; // 움직이는 불빛(불 파수꾼). mobs-view가 채운다
   let pickT = 0;
   function update(time, night, dt, focus = null) {
     updateHomes();
@@ -562,34 +573,64 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
       const k = Math.max(always, night);
       l.intensity = max * k * dimK * (flicker ? 0.82 + 0.18 * Math.sin(time * 13 + l.position.x) * Math.sin(time * 7.7) : 1);
     }
-    // 불빛 풀: 0.3초마다 가장 가까운 불 자리를 고른다
+    // 불빛 풀: 0.3초마다 가장 가까운 불 자리를 고른다. 맡은 불은 그대로 두고, 밀려난 불은 서서히 꺼진 뒤 자리를 내준다(v3.92)
     pickT -= dt;
     if (focus && pickT <= 0) {
       pickT = 0.3;
       near.length = 0;
-      for (const sp of spots) {
+      for (const list of [spots, moving]) for (const sp of list) {
         if (sp.off) continue;
         const d = (sp.p.x - focus.x) ** 2 + (sp.p.z - focus.z) ** 2;
         if (d < 60 * 60) near.push({ sp, d: sp.pri ? Math.max(0, d - 100) : d }); // 벽난로는 10m 앞선 것으로 친다
       }
       near.sort((x, y) => x.d - y.d);
-      for (let i = 0; i < POOL; i++) {
-        const sp = near[i]?.sp;
-        pool[i].userData.sp = sp || null;
-        if (sp) {
-          pool[i].position.copy(sp.p);
-          pool[i].distance = sp.range;
+      want.length = 0;
+      for (const e of near.slice(0, REAL ? 3 : POOL)) want.push(e.sp);
+      if (REAL) {
+        // 남는 자리는 촛불에. 다른 층의 초는 바닥에 가려 있으니 뺀다
+        near.length = 0;
+        for (const c of candles) {
+          if (c.show && !c.show()) continue;
+          const d = (c.p.x - focus.x) ** 2 + (c.p.z - focus.z) ** 2;
+          const dy = c.p.y - focus.y;
+          if (d < 9 * 9 && dy > -0.6 && dy < 2.4) near.push({ sp: (c.sp ||= { p: c.p.clone().setY(c.p.y + 0.1), range: 4, max: 1.1, always: 0.6, color: 0xffa25a, candle: true }), d });
+        }
+        near.sort((x, y) => x.d - y.d);
+        for (const e of near) {
+          if (want.length >= POOL) break;
+          // 한 식탁의 초 둘은 하나로 친다
+          if (!want.some((o) => o.candle && o.p.distanceToSquared(e.sp.p) < 1)) want.push(e.sp);
         }
       }
     }
+    for (const pl of pool) if (pl.userData.sp && !want.includes(pl.userData.sp)) pl.userData.out = true;
+      else pl.userData.out = false;
+    for (const sp of want) {
+      if (pool.some((pl) => pl.userData.sp === sp)) continue;
+      const pl = pool.find((o) => !o.userData.sp);
+      if (!pl) continue;
+      Object.assign(pl.userData, { sp, k: 0, out: false });
+      pl.distance = sp.range;
+      pl.color.setHex(sp.color || 0xff9a48);
+    }
     for (const pl of pool) {
-      const sp = pl.userData.sp;
+      const u = pl.userData;
+      const sp = u.sp;
       if (!sp || sp.off) {
         pl.intensity = 0;
+        u.sp = null;
         continue;
       }
-      const k = Math.max(sp.always, night);
-      pl.intensity = sp.max * k * (0.82 + 0.18 * Math.sin(time * 13 + sp.p.x) * Math.sin(time * 7.7));
+      u.k = Math.min(1, Math.max(0, u.k + (u.out ? -dt : dt) * 5));
+      if (u.out && u.k === 0) {
+        pl.intensity = 0;
+        u.sp = null;
+        continue;
+      }
+      pl.position.copy(sp.p);
+      const k = Math.max(sp.always, night) * (sp.k ?? 1) * u.k;
+      const flick = sp.calm ? 0.9 + 0.1 * Math.sin(time * 0.9) : sp.candle ? 0.93 + 0.07 * Math.sin(time * 9.1 + sp.p.x * 5) * Math.sin(time * 5.3 + sp.p.z * 3) : 0.82 + 0.18 * Math.sin(time * 13 + sp.p.x) * Math.sin(time * 7.7);
+      pl.intensity = sp.max * k * flick;
     }
     if (beam) {
       beam.rotation.y = time * 0.5;
@@ -598,5 +639,5 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
     }
   }
 
-  return { update, fires, smokes, glows, candles, hearths, get indoor() { return indoorK; } };
+  return { update, fires, smokes, glows, candles, hearths, moving, roomsNear, get indoor() { return indoorK; } };
 }

@@ -3,6 +3,9 @@
 import * as THREE from 'three';
 import { rng } from './build.js';
 import { sculpt, E, K, noise3 } from './sculpt.js';
+import { mergeGeometries } from 'three-addons';
+import { G } from '../gfx/materials.js';
+import { crystalGeo, crystalMaterial } from '../gfx/crystal.js';
 
 const cache = {};
 const once = (key, make) => (cache[key] ||= baked[key] || make());
@@ -43,7 +46,7 @@ export function packSculpts() {
   let size = 0;
   const put = (arr) => { const at = size; const u = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength); out.push(u); size += u.length; const pad = (4 - (size % 4)) % 4; if (pad) { out.push(new Uint8Array(pad)); size += pad; } return at; };
   for (const [key, g] of Object.entries(cache)) {
-    if (!g.userData.sculpt) continue;
+    if (!g.userData?.sculpt) continue;
     const n = g.attributes.position.count;
     const attr = {};
     for (const [name, [T, w]] of Object.entries(SET)) {
@@ -82,17 +85,19 @@ float rbN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
 float rbF(vec3 p){ return rbN(p) * 0.5 + rbN(p * 2.03 + 1.7) * 0.27 + rbN(p * 4.1 + 5.1) * 0.15 + rbN(p * 8.3 + 2.2) * 0.08; }`;
 
 // 잔결 재질: body는 vRP(몸 좌표 m)에서 높이 h(m)와 색·거칠기를 정하는 GLSL. 높이 차로 법선을 흔든다
-function detail(base, key, body, { uv = false } = {}) {
+function detail(base, key, body, { uv = false, uniforms = null } = {}) {
   const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, metalness: 0, emissive: 0x000000, ...base });
   m.onBeforeCompile = (sh) => {
+    if (uniforms) Object.assign(sh.uniforms, uniforms);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vRP;\nvarying vec3 vRN;${uv ? '\nattribute vec2 aBody;\nvarying vec2 vBody;' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRP = position; vRN = normal;${uv ? '\nvBody = aBody;' : ''}`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vRP;\nvarying vec3 vRN;\n${uv ? 'varying vec2 vBody;' : ''}\n${NOISE}\nfloat gH = 0.0;\nfloat gRo = 1.0;`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vRP;\nvarying vec3 vRN;\n${uv ? 'varying vec2 vBody;' : ''}\n${NOISE}\nfloat gH = 0.0;\nfloat gRo = 1.0;\nvec3 gEm = vec3(0.0);${uniforms ? '\nuniform float uTime;\nuniform float uHeat;' : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float lod = clamp(1.4 - length(fwidth(vRP)) * 130.0, 0.0, 1.0);
         { vec3 col = diffuseColor.rgb; float h = 0.0; ${body} diffuseColor.rgb = col; gH = h; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(roughness * gRo, 0.06, 1.0);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gEm;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         {
           vec3 sX = dFdx(-vViewPosition), sY = dFdy(-vViewPosition);
@@ -197,6 +202,106 @@ const stoneMat = () => detail({ roughness: 0.93 }, 'stone1', `
   float tuft = rbN(vRP * 260.0);
   col = mix(col, mix(vec3(0.045, 0.06, 0.018), vec3(0.15, 0.17, 0.05), tuft), moss * 0.85);
   h += moss * (0.004 + tuft * 0.004) * lod;`);
+// 파수꾼 셋(v3.92): 같은 석상 몸이지만 돌이 다르다. uHeat(0 잠듦 ~ 1 깨어남)이 금 속의 빛을 키우고, 쓰러지면 식는다.
+// 갈라진 판: 가장 가까운 점과 둘째 점까지의 거리 차로 금을 낸다
+const CELL = `
+  vec3 cq = vRP * CELLS + (vec3(rbN(vRP * 9.0), rbN(vRP * 9.0 + 7.0), rbN(vRP * 9.0 + 13.0)) - 0.5) * 1.1;
+  vec3 ci = floor(cq), cf = fract(cq);
+  float d1 = 9.0, d2 = 9.0, cid = 0.0;
+  for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
+    vec3 o = vec3(float(x), float(y), float(z));
+    vec3 c = ci + o;
+    float id = rbH(c + 3.0);
+    vec3 r = o + vec3(id, rbH(c + 17.0), rbH(c + 31.0)) - cf;
+    float dd = dot(r, r);
+    if (dd < d1) { d2 = d1; d1 = dd; cid = id; } else if (dd < d2) d2 = dd;
+  }
+  float gap = sqrt(d2) - sqrt(d1);
+  float brk = smoothstep(0.4, 0.62, rbN(vRP * 3.7 + 21.0) * 0.7 + rbN(vRP * 13.0 + 6.0) * 0.3); // 금이 끊기는 자리`;
+const GUARD = {
+  // 불: 식어 굳은 현무암 판, 벌어진 틈으로 용암이 비친다. 배와 가슴, 다리 안쪽일수록 뜨겁다
+  fire: [0, 5.2, `
+  float f = rbF(vRP * 11.0), g = rbN(vRP * 160.0), pore = smoothstep(0.6, 0.85, rbN(vRP * 75.0));
+  float wide = mix(0.035, 0.15, smoothstep(0.35, 0.72, rbN(vRP * 2.6 + 5.0) - vRN.y * 0.12));
+  float open = 1.0 - smoothstep(wide * 0.35, wide, gap);
+  float lit = mix(0.08, 1.0, brk);
+  h = ((1.0 - open) * 0.012 + f * 0.012 - pore * 0.004 + g * 0.0012) * lod;
+  col = mix(vec3(0.012, 0.011, 0.011), vec3(0.052, 0.046, 0.045), f * 0.75 + cid * 0.35);
+  col = mix(col, vec3(0.075, 0.034, 0.024), smoothstep(0.55, 0.75, rbN(vRP * 7.0 + 2.0)) * 0.4);
+  col = mix(col, vec3(0.13, 0.125, 0.12), smoothstep(0.35, 0.9, vRN.y) * smoothstep(0.42, 0.62, rbF(vRP * 14.0 + 9.0)) * 0.6 * (1.0 - open));
+  float flow = rbN(vRP * 6.0 - vec3(0.0, uTime * 0.09, uTime * 0.05));
+  float deep = 1.0 - smoothstep(0.0, wide * 0.5, gap);
+  float hot = lit * open * (0.35 + 0.65 * flow) * (0.55 + 0.45 * deep);
+  vec3 lava = mix(vec3(0.9, 0.055, 0.006), vec3(1.0, 0.3, 0.035), smoothstep(0.2, 0.55, hot));
+  lava = mix(lava, vec3(1.0, 0.68, 0.24), smoothstep(0.6, 0.95, hot));
+  float halo = (1.0 - smoothstep(0.0, wide + 0.12, gap)) * 0.12 * lit;
+  gEm = (lava * hot * 4.2 + vec3(0.8, 0.09, 0.012) * halo) * uHeat;
+  gRo = mix(1.0, 0.6, open);`],
+  // 서리: 푸른 회색 바위에 얼음이 낀다. 위를 보는 면에는 눈, 금 속에는 푸른 얼음
+  frost: [0, 4.2, `
+  float f = rbF(vRP * 10.0), g = rbN(vRP * 170.0);
+  float open = 1.0 - smoothstep(0.012, 0.012 + 0.07 * brk + 0.01, gap);
+  float ice = smoothstep(0.42, 0.6, rbF(vRP * 4.5 + 3.0) + (0.5 - f) * 0.35 - vRN.y * 0.1);
+  col = mix(vec3(0.12, 0.15, 0.18), vec3(0.33, 0.37, 0.41), f);
+  vec3 iceC = mix(vec3(0.16, 0.34, 0.44), vec3(0.5, 0.68, 0.76), rbF(vRP * 22.0 + 4.0));
+  float frac = (1.0 - smoothstep(0.0, 0.03, abs(rbF(vRP * 13.0 + 8.0) - 0.5))) * ice;
+  col = mix(col, iceC, ice * 0.8) + frac * 0.22;
+  float snow = smoothstep(0.3, 0.62, vRN.y + (rbF(vRP * 12.0 + 1.0) - 0.5) * 0.9);
+  col = mix(col, vec3(0.8, 0.85, 0.9), snow);
+  h = (f * 0.012 * (1.0 - ice * 0.8) - open * 0.012 + g * 0.0012 * (1.0 - ice) + snow * (0.008 + g * 0.0025)) * lod;
+  gRo = mix(mix(1.0, 0.16, ice), 0.85, snow);
+  gEm = vec3(0.1, 0.5, 0.85) * open * (1.0 - snow) * (0.35 + 0.65 * rbN(vRP * 7.0 + uTime * 0.12)) * brk * 0.75 * uHeat + iceC * 0.035 * ice;`],
+  // 심장 문: 검푸른 점판암. 금을 따라 번개가 달린다
+  storm: [0, 4.6, `
+  float f = rbF(vRP * 10.0), g = rbN(vRP * 160.0);
+  float lay = rbN(vec3(vRP.x * 5.0, vRP.y * 34.0, vRP.z * 5.0));
+  float open = 1.0 - smoothstep(0.006, 0.016 + 0.03 * brk, gap);
+  h = (f * 0.012 + lay * 0.006 - open * 0.014 + g * 0.0013) * lod;
+  col = mix(vec3(0.05, 0.055, 0.075), vec3(0.2, 0.21, 0.26), f * 0.7 + lay * 0.25);
+  col = mix(col, vec3(0.34, 0.35, 0.4), smoothstep(0.66, 0.8, lay) * 0.35);
+  col = mix(col, vec3(0.06, 0.12, 0.11), smoothstep(0.5, 0.75, rbN(vRP * 6.0 + 4.0)) * smoothstep(0.1, 0.8, vRN.y) * 0.6);
+  float run = pow(rbN(vRP * 2.3 - vec3(uTime * 0.5, uTime * 0.8, uTime * 0.35)), 3.0) * 4.0;
+  gEm = mix(vec3(0.16, 0.22, 1.0), vec3(0.42, 0.62, 1.0), clamp(run - 0.6, 0.0, 1.0)) * open * (0.12 + 0.88 * brk) * (0.25 + min(run, 1.3)) * 1.9 * uHeat;
+  gRo = 0.85;`],
+};
+const guardMat = (kind) => {
+  const heat = { value: 1 };
+  const m = detail({ roughness: 0.92 }, 'guard-' + kind, CELL.replace('CELLS', GUARD[kind][1].toFixed(1)) + GUARD[kind][2], { uniforms: { uTime: G.uTime, uHeat: heat } });
+  m.userData.heat = heat;
+  return m;
+};
+// 등줄기에 돋은 것: 불은 뾰족한 현무암 날, 서리와 문은 수정. [재질, 줄 수, 크기]
+const SPINE = {
+  fire: () => new THREE.MeshStandardMaterial({ color: 0x1c1817, roughness: 0.55 }),
+  frost: () => crystalMaterial({ deep: 0x2a6c92, light: 0xd8f2ff, glow: 0.42, breath: 0.05 }),
+  storm: () => crystalMaterial({ deep: 0x1c2c9c, light: 0xa9bcff, glow: 0.95 }),
+};
+function guardSpikes(kind, seed) {
+  const list = { body: [], neck: [], tail: [] };
+  const R = rng(seed);
+  const m4 = new THREE.Matrix4();
+  const put = (part, x, y, z, r, h, rx, rz) => {
+    const g = crystalGeo(r, h, R, 0.8 + R() * 0.4);
+    if (kind === 'fire') g.applyMatrix4(m4.makeScale(1, 1, 0.8)).computeVertexNormals();
+    g.applyMatrix4(m4.makeRotationFromEuler(new THREE.Euler(rx, 0, rz))).translate(x, y, z);
+    list[part].push(g);
+  };
+  // 등: 엉덩이에서 어깨로 갈수록 크다. 가운데 줄과 옆 두 줄
+  for (let i = 0; i < 11; i++) {
+    const t = i / 10;
+    const z = 0.44 - i * 0.115;
+    const y = 0.36 - Math.max(0, t - 0.55) * 0.12;
+    const k = 1 - Math.abs(t - 0.3) * 0.75;
+    put('body', (R() - 0.5) * 0.05, y, z, 0.045 * k + 0.012, (0.3 + R() * 0.16) * k, -0.55 - R() * 0.25, (R() - 0.5) * 0.3);
+    for (const s of [-1, 1]) if (R() < 0.8) put('body', s * (0.14 + R() * 0.07), y - 0.06, z + R() * 0.06, 0.03 * k + 0.01, (0.15 + R() * 0.15) * k, -0.5 - R() * 0.3, -s * (0.45 + R() * 0.35));
+  }
+  // 어깨 뭉치
+  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) put('body', s * (0.3 + R() * 0.06), 0.16 + R() * 0.14, 0.42 + (R() - 0.5) * 0.26, 0.028 + R() * 0.02, 0.14 + R() * 0.18, -0.35 - R() * 0.4, -s * (0.75 + R() * 0.5));
+  for (let i = 0; i < 5; i++) put('tail', (R() - 0.5) * 0.08, 0.3 + i * 0.05, -0.13 - i * 0.02, 0.022, 0.12 + R() * 0.12, -1.0 + i * 0.2, (R() - 0.5) * 0.9);
+  return Object.fromEntries(Object.entries(list).map(([k, v]) => [k, v.length ? mergeGeometries(v) : null]));
+}
+// 불 파수꾼의 갈기 불길 자리 [부위, x, y, z, 크기]
+const MANE = [['neck', 0, 0.24, 0.0, 0.72], ['neck', 0.2, 0.14, 0.0, 0.56], ['neck', -0.2, 0.14, 0.0, 0.56], ['body', 0, 0.38, 0.42, 0.78], ['body', 0.17, 0.33, 0.3, 0.56], ['body', -0.17, 0.33, 0.3, 0.56], ['body', 0, 0.36, 0.1, 0.52], ['body', 0, 0.34, -0.25, 0.4], ['tail', 0, 0.5, -0.17, 0.46]];
 // 소라 모양으로 말린 곱슬 갈기 한 뭉치: 가운데가 솟은 나선
 function curl(p, at, r, out, color) {
   const n = new V3(...out).normalize();
@@ -213,12 +318,13 @@ function curl(p, at, r, out, color) {
     last = q;
   }
 }
-export function realHaetae(seed) {
+// kind: stone 돌 해태 / fire·frost·storm 파수꾼(몸은 같고 돌과 등이 다르다)
+export function realHaetae(seed, kind = 'stone') {
   const R0 = rng(seed);
   const S = 0x9a968c;
   const D = 0x76736b;
   const W = 0xb4afa3;
-  const m = stoneMat();
+  const m = kind === 'stone' ? stoneMat() : guardMat(kind);
   const L = 1.5;
   const R = 0.42;
   const legLen = 0.75;
@@ -322,7 +428,15 @@ export function realHaetae(seed) {
     return sculpt(p, { res: 0.013, k: 0.04 });
   }), m));
   root.scale.setScalar(1.45);
-  return { m, root, torso, legs, neck, head, tail, glow, R: R0, L, H, rad: R, statue: true };
+  const q = { m, root, torso, legs, neck, head, tail, glow, R: R0, L, H, rad: R, statue: true };
+  if (kind === 'stone') return q;
+  const at = { body: torso, neck, tail };
+  const sm = SPINE[kind]();
+  for (const [part, g] of Object.entries(once('ht-spikes-' + kind, () => guardSpikes(kind, 5)))) if (g) at[part].add(mesh(g, sm));
+  q.heat = m.userData.heat;
+  q.eye = { fire: [3.4, 1.0, 0.16], frost: [0.7, 1.9, 2.8], storm: [1.0, 1.3, 3.4] }[kind];
+  if (kind === 'fire') q.mane = MANE.map(([part, x, y, z, s]) => { const o = group(at[part], x, y, z); o.userData.s = s; return o; });
+  return q;
 }
 
 // ── 늪 이무기 ───────────────────────────────────────

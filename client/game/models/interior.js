@@ -350,6 +350,7 @@ export const bed = (add, x, y, z, ry = 0) => {
 };
 // 음식·부엌 소품(v3.90, nv_*): [이름, x, z, ry, y, 크기, 먼저 할 변환] 목록을 (ox,oy,oz) 자리에 ry만큼 돌려 놓는다. 자료가 없으면 아무것도 놓지 않는다
 const WICK = 0.292; // nv_candle 심지 높이
+const SCAN_WICK = 0.262; // 나무 촛대(scans.glb candle) 심지 높이
 function lay(add, ox, oy, oz, list, ry = 0) {
   const c = Math.cos(ry);
   const s = Math.sin(ry);
@@ -407,6 +408,7 @@ export const table = (add, x, y, z, w = 1.6, d = 0.9, ry = 0, meal = -1) => {
     if (meal >= 0 && scanReady('nv_plate')) return void lay(add, x, y + 0.79, z, MEALS[meal % MEALS.length], ry);
     if (meal === -2) return;
     addScan(add, 'candle', { x, y: y + 0.79, z, s: 0.8 });
+    add.fx?.candles.push(V(x, y + 0.79 + SCAN_WICK * 0.8, z));
     addScan(add, 'bowl', { x: x + 0.3 * Math.cos(ry), y: y + 0.79, z: z - 0.3 * Math.sin(ry), s: 0.7 });
     return;
   }

@@ -332,6 +332,60 @@ export function plainMaterial(color, { roughness = 0.85, metalness = 0, emissive
   return new THREE.MeshStandardMaterial({ color, roughness, metalness, emissive, emissiveIntensity, vertexColors, side });
 }
 
+// 집 창유리(v3.91): 벽을 뚫은 자리에 끼우는 비치는 유리. 앞면(바깥)은 낮에 하늘을 비추고 밤에 방 불빛이 새어 나온다.
+// 뒷면(안)은 맑아서 바깥이 보인다. 밤에도 안쪽에서는 빛나지 않는다. 빛 세기는 town-view가 window와 같이 맞춘다
+function paneMaterial() {
+  const m = new THREE.MeshStandardMaterial({ color: 0x20282c, roughness: 0.07, metalness: 0, emissive: 0xffb050, emissiveIntensity: 0, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uDay = G.uDay;
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uDay;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        if (!gl_FrontFacing) totalEmissiveRadiance *= 0.0;`)
+      .replace('#include <opaque_fragment>', `
+        diffuseColor.a = gl_FrontFacing ? mix(0.9, 0.62, uDay) : 0.14;
+        #include <opaque_fragment>`);
+  };
+  m.forceSinglePass = true; // 두 번 나눠 그리면 뒷면 차례에 gl_FrontFacing이 뒤집혀 안쪽 창이 빛난다
+  m.customProgramCacheKey = () => 'pane';
+  return m;
+}
+// 숯불(v3.91): 검은 숯덩이 틈새가 벌겋게 달아올라 숨 쉬듯 밝아졌다 어두워진다. 무늬는 자리(지역 좌표)로 정한다
+function emberMaterial() {
+  const m = new THREE.MeshStandardMaterial({ color: 0x15110f, roughness: 0.95, metalness: 0, vertexColors: true });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uTime = G.uTime;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vEm;\nvarying float vEmY;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvEm = position;\nvEmY = normal.y;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying vec3 vEm;
+        varying float vEmY;
+        uniform float uTime;
+        float emH(vec3 p) { p = fract(p * vec3(0.1031, 0.1130, 0.1377)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
+        float emN(vec3 p) {
+          vec3 i = floor(p);
+          vec3 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(mix(emH(i), emH(i + vec3(1, 0, 0)), f.x), mix(emH(i + vec3(0, 1, 0)), emH(i + vec3(1, 1, 0)), f.x), f.y),
+                     mix(mix(emH(i + vec3(0, 0, 1)), emH(i + vec3(1, 0, 1)), f.x), mix(emH(i + vec3(0, 1, 1)), emH(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+        }`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        {
+          float big = emN(vEm * 17.0 + 40.0);
+          float crack = 1.0 - abs(emN(vEm * 58.0 + 90.0) * 2.0 - 1.0);
+          float ash = smoothstep(0.35, 0.95, vEmY) * smoothstep(0.35, 0.65, emN(vEm * 95.0 + 10.0));
+          float breath = 0.8 + 0.2 * sin(uTime * 1.3 + big * 9.0) + 0.08 * sin(uTime * 7.1 + big * 23.0);
+          float heat = clamp((smoothstep(0.7, 1.0, crack) * 0.55 + smoothstep(0.35, 0.85, big) * 0.6) * (1.15 - 0.55 * max(vEmY, 0.0)), 0.0, 1.0) * breath;
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.34, 0.32, 0.30), ash * 0.6 * (1.0 - heat)); // 위에는 흰 재가 앉는다
+          totalEmissiveRadiance += (vec3(0.9, 0.09, 0.012) * smoothstep(0.05, 0.5, heat) + vec3(1.0, 0.42, 0.08) * smoothstep(0.5, 1.05, heat)) * 1.8;
+        }`);
+  };
+  m.customProgramCacheKey = () => 'ember';
+  return m;
+}
+
 // 실사(2026-12-27): 건물 질감을 실제 크기로 깔고, 민무늬였던 천·자루·가죽에 짜임과 결을 넣는다
 function realObjects(m, tex) {
   const O = REAL_OBJECTS;
@@ -398,6 +452,8 @@ export function makeMaterials(tex, ctex) {
     coal: plainMaterial(0x1a1410, { roughness: 0.9, emissive: 0xff5a10, emissiveIntensity: 1.5 }),
     glass: new THREE.MeshPhysicalMaterial({ color: 0xfff1c8, roughness: 0.08, metalness: 0, transmission: 0, emissive: 0xffc56a, emissiveIntensity: 0.05 }),
     window: plainMaterial(0x1d2228, { roughness: 0.2, emissive: 0xffb050, emissiveIntensity: 0.0 }),
+    pane: paneMaterial(),
+    ember: emberMaterial(),
     paper: plainMaterial(0xe3dac0, { roughness: 0.9 }),
     ash: plainMaterial(0x2a2724, { roughness: 1 }),
     waterTop: plainMaterial(0x16262a, { roughness: 0.05 }),

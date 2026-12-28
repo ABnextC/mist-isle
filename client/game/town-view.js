@@ -29,10 +29,14 @@ void main() {
   gl_FragColor = vec4(uColor * a * uOpacity, 1.0);
 }`;
 
+const NO_SHADOW = new Set(['glass', 'window', 'pane', 'vkVine']);
+
 export function createTownView(scene, game, hf, { mats, terrain, region, me = null, camera = null }) {
   const fires = [];
   const smokes = [];
   const glows = [];
+  const candles = []; // 촛불·벽난로 불길 자리(v3.91, gfx/flames.js)
+  const hearths = [];
   const lights = [];
   const spots = []; // 불빛 자리(점광원 풀이 가까운 것부터 맡는다)
   let beam = null;
@@ -52,7 +56,7 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
     group.rotation.set(tilt ? tilt[0] : 0, rot, tilt ? tilt[1] : 0);
     for (const [mat, geo] of Object.entries(geos)) {
       const m = new THREE.Mesh(geo, mats[mat] || mats.painted);
-      m.castShadow = mat !== 'glass' && mat !== 'window' && mat !== 'vkVine';
+      m.castShadow = !NO_SHADOW.has(mat);
       m.receiveShadow = true;
       group.add(m);
     }
@@ -64,7 +68,7 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
     group.userData.fires = [];
     group.userData.spots = [];
     for (const f of fx.fires) {
-      const e = { p: toWorld(f.p), s: f.s, low: !!f.low, off: false };
+      const e = { p: toWorld(f.p), s: f.s, low: !!f.low, fine: !!f.fine, off: false };
       fires.push(e);
       group.userData.fires.push(e);
     }
@@ -236,7 +240,7 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
       const g = new THREE.Group();
       for (const [mat, geo] of Object.entries(bake(model))) {
         const m = new THREE.Mesh(geo, mats[mat] || mats.painted);
-        m.castShadow = mat !== 'glass' && mat !== 'window' && mat !== 'vkVine';
+        m.castShadow = !NO_SHADOW.has(mat);
         m.receiveShadow = true;
         m.userData.mat = m.material;
         if (mat === 'rp_nvprops') small.push(m); // 음식·그릇(v3.90): 멀면 그리지 않는다
@@ -245,29 +249,38 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
       root.add(g);
       return g;
     };
-    const H = { b, small, root, base: grp(kitSet.base), roof: grp(kitSet.roof), slab: grp(kitSet.slab), stairs: grp(kitSet.stairs), decor0: grp(kitSet.decor0), decor1: grp(kitSet.decor1), walls: {}, fires: [], spots: [] };
+    const H = { b, small, root, base: grp(kitSet.base), roof: grp(kitSet.roof), slab: grp(kitSet.slab), stairs: grp(kitSet.stairs), decor0: grp(kitSet.decor0), decor1: grp(kitSet.decor1), walls: {}, fires: [], spots: [], candles: [], hearths: [] };
     for (const [side, w] of Object.entries(kitSet.walls)) H.walls[side] = { w0: grp(w.w0), w0low: grp(w.w0low), w1: grp(w.w1), w1low: grp(w.w1low) };
     root.updateMatrixWorld(true);
     for (const model of [kitSet.base, kitSet.decor0]) {
       for (const f of model.fx.fires) {
-        const e = { p: f.p.clone().applyMatrix4(root.matrixWorld), s: f.s, low: !!f.low, off: false };
+        const e = { p: f.p.clone().applyMatrix4(root.matrixWorld), s: f.s, low: !!f.low, fine: !!f.fine, off: false };
         fires.push(e);
         H.fires.push(e);
       }
       for (const s of model.fx.smokes) smokes.push(s.clone().applyMatrix4(root.matrixWorld));
+      for (const p of model.fx.candles || []) H.candles.push({ p: p.clone().applyMatrix4(root.matrixWorld) });
+      for (const h of model.fx.hearths || []) H.hearths.push({ p: h.p.clone().applyMatrix4(root.matrixWorld), s: h.s, ry: b.rot });
       for (const l of model.fx.lights) {
         const sp = { p: l.p.clone().applyMatrix4(root.matrixWorld), range: 10, max: 6, always: 0.65, pri: l.pri ? 1 : 0, off: false };
         spots.push(sp);
         H.spots.push(sp);
       }
     }
+    candles.push(...H.candles);
+    hearths.push(...H.hearths);
     root.userData.fires = H.fires;
     root.userData.spots = H.spots;
     H.furn = [new THREE.Group(), new THREE.Group()]; // 층별: 놓은 가구·설치한 작업대(v3.24)
     for (const g of H.furn) root.add(g);
     H.furn[1].position.y = b.def.floorH;
-    H.dyn = { fires: [], spots: [] };
+    H.dyn = { fires: [], spots: [], candles: [], hearths: [] };
     return H;
+  }
+  // 촛불·불길 자리를 목록에서 거둔다
+  function dropFlames(o) {
+    for (const c of o.candles) candles.splice(candles.indexOf(c), 1);
+    for (const c of o.hearths) hearths.splice(hearths.indexOf(c), 1);
   }
   // 놓은 가구와 작업대를 자리에 다시 세운다(바뀔 때만). 불빛·불은 따로 거두고 다시 단다
   function syncFurniture() {
@@ -283,7 +296,8 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
       H.sig = sig;
       for (const f of H.dyn.fires) fires.splice(fires.indexOf(f), 1);
       for (const s of H.dyn.spots) spots.splice(spots.indexOf(s), 1);
-      H.dyn = { fires: [], spots: [] };
+      dropFlames(H.dyn);
+      H.dyn = { fires: [], spots: [], candles: [], hearths: [] };
       for (const g of H.furn) {
         for (const c of [...g.children]) {
           g.remove(c);
@@ -295,7 +309,7 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
         const g = new THREE.Group();
         for (const [mat, geo] of Object.entries(bake(model))) {
           const m = new THREE.Mesh(geo, mats[mat] || mats.painted);
-          m.castShadow = mat !== 'glass' && mat !== 'window' && mat !== 'vkVine';
+          m.castShadow = !NO_SHADOW.has(mat);
           m.receiveShadow = true;
           g.add(m);
         }
@@ -305,9 +319,19 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
         H.root.updateMatrixWorld(true);
         const wm = g.matrixWorld;
         for (const f of model.fx.fires) {
-          const e = { p: f.p.clone().applyMatrix4(wm), s: f.s, low: !!f.low, off: false };
+          const e = { p: f.p.clone().applyMatrix4(wm), s: f.s, low: !!f.low, fine: !!f.fine, off: false };
           fires.push(e);
           H.dyn.fires.push(e);
+        }
+        for (const p of model.fx.candles || []) {
+          const e = { p: p.clone().applyMatrix4(wm) };
+          candles.push(e);
+          H.dyn.candles.push(e);
+        }
+        for (const q of model.fx.hearths || []) {
+          const e = { p: q.p.clone().applyMatrix4(wm), s: q.s, ry: H.b.rot + (slot.ry || 0) };
+          hearths.push(e);
+          H.dyn.hearths.push(e);
         }
         for (const l of model.fx.lights) {
           const sp = { p: l.p.clone().applyMatrix4(wm), range: 9, max: 3.5, always: 0.6, off: false };
@@ -332,6 +356,8 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
     if (h.H) {
       for (const f of h.H.fires) fires.splice(fires.indexOf(f), 1);
       for (const s of h.H.spots) spots.splice(spots.indexOf(s), 1);
+      dropFlames(h.H);
+      dropFlames(h.H.dyn);
       for (const f of h.H.dyn?.fires || []) fires.splice(fires.indexOf(f), 1);
       for (const s of h.H.dyn?.spots || []) spots.splice(spots.indexOf(s), 1);
       drop(h.H.root);
@@ -527,6 +553,7 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
     // 흐린 등불: 불빛이 숨을 죽였다 살아났다 한다
     const dimK = beacon === 'dim' ? 0.35 + 0.25 * Math.max(0, Math.sin(time * 0.9) * Math.sin(time * 2.3 + 1)) + (Math.sin(time * 17) > 0.93 ? -0.2 : 0) : 1;
     windowMat.emissiveIntensity = 2.2 * night;
+    mats.pane.emissiveIntensity = 2.2 * night;
     mats.glass.emissiveIntensity = 0.05 + 3.5 * night;
     if (mats.moonPetal) mats.moonPetal.emissiveIntensity = 0.12 + 1.1 * night; // 달맞이풀(v2.4)은 밤에 빛난다
     mats.lens.emissiveIntensity = (0.05 + 3.5 * night) * dimK;
@@ -571,5 +598,5 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
     }
   }
 
-  return { update, fires, smokes, glows, get indoor() { return indoorK; } };
+  return { update, fires, smokes, glows, candles, hearths, get indoor() { return indoorK; } };
 }

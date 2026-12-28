@@ -2,6 +2,7 @@
 // 연기·불은 카메라를 향하는 사각형(빌보드) 인스턴스로 그린다.
 
 import * as THREE from 'three';
+import { createFlames } from './gfx/flames.js';
 
 const BILL_V = `
 attribute vec3 iPos;
@@ -181,6 +182,8 @@ export function createFx(scene, { textures, hf, town, terrain, region }) {
   const glows = billboards(scene, 60, { map: textures.glow, color: 0xffb25a, additive: true, fog: false, order: 6 });
   const flies = billboards(scene, 60, { map: textures.glow, color: 0xcfff7a, additive: true, fog: false, order: 6 });
 
+  const flames = createFlames(scene); // 촛불과 벽난로 불길(v3.91)
+
   const puffs = [];
   const embers = [];
   const dusts = [];
@@ -307,9 +310,9 @@ export function createFx(scene, { textures, hf, town, terrain, region }) {
     fire.begin();
     sparks.begin();
     for (let f = 0; f < firePts.length; f++) {
-      const { p, s, low, off } = firePts[f];
+      const { p, s, low, off, fine } = firePts[f];
       if (off) continue;
-      const n = low ? 3 : 5;
+      const n = fine ? 0 : low ? 3 : 5; // fine: 불길은 flames.js가 그린다. 불티만 낸다
       for (let k = 0; k < n; k++) {
         const ph = t * (6 + k) + f * 3 + k * 1.7;
         const fl = 0.75 + 0.25 * Math.sin(ph) * Math.sin(ph * 0.53);
@@ -332,6 +335,7 @@ export function createFx(scene, { textures, hf, town, terrain, region }) {
     }
     fire.end();
     sparks.end();
+    flames.update(dt, t, player, town);
 
     // 창문 불빛(밤에만)
     glows.begin();

@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { P } from './build.js';
 import { addScan, addCrates } from './realkit.js';
-import { bed, table, chair, shelf, chest, rug } from './interior.js';
+import { realRocks } from './rockkit.js';
+import { emberBed, bed, table, chair, shelf, chest, rug } from './interior.js';
 
 const box = (w, h, d, t = {}, c = 0xffffff) => P(new THREE.BoxGeometry(w, h, d), c, t);
 const cyl = (rt, rb, h, seg, t = {}, c = 0xffffff) => P(new THREE.CylinderGeometry(rt, rb, h, seg), c, t);
@@ -27,13 +28,18 @@ const MODELS = {
   lamp: (a, fx) => {
     a('iron', cyl(0.12, 0.16, 0.06, 8, { y: 0.03 }));
     a('iron', cyl(0.025, 0.025, 1.3, 6, { y: 0.7 }));
-    a('coal', cyl(0.11, 0.09, 0.2, 8, { y: 1.42 }));
+    // 실사: 받침대 위에 나무 등을 올리고 그 속의 초에 불을 켠다(v3.91)
+    if (addScan(a, 'lantern', { y: 1.33, s: 1.15 })) {
+      fx.candles.push(V(0, 1.524, -0.01)); // 등 속에 든 초의 심지
+    } else a('coal', cyl(0.11, 0.09, 0.2, 8, { y: 1.42 }));
     fx.lights.push({ p: V(0, 1.45, 0), kind: 'torch' });
   },
   brazier: (a, fx) => {
     a('stone', cyl(0.5, 0.35, 0.5, 8, { y: 0.25 }));
-    a('coal', cyl(0.42, 0.42, 0.06, 8, { y: 0.52 }));
-    fx.fires.push({ p: V(0, 0.6, 0), s: 0.55, low: true });
+    if (realRocks()) emberBed(a, 0, 0.49, 0, 0.8, 0.8, true);
+    else a('coal', cyl(0.42, 0.42, 0.06, 8, { y: 0.52 }));
+    fx.fires.push({ p: V(0, 0.6, 0), s: 0.55, low: true, fine: true });
+    fx.hearths.push({ p: V(0, 0.55, 0), s: 0.75 });
     fx.lights.push({ p: V(0, 0.9, 0), kind: 'torch' });
   },
   stone: (a) => {
@@ -80,7 +86,7 @@ const MODELS = {
 
 export function furnitureModel(name) {
   const parts = {};
-  const fx = { fires: [], smokes: [], lights: [], glows: [] };
+  const fx = { fires: [], smokes: [], lights: [], glows: [], candles: [], hearths: [] };
   const add = (m, g) => ((parts[m] ||= []).push(g), g);
   (MODELS[name] || MODELS.crate)(add, fx);
   return { parts, fx };

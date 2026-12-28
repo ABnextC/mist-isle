@@ -5169,6 +5169,22 @@ test('엔비디아 소품(v3.90): 놓은 이름이 모두 묶음에 있고, 출�
   }
 });
 
+test('실내 창과 불(v3.91): 유리·숯 재질이 있고, 벽 구멍 크기가 창 모듈의 유리와 맞다', () => {
+  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  const mats = read('../client/game/gfx/materials.js');
+  for (const m of ['pane', 'ember']) ok(mats.includes(`    ${m}: ${m}Material()`), `재질 ${m}`);
+  ok(/m\.forceSinglePass = true/.test(mats), '유리는 한 번에 그린다(안쪽 창이 밤에 빛나지 않게)');
+  ok(/NO_SHADOW = new Set\(\[[^\]]*'pane'/.test(read('../client/game/town-view.js')), '유리 그림자');
+  // 유리 크기 표가 묶음의 유리와 맞다(어긋나면 벽 구멍과 창이 따로 논다)
+  const buf = readFileSync(new URL('../client/assets/village/village.glb', import.meta.url));
+  const j = JSON.parse(buf.subarray(20, 20 + buf.readUInt32LE(12)).toString('utf8'));
+  const row = read('../client/game/models/interior.js').match(/const GLASS = \{(.*)\};/)[1];
+  for (const [, name, hw, y0, y1] of row.matchAll(/(\w+): \[([\d.]+), ([\d.]+), ([\d.]+)\]/g)) {
+    const a = j.accessors[j.meshes[j.nodes.find((n) => n.name === name + '__window').mesh].primitives[0].attributes.POSITION];
+    for (const [v, w] of [[hw, a.max[0]], [y0, a.min[1]], [y1, a.max[1]]]) ok(Math.abs(v - w) < 0.03, `${name} 유리 ${v} ≠ ${w}`);
+  }
+});
+
 test('마을 키트(v3.53): village.glb 모듈·재질 열쇠·질감, 집·내부 모형이 부르는 모듈, 크기 한도', () => {
   const dir = new URL('../client/assets/village/', import.meta.url);
   const buf = readFileSync(new URL('village.glb', dir));

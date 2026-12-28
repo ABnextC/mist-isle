@@ -360,7 +360,7 @@ export function realImugi(seed) {
   for (let i = 0; i < N; i++) {
     const b = new THREE.Bone();
     segZ.push(-i * 0.5);
-    segY.push(rad(i / (N - 1)) * 0.86);
+    segY.push(rad(i / (N - 1)) * 0.71);
     b.position.set(0, segY[i], segZ[i]);
     torso.add(b);
     segs.push(b);

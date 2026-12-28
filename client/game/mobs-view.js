@@ -280,7 +280,7 @@ export function createMobsView(scene, game, hf, overlay, { posOf = null, wakeHin
       // 키트 짐승은 밝은 털이라 붉은빛이 몸 전체를 분홍으로 덮는다(v3.60): 절반 세기로
       const tele = (winding ? 0.35 + 0.35 * Math.sin(t * 40) : 0) * (q.kit ? 0.5 : 1);
       const e0 = q.emis || ZERO3;
-      q.m.emissive.setRGB(e0[0] + v.flash * 0.9 + tele * 0.9, e0[1] + v.flash * 0.9 + tele * 0.12, e0[2] + v.flash * 0.9 + tele * 0.08);
+      q.m.emissive.setRGB(e0[0] + v.flash * 0.16 + tele * 0.34, e0[1] + v.flash * 0.15 + tele * 0.03, e0[2] + v.flash * 0.13 + tele * 0.02);
       const op = (q.alpha ?? 1) * v.fade * (q.float ? 1 - v.fall : 1);
       q.m.opacity = op;
       q.m.transparent = q.alpha != null || op < 0.99;

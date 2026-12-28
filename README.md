@@ -196,3 +196,7 @@ docs/          진행 현황, 패치별 규격(v0.3 전투·v0.4 정착지), 페
 - 프리텐다드(Pretendard), 고운바탕(Gowun Batang): SIL Open Font License 1.1. 파일과 라이선스는 `vendor/fonts/`에 있다.
 - 물건 아이콘: 이 저장소의 `tools/icons/items.py`가 그린다(`python3 tools/icons/items.py`). 결과는 `client/assets/icons/items.svg`.
 - 틀 아이콘: Lucide(ISC). 쓰는 것만 `client/game/icons.js`에 옮겼고, 라이선스는 `vendor/icons/`에 있다.
+
+## 홍보물 만들기
+`python3 -m http.server 8790`을 켠 뒤 `tools/promo/film.py`로 장면을 찍고 `tools/promo/edit.py`로 엮는다. 쓰는 법은 두 파일 첫머리에 있다.
+브라우저 하나가 메모리를 약 4GB 쓰니 한꺼번에 둘까지만 띄운다. 음악은 `tools/promo/music.html`이 게임 작곡 코드로 만든다.

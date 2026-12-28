@@ -1054,11 +1054,10 @@ export function makeCanvasTextures() {
     g.closePath();
     g.fill();
   }, { mips: false });
-  const glow = canvasTex(64, (g, s) => {
+  const glow = canvasTex(128, (g, s) => {
     const gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
-    gr.addColorStop(0, 'rgba(255,255,255,1)');
-    gr.addColorStop(0.25, 'rgba(255,255,255,0.45)');
-    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    // 끝으로 갈수록 기울기가 0이 되게 준다(v3.93). 곧게 줄이면 밤에 둘레가 원판처럼 또렷이 끊겨 보인다
+    for (let i = 0; i <= 12; i++) gr.addColorStop(i / 12, `rgba(255,255,255,${((1 - i / 12) ** 2.6).toFixed(4)})`);
     g.fillStyle = gr;
     g.fillRect(0, 0, s, s);
   }, { mips: false });

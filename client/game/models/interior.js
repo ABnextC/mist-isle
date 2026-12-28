@@ -453,7 +453,8 @@ export const chest = (add, x, y, z, ry = 0) => {
 };
 export const rug = (add, x, y, z, w, d, ry = 0) => add('clothRed', box(w, 0.025, d, { x, y: y + 0.02, z, ry }));
 // 숯불 자리(v3.91): 재를 깔고 숯덩이를 두 겹으로 쌓는다. 자리·크기는 순번으로 정한다(난수 없음)
-export function emberBed(add, x, y, z, w, d, round = false) {
+// mat: 'ember' 달아오른 숯, 'coalRock' 꺼진 숯
+export function emberBed(add, x, y, z, w, d, round = false, mat = 'ember') {
   add('ash', round ? cyl(w / 2, w / 2, 0.012, 20, { x, y: y + 0.004, z }) : box(w, 0.012, d, { x, y: y + 0.004, z }));
   const step = 0.068;
   const nx = Math.round(w / step);
@@ -464,7 +465,7 @@ export function emberBed(add, x, y, z, w, d, round = false) {
     const pz = ((j + 0.5) / nz - 0.5) * d + ((h % 7) - 3) * 0.009;
     const e = Math.hypot(px / (w / 2), pz / (d / 2)); // 가운데로 갈수록 수북하다
     if (e > (round ? 0.98 : 1.36) - l * 0.5) continue;
-    addRock(add, h % 2 ? 'peb_c' : 'peb_a', { x: x + px, y: y + 0.01 + l * 0.045 + Math.max(0, 1 - e) * 0.02, z: z + pz, ry: h * 1.7, rz: (h % 3 - 1) * 0.5, s: 0.047 + (h % 6) * 0.005, sy: 0.055 + (h % 4) * 0.008 }, 'ember');
+    addRock(add, h % 2 ? 'peb_c' : 'peb_a', { x: x + px, y: y + 0.01 + l * 0.045 + Math.max(0, 1 - e) * 0.02, z: z + pz, ry: h * 1.7, rz: (h % 3 - 1) * 0.5, s: 0.047 + (h % 6) * 0.005, sy: 0.055 + (h % 4) * 0.008 }, mat);
   }
 }
 function hearth(add, fx, def) {

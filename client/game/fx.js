@@ -9,11 +9,13 @@ attribute vec3 iPos;
 attribute vec4 iData; // size, alpha, rot, heat
 varying vec2 vUv;
 varying float vAlpha;
+uniform float uNearCut;
 varying float vHeat;
 #include <fog_pars_vertex>
 void main() {
   vUv = uv;
   vAlpha = iData.y;
+  if (uNearCut > 0.0) vAlpha *= 1.0 - smoothstep(uNearCut * 0.4, uNearCut, iData.x / max(distance(iPos, cameraPosition), 0.01)); // 코앞의 반딧불이 화면을 덮지 않게(v3.93)
   vHeat = iData.w;
   vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
   vec3 up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
@@ -42,7 +44,7 @@ void main() {
   #include <fog_fragment>
 }`;
 
-function billboards(scene, max, { map, color, hot = color, additive = false, fog = true, order = 3 }) {
+function billboards(scene, max, { map, color, hot = color, additive = false, fog = true, order = 3, nearCut = 0 }) {
   const quad = new THREE.PlaneGeometry(1, 1);
   const geo = new THREE.InstancedBufferGeometry();
   geo.index = quad.index;
@@ -56,7 +58,7 @@ function billboards(scene, max, { map, color, hot = color, additive = false, fog
   const mat = new THREE.ShaderMaterial({
     vertexShader: BILL_V, fragmentShader: BILL_F, fog,
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
-      map: { value: map }, uColor: { value: new THREE.Color(color) }, uHot: { value: new THREE.Color(hot) }, uAdd: { value: additive ? 1 : 0 },
+      map: { value: map }, uColor: { value: new THREE.Color(color) }, uHot: { value: new THREE.Color(hot) }, uAdd: { value: additive ? 1 : 0 }, uNearCut: { value: nearCut },
     }]),
     transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
   });
@@ -180,7 +182,7 @@ export function createFx(scene, { textures, hf, town, terrain, region, inside = 
   const fire = billboards(scene, 90, { map: textures.flame, color: 0xff9a40, hot: 0xffe6b0, additive: true, fog: false, order: 5 });
   const sparks = billboards(scene, 160, { map: textures.glow, color: 0xff8a30, hot: 0xffd890, additive: true, fog: false, order: 6 });
   const glows = billboards(scene, 60, { map: textures.glow, color: 0xffb25a, additive: true, fog: false, order: 6 });
-  const flies = billboards(scene, 60, { map: textures.glow, color: 0xcfff7a, additive: true, fog: false, order: 6 });
+  const flies = billboards(scene, 60, { map: textures.glow, color: 0xcfff7a, additive: true, fog: false, order: 6, nearCut: 0.14 });
 
   const flames = createFlames(scene); // 촛불과 벽난로 불길(v3.91)
 

@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { tickLerp } from './interp.js';
 import { makeCreature } from './models/creatures.js';
 import { emo } from './icons.js';
+import { G as GFX } from './gfx/materials.js';
 
 const ZERO3 = [0, 0, 0];
 const lerpAngle = (a, b, k) => {
@@ -284,7 +285,8 @@ export function createMobsView(scene, game, hf, overlay, { posOf = null, wakeHin
       // 키트 짐승은 밝은 털이라 붉은빛이 몸 전체를 분홍으로 덮는다(v3.60): 절반 세기로
       const tele = (winding ? 0.35 + 0.35 * Math.sin(t * 40) : 0) * (q.heat ? 0.14 : q.kit ? 0.5 : 1); // 파수꾼(v3.92)은 금의 빛으로 알린다. 온몸을 붉게 덮으면 돌이 분홍 플라스틱처럼 보인다
       const e0 = q.emis || ZERO3;
-      q.m.emissive.setRGB(e0[0] + v.flash * 0.16 + tele * 0.34, e0[1] + v.flash * 0.15 + tele * 0.03, e0[2] + v.flash * 0.13 + tele * 0.02);
+      const lit = 0.3 + 0.7 * GFX.uDay.value; // 밤에는 같은 붉은빛도 온몸을 형광색으로 덮는다(v3.93)
+      q.m.emissive.setRGB(e0[0] + (v.flash * 0.16 + tele * 0.34) * lit, e0[1] + (v.flash * 0.15 + tele * 0.03) * lit, e0[2] + (v.flash * 0.13 + tele * 0.02) * lit);
       const op = (q.alpha ?? 1) * v.fade * (q.float ? 1 - v.fall : 1);
       q.m.opacity = op;
       q.m.transparent = q.alpha != null || op < 0.99;

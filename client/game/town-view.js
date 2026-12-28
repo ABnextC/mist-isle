@@ -70,9 +70,11 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
     group.userData.fires = [];
     group.userData.spots = [];
     for (const f of fx.fires) {
-      const e = { p: toWorld(f.p), s: f.s, low: !!f.low, fine: !!f.fine, off: false };
+      // 실사에서는 바깥 불도 벽난로와 같은 불길로 그린다(v3.93). 멀리서도 보여야 하므로 far를 길게 잡는다
+      const e = { p: toWorld(f.p), s: f.s, low: !!f.low, fine: !!f.fine || REAL, off: false };
       fires.push(e);
       group.userData.fires.push(e);
+      if (REAL && !f.fine) hearths.push(Object.assign(e, { ry: rot, k: f.low ? 1.15 : 1.75, w: f.low ? 0.5 : 0.42, far: 75 }));
     }
     for (const s of fx.smokes) smokes.push(toWorld(s));
     for (const g of fx.glows) glows.push(toWorld(g));

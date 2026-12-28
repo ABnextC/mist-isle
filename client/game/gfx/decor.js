@@ -50,9 +50,18 @@ export function createDecor(scene, { hf, ground, region, tier, mats, game }) {
     pots: makeKind(flowerPots, 3),
   };
   const counts = {};
+  // 마을 공용 건물(여관·술집·상점) 안쪽 자리인가: 바깥 장의자나 짚단이 마루에 놓이지 않게 한다(v3.90)
+  const housing = game.data.housing;
+  const homes = (housing.buildings || []).flatMap((b) => {
+    const def = housing.interiors[b.layout];
+    const t = game.data.settlements[b.at];
+    return def && t ? [{ x: t.x + b.dx, z: t.z + b.dz, c: Math.cos(b.rot), s: Math.sin(b.rot), w: def.w / 2 + 0.6, d: def.d / 2 + 0.6 }] : [];
+  });
+  const indoors = (x, z) => homes.some((h) => Math.abs((x - h.x) * h.c - (z - h.z) * h.s) < h.w && Math.abs((x - h.x) * h.s + (z - h.z) * h.c) < h.d);
   const put = (kind, x, z, ry = 0, s = 1, dy = 0, tilt = null) => {
     const K = kinds[kind];
     const v = Math.floor(R() * K.lists.length);
+    if (indoors(x, z)) return; // 난수는 뽑은 뒤라 다른 장식 자리는 그대로다
     K.lists[v].push({ x, y: hf.height(x, z) + dy, z, ry, s, rx: tilt?.[0] || 0, rz: tilt?.[1] || 0 });
     counts[kind] = (counts[kind] || 0) + 1;
   };

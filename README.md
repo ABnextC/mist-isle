@@ -95,6 +95,7 @@ Node 18 이상. 코어와 도구는 외부 패키지가 없다.
 - 먼 언덕 숲(v3.82): 먼 숲 판자 칸 높음 8m·최고 6m·판 세 장, 판자 아래 숲 바닥(gfx/flora.js·terrain.js·quality.js).
 - 큰 지도(v3.84): M이나 미니맵을 누르면 카메라가 하늘로 올라가 실제 섬을 내려다본다. 휠로 당기면 표시가 섬 전체·지역·마을·발밑 네 단계로 바뀐다(worldmap.js, scene.js setMap).
 - 실사 숲 시험(2026-12-27, 기본 꺼짐): `?trial=real`(실사)·`?trial=now`(지금 그래픽)은 같은 숲에서 시작하고 저장하지 않는다. `?real=1`은 내 섬 그대로 켠다. 설정 gfx/real.js, 자료 client/assets/real(Poly Haven, CC0), 굽는 도구 tools/realforge(README). 바위·건물 질감·마을 소품·집 안 가구·채집물도 스캔이나 촘촘한 새 모형으로 바뀐다(models/realkit.js·realnodes.js), 캐릭터는 MakeHuman 몸(`?qtchar`면 예전 몸)에 실사 머리(v3.86, models/realhead.js, npm ara3d-data의 MakeHuman 자료, CC0).
+- 음식·부엌 소품(v3.90): This work uses "SimReady Assets" (https://huggingface.co/datasets/nvidia/simready-assets) by NVIDIA, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). 30개를 골라 삼각형을 줄이고 그림을 한 장으로 모았다. tools/realforge/nvprops.py가 client/assets/real/nvprops.glb·rp_nvprops*.webp로 굽고, models/interior.js가 여관·술집·상점·집 벽난로에 놓는다. 게임 안 출처 표시는 설정 창 「자료 출처」.
 - 짐승(v3.60): Quaternius Ultimate Animated Animal Pack(CC0, quaternius.com)의 Deer·Stag·Wolf. tools/beastforge/beastforge.py가 client/assets/beasts/로 바꾼다.
 - PC 화질(v3.59): 새 외부 자료 없음. cliff_side·cobblestone_floor_01을 2K 원본에서 다시 굽고(phtex.py 다섯째 인자), 바위·나무 질감 크기를 두 배로 올렸다.
 - 지역 숲(v3.56): 같은 Nature MegaKit의 TwistedTree_1·3·5, DeadTree_1·2·4(CC0). natforge.py가 줄기를 묶어 nature.glb에 더한다.

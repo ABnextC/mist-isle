@@ -5151,6 +5151,24 @@ test('Blender LOD(v3.80): 나무 세 단계(원래·중간·먼), 화질마다 �
   ok(/import lod as blod/.test(readFileSync(new URL('natforge/natforge.py', import.meta.url), 'utf8')), 'natforge가 Blender LOD를 쓴다');
 });
 
+test('엔비디아 소품(v3.90): 놓은 이름이 모두 묶음에 있고, 출처 표시가 게임과 README에 있다', () => {
+  const buf = readFileSync(new URL('../client/assets/real/nvprops.glb', import.meta.url));
+  const j = JSON.parse(buf.subarray(20, 20 + buf.readUInt32LE(12)).toString());
+  const names = new Set(j.nodes.filter((n) => n.children).map((n) => n.name));
+  eq(names.size, 30, '소품 수');
+  const src = readFileSync(new URL('../client/game/models/interior.js', import.meta.url), 'utf8');
+  const used = new Set([...src.matchAll(/'nv_(\w+)'/g)].map((m) => m[1]));
+  for (const m of src.matchAll(/\['([a-z]+)', -?\d/g)) used.add(m[1]);
+  for (const m of src.match(/const PILE = \{(.*)\};/)[1].matchAll(/(\w+): \[/g)) used.add(m[1]);
+  ok(used.size >= 28, `쓰는 소품 ${used.size}`);
+  for (const n of used) ok(names.has(`nv_${n}`), `묶음에 없는 소품 nv_${n}`);
+  for (const f of ['', 'N', 'O']) ok(existsSync(new URL(`../client/assets/real/rp_nvprops${f}.webp`, import.meta.url)), `소품 그림 ${f}`);
+  for (const f of ['../client/game/hud.js', '../README.md']) {
+    const t = readFileSync(new URL(f, import.meta.url), 'utf8');
+    ok(t.includes('nvidia/simready-assets') && t.includes('creativecommons.org/licenses/by/4.0'), `출처 표시 ${f}`);
+  }
+});
+
 test('마을 키트(v3.53): village.glb 모듈·재질 열쇠·질감, 집·내부 모형이 부르는 모듈, 크기 한도', () => {
   const dir = new URL('../client/assets/village/', import.meta.url);
   const buf = readFileSync(new URL('village.glb', dir));
@@ -5555,7 +5573,7 @@ test('실사 대상(2026-12-27): 스캔 소품·바위·광석·껍질 질감이
     const j = JSON.parse(buf.subarray(20, 20 + buf.readUInt32LE(12)).toString('utf8'));
     return Object.fromEntries(j.scenes[0].nodes.map((ri) => [j.nodes[ri].name, j.nodes[ri].children.map((c) => ({ key: j.nodes[c].name.split('__').pop(), tris: j.accessors[j.meshes[j.nodes[c].mesh].primitives[0].indices].count / 3 }))]));
   };
-  const scans = pack('scans.glb'), rocks = pack('rocks.glb');
+  const scans = { ...pack('scans.glb'), ...pack('nvprops.glb') }, rocks = pack('rocks.glb');
   for (const ps of [...Object.values(scans), ...Object.values(rocks)]) for (const p of ps) for (const t of ['', 'N', 'O']) ok(existsSync(new URL(`${p.key}${t}.webp`, dir)), `질감 ${p.key}${t}`);
   for (const k of ['rkr_oreCopper', 'rkr_oreIron']) for (const t of ['', 'O']) ok(existsSync(new URL(`${k}${t}.webp`, dir)), `광석 ${k}${t}`);
   let n = 0;

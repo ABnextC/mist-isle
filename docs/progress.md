@@ -503,4 +503,8 @@ v3.88은 동·서를 맞춘 판이다. 3D 화면에서 북쪽(z+)을 보면 오�
 
 v3.89는 짐승의 번쩍임이다(mobs-view.js). 맞을 때 0.9 → 0.16, 준비 동작 붉은빛 0.9 → 0.34로 낮춰 실사 비늘·털이 남게 했다. 이무기 배가 떠 있던 것도 붙였다(realbeasts.js segY).
 
+v3.90은 음식·부엌 소품이다. NVIDIA SimReady Assets(CC BY 4.0) 30개를 tools/realforge/nvprops.py가 줄여 그림 한 장(4096)에 모았다. 재질이 하나라 건물마다 그리기가 한 번만 는다. models/interior.js의 lay() 목록이 자리를 정하고(난수 없음), town-view.js가 24m 밖 건물의 소품을 끈다. 실사가 꺼져 있거나 자료를 못 읽으면 예전 모습 그대로다. 실내 사진은 tools/shots/interior.py로 찍는다.
+함께 고침: 여관을 가로지르던 울타리(town-view.js)와 술집 안에 놓이던 바깥 장의자(decor.js indoors).
+남김: 매단 약초는 줄인 탓에 잎이 성기다, 촛대에 불꽃이 없다, 벽난로 숯불이 판판한 주황 판이다, 창 안쪽이 검은 판이다, 실제 PC fps 미측정.
+
 홍보물(2026-12-28): tools/promo가 게임 시계를 한 장씩 돌려 장면을 찍고(film.py·shots.js), 게임 작곡 코드로 음악을 굽고(music.html), 글자판을 얹어 엮는다(cards.html·edit.py). 큰 파일은 저장소에 넣지 않는다.

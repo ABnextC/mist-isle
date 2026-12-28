@@ -1,7 +1,7 @@
 // 집 내부 모형(v3.23): 벽·마루·계단·지붕·가구를 조각별로 만들어 화면이 가리고 보이게 한다.
 // 값은 data/housing.json interiors 하나에서 온다(코어 충돌과 같은 선분). 지역 좌표: 원점은 마루 가운데, 문은 +z.
 import * as THREE from 'three';
-import { addScan } from './realkit.js';
+import { addScan, scanReady } from './realkit.js';
 import { P, xf, prep } from './build.js';
 import { addVk, vkReady } from './vkit.js';
 
@@ -307,8 +307,59 @@ export const bed = (add, x, y, z, ry = 0) => {
   add('clothRed', box(0.92, 0.08, 1.1, { x: x + Math.sin(ry) * -0.4, y: y + 0.5, z: z + Math.cos(ry) * -0.4, ry }));
   add('plaster', box(0.7, 0.14, 0.4, { x: x + Math.sin(ry) * 0.7, y: y + 0.55, z: z + Math.cos(ry) * 0.7, ry }, 0xf3eddd));
 };
-export const table = (add, x, y, z, w = 1.6, d = 0.9, ry = 0) => {
+// 음식·부엌 소품(v3.90, nv_*): [이름, x, z, ry, y, 크기, 먼저 할 변환] 목록을 (ox,oy,oz) 자리에 ry만큼 돌려 놓는다. 자료가 없으면 아무것도 놓지 않는다
+function lay(add, ox, oy, oz, list, ry = 0) {
+  const c = Math.cos(ry);
+  const s = Math.sin(ry);
+  for (const [n, x, z, r = 0, y = 0, k = 1, pre = null] of list) addScan(add, `nv_${n}`, { x: ox + x * c + z * s, y: oy + y, z: oz - x * s + z * c, ry: ry + r, s: k }, pre);
+}
+// 식탁 차림 넷: 빵과 치즈 / 송어구이 / 냄비째 끓인 국 / 술과 소시지
+const LIE = { rx: Math.PI / 2 };
+const MEALS = [
+  [['board', 0.02, 0, 0.2], ['loaf', -0.05, 0.01, 0.5, 0.026, 1.35], ['cheese', 0.13, 0.03, 1.9, 0.026, 1.2], ['plate', -0.5, -0.24], ['plate', 0.5, -0.24], ['plate', -0.5, 0.26], ['mug', -0.28, -0.3, 2.2], ['mug', 0.28, 0.3, 0.7], ['jug', 0.45, 0.12, 2.6, 0, 1.25], ['candle', -0.36, 0.06], ['apple', 0.27, -0.2, 0.4], ['apple', 0.35, -0.13, 2.1]],
+  [['board', 0, 0, 0.1, 0, 1.15], ['trout', -0.03, 0, 1.4, 0.03, 0.85], ['bowl', -0.5, -0.24, 0.3], ['bowl', 0.5, 0.25, 1.4], ['plate', 0.5, -0.24], ['pitcher', -0.42, 0.18, 0.9], ['batard', 0.36, 0.04, 0.6, 0, 1.2], ['mug', 0.24, -0.3, 1.1], ['garlic', -0.22, 0.25, 0], ['candle', -0.5, 0.0]],
+  [['potcopper', 0, 0, 0.7, 0, 1.15], ['ladle', 0.27, 0.05, 1.2], ['bowl', -0.48, -0.22, 0.5], ['bowl', 0.48, -0.24, 2.2], ['bowl', -0.45, 0.25, 1.1], ['rye', -0.27, 0.12, 0.4, 0, 1.4], ['jug', 0.5, 0.2, 3.5, 0, 1.25], ['mug', -0.24, -0.3, 0.2], ['candle', 0.28, -0.2]],
+  [['mug', -0.5, -0.22, 0.4], ['mug', 0.44, -0.26, 2.6], ['mug', 0.12, 0.3, 1.2], ['jug', 0.02, -0.06, 0.8, 0, 1.4], ['board', -0.28, 0.1, 2.9, 0, 0.8], ['sausage', -0.32, 0.0, 0.5, 0.045, 1, LIE], ['cheese', -0.16, 0.16, 0.8, 0.02, 1.1], ['bottle', 0.34, 0.1, 0.5], ['candle', 0.18, -0.24]],
+];
+// 부엌 일감과 매다는 것
+const hang = { rz: Math.PI / 2 }; // 줄기가 위로
+function kitchen(add, x, z, w) {
+  if (!addScan(add, 'desk', { x, y: 0, z, sx: w / 1.4, sz: 0.75, sy: 0.92 })) return;
+  const e = w / 2;
+  lay(add, x, 0.91, z, [['board', -0.1, 0.06, 0.15], ['carrot', -0.16, 0.02, 1.2, 0.026], ['carrot', -0.13, 0.08, 1.5, 0.026], ['mushroom', 0.02, 0.1, 0.4, 0.026, 1.2], ['mushroom', 0.05, 0.02, 2.4, 0.026], ['garlic', 0.24, 0.2, 0, 0, 1.1], ['garlic', 0.3, 0.14, 2],
+    ['potclay', e - 0.2, -0.08, 0.5], ['cbowl', -e + 0.2, 0.05, 0.4, 0, 1.1], ['apple', -e + 0.17, 0.05, 0, 0.03], ['apple', -e + 0.24, 0.02, 1, 0.035], ['ladle', 0.12, 0.24, 0.2], ['bottle', 0.2, -0.16, 1], ['bottle', 0.0, -0.18, 2, 0, 0.8], ['pitcher', -0.3, -0.16, 0.7]]);
+  // 아래: 채소 상자와 호박
+  produce(add, x - e * 0.45, 0, z, 'carrot', 0.1);
+  lay(add, x + e * 0.35, 0, z, [['squash', 0, 0.05, 0, 0, 2], ['squash', 0.2, -0.05, 1.3, 0, 1.6], ['squash', -0.16, -0.08, 2.4, 0, 1.5]]);
+}
+// 장대에 매단 약초·소시지·마늘
+function hangers(add, x, y, z, w) {
+  if (!addScan(add, 'nv_oregano', { x: x - w * 0.4, y: y - 0.17, z, s: 1.4 }, hang)) return;
+  add('planksDark', cyl(0.02, 0.02, w + 0.1, 6, { x, y, z, rz: Math.PI / 2 }));
+  addScan(add, 'nv_sausage', { x: x - w * 0.2, y: y - 0.31, z, s: 1.3 });
+  addScan(add, 'nv_rosemary', { x, y: y - 0.2, z, s: 1.1 }, hang);
+  addScan(add, 'nv_sausage', { x: x + w * 0.2, y: y - 0.31, z, s: 1.3, ry: 0.5 });
+  addScan(add, 'nv_oregano', { x: x + w * 0.4, y: y - 0.17, z, s: 1.4, ry: 2 }, hang);
+}
+// 채소가 담긴 나무 궤짝. 겹쳐 쌓되 자리·방향은 순번으로 정해 난수를 쓰지 않는다
+const PILE = { apple: [4, 3, 0.085, 1], carrot: [6, 2, 0.045, 1], squash: [3, 2, 0.115, 1.15], garlic: [5, 4, 0.066, 1.2], rye: [2, 2, 0.13, 1.15], batard: [2, 2, 0.13, 1.1], mushroom: [5, 3, 0.062, 1.5] };
+function produce(add, x, y, z, what, ry = 0, k = 1) {
+  if (!addScan(add, 'nv_crate', { x, y, z, ry, s: k })) return false;
+  const [nz, nx, gap, s] = PILE[what];
+  const list = [];
+  for (let i = 0; i < nz * nx; i++) {
+    const a = Math.floor(i / nx) - (nz - 1) / 2;
+    const b = (i % nx) - (nx - 1) / 2;
+    const long = what === 'carrot';
+    list.push([what, (b * (long ? 0.1 : gap) + ((i * 7) % 5 - 2) * 0.004) * k, (a * (long ? 0.05 : gap) + ((i * 3) % 5 - 2) * 0.004) * k, long ? Math.PI / 2 + ((i * 5) % 7 - 3) * 0.1 : i * 2.4, (0.095 + ((i * 11) % 4) * 0.012) * k, s * k]);
+  }
+  lay(add, x, y, z, list, ry);
+  return true;
+}
+export const table = (add, x, y, z, w = 1.6, d = 0.9, ry = 0, meal = -1) => {
   if (addScan(add, 'desk', { x, y, z, ry, sx: w / 1.4, sz: d / 0.88, sy: 0.8 })) {
+    if (meal >= 0 && scanReady('nv_plate')) return void lay(add, x, y + 0.79, z, MEALS[meal % MEALS.length], ry);
+    if (meal === -2) return;
     addScan(add, 'candle', { x, y: y + 0.79, z, s: 0.8 });
     addScan(add, 'bowl', { x: x + 0.3 * Math.cos(ry), y: y + 0.79, z: z - 0.3 * Math.sin(ry), s: 0.7 });
     return;
@@ -326,12 +377,20 @@ export const chair = (add, x, y, z, ry = 0) => {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) add('planks', box(0.05, 0.45, 0.05, { x: x + sx * 0.17, y: y + 0.22, z: z + sz * 0.17 }));
   add('planks', box(0.42, 0.5, 0.05, { x: x + Math.sin(ry) * -0.2, y: y + 0.72, z: z + Math.cos(ry) * -0.2, ry }));
 };
+// 선반 칸(높이 0.36·0.615·0.885·1.17·1.52m)에 채우는 그릇과 먹을거리
+const STOCK = [
+  [['potclay', -0.42, 0, 0.4, 1.52, 0.9], ['cbowl', 0.02, 0, 0.3, 1.52], ['jug', 0.4, 0, 0.9, 1.52, 1.3], ['bottle', -0.48, 0, 0, 1.17], ['bottle', -0.27, 0.02, 1, 1.17, 0.9], ['pitcher', -0.02, 0, 0.8, 1.17], ['mug', 0.2, 0.06, 0.5, 1.17], ['mug', 0.33, 0.02, 1.9, 1.17], ['mug', 0.47, 0.06, 2.7, 1.17],
+    ['bowl', 0.02, 0.02, 0, 0.885], ['bowl', 0.02, 0.02, 1, 0.917], ['plate', 0.25, 0.02, 0, 0.885], ['plate', 0.25, 0.02, 1, 0.897], ['plate', 0.25, 0.02, 2, 0.909], ['jug', 0.46, 0.02, 2.4, 0.885], ['rye', 0.28, 0.02, 0.4, 0.615, 1.3], ['loaf', 0.48, 0, 0.2, 0.615, 1.2], ['squash', -0.4, 0.02, 0, 0.362, 1.5], ['squash', -0.16, 0.04, 2, 0.362, 1.3]],
+  [['jug', -0.46, 0, 0.6, 1.52, 1.3], ['jug', -0.24, 0.02, 1.9, 1.52, 1.2], ['bottle', 0.05, 0, 0.6, 1.52], ['potclay', 0.38, 0, 1.4, 1.52, 0.85], ['cbowl', -0.36, 0, 0.7, 1.17, 1.1], ['apple', -0.4, 0.02, 0, 1.2], ['apple', -0.32, -0.02, 1.4, 1.2], ['bottle', -0.02, -0.03, 0.2, 1.17], ['bottle', 0.2, 0.02, 1.2, 1.17, 0.85], ['pitcher', 0.44, 0, 2.2, 1.17],
+    ['batard', 0.05, 0.02, 0.3, 0.885, 1.3], ['batard', 0.27, 0.03, 0.7, 0.885, 1.3], ['cheese', 0.48, 0.05, 1.4, 0.885, 1.4], ['garlic', 0.24, 0.05, 0, 0.615, 1.2], ['garlic', 0.32, 0, 1, 0.615, 1.2], ['garlic', 0.4, 0.06, 2, 0.615, 1.1], ['potclay', -0.4, 0, 0.2, 0.362, 0.75], ['squash', -0.1, 0.04, 1, 0.362, 1.4]],
+];
 export const shelf = (add, x, y, z, ry = 0, w = 1.4) => {
   if (addScan(add, 'shelf', { x, y, z, ry, sx: w / 1.4, sy: 0.9, sz: 0.68 })) {
     for (let i = 0; i < 3; i++) {
       const o = (i - 1) * 0.36 * w / 1.4;
-      addScan(add, ['books', 'pot_clay', 'basket_tall'][i], { x: x + o * Math.cos(ry), y: y + [1.0, 0.68, 0.35][i], z: z - o * Math.sin(ry), ry, s: [0.75, 0.55, 0.6][i] });
+      addScan(add, ['books', 'pot_clay', 'basket_tall'][i], { x: x + o * Math.cos(ry), y: y + [0.885, 0.615, 0.362][i], z: z - o * Math.sin(ry), ry, s: [0.75, 0.55, 0.6][i] });
     }
+    lay(add, x, y, z, STOCK[Math.abs(Math.round(x * 5)) % 2].map(([n, ox, ...q]) => [n, ox * w / 1.4, ...q]), ry);
     return;
   }
   add('planks', box(w, 1.9, 0.38, { x, y: y + 0.95, z, ry }));
@@ -355,6 +414,11 @@ function hearth(add, fx, def) {
   add('stone', box(1.2, 1.0, 0.5, { x, y: 2.2, z: z - 0.2 }));
   add('coal', box(1.0, 0.1, 0.5, { x, y: 0.5, z: z + 0.05 }));
   for (const a of [-0.2, 0.2]) add('barkDark', cyl(0.07, 0.07, 0.8, 6, { x: x + a, y: 0.55, z: z + 0.1, rz: Math.PI / 2, ry: a * 2 }));
+  // 벽난로 둘레 살림(v3.90): 선반 위 그릇과 촛대, 불가의 냄비, 앞에 낮은 걸상
+  lay(add, x, 1.675, z + 0.24, [['candle', -0.78, 0.05], ['pitcher', -0.52, 0, 0.6], ['cbowl', -0.18, 0.02, 0.4], ['mug', 0.08, 0.05, 2.5], ['pan', 0.42, 0.02, 0.33, 0, 0.8], ['candle', 0.76, 0.05]]);
+  lay(add, x, 0.45, z, [['potcopper', -0.42, 0.24, 0.9, 0, 1.2]]);
+  if (scanReady('nv_potcopper')) add('barkDark', cyl(0.135, 0.135, 0.02, 16, { x: x - 0.42, y: 0.572, z: z + 0.24 })); // 냄비 속 국: 숯불 판이 냄비 바닥을 뚫고 비치지 않게 덮는다
+  lay(add, x, 0, z, [['bench', -0.75, 0.95, 1.2]]);
   fx.fires.push({ p: V(x, 0.62, z + 0.05), s: 0.7, low: true });
   fx.lights.push({ p: V(x, 1.1, z + 0.5), kind: 'torch', pri: 1 }); // 벽난로 빛은 점광원 풀에서 먼저 뽑힌다
 }
@@ -382,11 +446,14 @@ function decor0Base(tier, def) {
     // 긴 술청과 높은 의자, 뒤 선반·술통, 둘러앉는 식탁
     add('planks', box(5.2, 1.05, 0.7, { x: -0.4, y: 0.52, z: -2.0 }));
     add('planks', box(5.4, 0.08, 0.9, { x: -0.4, y: 1.08, z: -2.0 }));
-    for (const sx of [-2.4, -1.4, -0.4, 0.6, 1.6]) add('planks', cyl(0.2, 0.2, 0.7, 8, { x: sx, y: 0.35, z: -1.2 }));
+    for (const sx of [-2.4, -1.4, -0.4, 0.6, 1.6]) if (!addScan(add, 'nv_stool', { x: sx, y: 0, z: -1.2, ry: sx * 2, sx: 0.8, sz: 0.8, sy: 1.1 })) add('planks', cyl(0.2, 0.2, 0.7, 8, { x: sx, y: 0.35, z: -1.2 }));
+    lay(add, -0.4, 1.12, -2.0, [['candle', -2.35, 0.1], ['jug', -2.0, -0.05, 0.8, 0, 1.3], ['mug', -1.75, 0.18, 2], ['mug', -1.6, 0.05, 0.6], ['bottle', -1.2, -0.2, 0.4], ['bottle', -1.0, -0.22, 1.4, 0, 0.85], ['bottle', -0.82, -0.18, 2.4],
+      ['board', -0.25, 0.08, 0.2], ['sausage', -0.34, -0.02, 0.6, 0.045, 1.1, LIE], ['cheese', -0.1, 0.14, 1.2, 0.026, 1.3], ['mug', 0.35, 0.2, 1], ['mug', 0.95, 0.16, 2.8], ['pitcher', 1.25, -0.1, 2.2], ['loaf', 1.65, 0.02, 0.3, 0, 1.35], ['batard', 1.95, 0.1, 1.1, 0, 1.3], ['candle', 2.35, 0.1]]);
+    hangers(add, 0.9, 2.45, -3.45, 1.4);
     for (const sx of [-2.9, -1.9, 1.6, 2.6]) barrel(add, sx, 0, -3.15);
     shelf(add, -0.4, 0, -3.55, 0, 2.2);
-    for (const [tx, tz] of [[-2.3, 1.9], [-0.4, 2.2], [2.6, 2.0], [3.7, 0.2]]) {
-      table(add, tx, 0, tz, 1.5, 0.9, 0);
+    for (const [tx, tz, meal] of [[-2.3, 1.9, 3], [-0.4, 2.2, 0], [2.6, 2.0, 2], [3.7, 0.2, 3]]) {
+      table(add, tx, 0, tz, 1.5, 0.9, 0, meal);
       chair(add, tx - 0.5, 0, tz - 0.8, 0);
       chair(add, tx + 0.5, 0, tz - 0.8, 0);
       chair(add, tx, 0, tz + 0.8, Math.PI);
@@ -403,12 +470,14 @@ function decor0Base(tier, def) {
     for (const sx of [-2.0, -0.2, 1.6]) shelf(add, sx, 0, -3.55, 0, 1.6);
     for (const [cx, cz] of [[3.6, -2.6], [4.2, -2.6], [3.9, -2.0]]) crate(add, cx, 0, cz);
     crate(add, 3.9, 0.55, -2.6);
+    lay(add, -0.2, 1.12, -1.7, [['potclay', -1.95, -0.05, 0.4], ['jug', -1.6, 0.1, 1.2, 0, 1.2], ['jug', -1.4, -0.08, 2.6, 0, 1.2], ['bottle', -1.1, 0.05], ['bottle', -0.9, -0.12, 1], ['cbowl', 0.75, 0.05, 0.3, 0, 1.2], ['garlic', 0.72, 0.03, 0, 0.03], ['garlic', 0.79, 0.07, 2, 0.03], ['rye', 1.2, 0.08, 0.5, 0, 1.4], ['loaf', 1.5, -0.02, 1.1, 0, 1.35], ['batard', 1.8, 0.1, 0.4, 0, 1.3], ['candle', 2.1, -0.15]]);
+    hangers(add, 0.7, 2.45, -3.45, 1.0);
     barrel(add, 4.2, 0, -0.8);
     barrel(add, -3.4, 0, -3.2);
-    table(add, 3.4, 0, 1.4, 1.4, 0.8, 0);
-    for (const [cx, cz] of [[3.0, 1.4], [3.5, 1.4], [3.9, 1.4]]) crate(add, cx, 0.85, cz, 0.45);
-    table(add, 0.6, 0, 2.2, 1.6, 0.8, 0);
-    for (const [cx, cz] of [[0.2, 2.2], [0.7, 2.2], [1.1, 2.2]]) crate(add, cx, 0.85, cz, 0.45);
+    table(add, 3.4, 0, 1.4, 1.4, 0.8, 0, -2);
+    for (const [cx, cz, what] of [[2.95, 1.4, 'rye'], [3.4, 1.4, 'batard'], [3.85, 1.4, 'mushroom']]) if (!produce(add, cx, 0.79, cz, what)) crate(add, cx, 0.85, cz, 0.45);
+    table(add, 0.6, 0, 2.2, 1.6, 0.8, 0, -2);
+    for (const [cx, cz, what] of [[0.05, 2.2, 'apple'], [0.42, 2.2, 'carrot'], [0.79, 2.2, 'garlic'], [1.16, 2.2, 'squash']]) if (!produce(add, cx, 0.79, cz, what)) crate(add, cx, 0.85, cz, 0.45);
     rug(add, 0.8, 0, 0.5, 3.4, 1.6);
     fx.lights.push({ p: V(-0.2, 1.7, -0.7), kind: 'torch' });
     return { parts, fx };
@@ -419,9 +488,14 @@ function decor0Base(tier, def) {
   for (const sx of [-3.6, -2.6, -1.6]) chair(add, sx, 0, -0.35, Math.PI);
   for (const sx of [-3.6, -1.9]) barrel(add, sx, 0, -3.15);
   shelf(add, -2.6, 0, -3.5, 0, 1.6);
+  lay(add, -2.6, 1.12, -1.1, [['candle', -1.65, 0], ['jug', -1.35, -0.1, 0.5, 0, 1.3], ['mug', -1.15, 0.15, 2], ['mug', -1.0, 0.02, 0.8], ['mug', -1.12, -0.18, 1.4], ['bottle', 0.35, -0.2], ['bottle', 0.52, -0.12, 2, 0, 0.85], ['board', 0.9, 0.08, 0.15], ['loaf', 0.84, 0.07, 0.4, 0.026, 1.35], ['cheese', 1.02, 0.12, 1.6, 0.026, 1.3], ['bowl', 1.35, 0.15], ['bowl', 1.35, 0.15, 0, 0.032], ['bowl', 1.35, 0.15, 0, 0.064], ['candle', 1.65, -0.15]]);
+  // 부엌(v3.90): 선반과 벽난로 사이 뒷벽에 조리대, 벽에 국자 걸이, 위에 매단 약초와 소시지
+  kitchen(add, -0.25, -3.25, 1.7);
+  addScan(add, 'nv_rack', { x: -0.95, y: 1.35, z: -3.6, ry: -Math.PI / 2, s: 1.3 });
+  hangers(add, -0.25, 2.45, -3.45, 1.6);
   // 식탁 셋과 의자
-  for (const [tx, tz] of [[1.6, 1.0], [3.8, 0.1], [3.4, 2.4]]) {
-    table(add, tx, 0, tz, 1.6, 0.9, 0);
+  for (const [tx, tz, meal] of [[1.6, 1.0, 0], [3.8, 0.1, 1], [3.4, 2.4, 2]]) {
+    table(add, tx, 0, tz, 1.6, 0.9, 0, meal);
     chair(add, tx - 0.5, 0, tz - 0.8, 0);
     chair(add, tx + 0.5, 0, tz - 0.8, 0);
     chair(add, tx - 0.5, 0, tz + 0.8, Math.PI);
@@ -447,7 +521,7 @@ function decor1(tier, def) {
   if (tier === 'tavern') {
     // 다락: 모여 앉는 긴 탁자와 쌓인 술통, 구석 잠자리 둘
     for (const [tx, tz] of [[1.2, 0.2], [1.2, 2.2]]) {
-      table(add, tx, y, tz, 2.6, 0.9, 0);
+      table(add, tx, y, tz, 2.6, 0.9, 0, tz > 1 ? 3 : 0);
       chair(add, tx - 0.8, y, tz - 0.8, 0);
       chair(add, tx + 0.8, y, tz - 0.8, 0);
       chair(add, tx - 0.8, y, tz + 0.8, Math.PI);

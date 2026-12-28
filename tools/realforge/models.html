@@ -36,6 +36,6 @@ L.forEach((n, i) => {
   }
   o.position.x = (i - (L.length - 1) / 2) * gap; o.rotation.y = +(q.get('yaw') || 0.4); S.add(o);
 });
-const cam = new THREE.PerspectiveCamera(32, 2, 0.05, 200); cam.position.set(0, +(q.get('h') || 2.2), +(q.get('dist') || 9)); cam.lookAt(0, +(q.get('ty') || 0.9), 0);
+const cam = new THREE.PerspectiveCamera(32, 2, 0.05, 200); cam.position.set(+(q.get('cx') || 0), +(q.get('h') || 2.2), +(q.get('dist') || 9)); cam.lookAt(+(q.get('cx') || 0), +(q.get('ty') || 0.9), +(q.get('tz') || 0));
 R.render(S, cam); window.__done = Math.round(tris) || 1;
 </script>

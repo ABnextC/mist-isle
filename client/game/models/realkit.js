@@ -46,7 +46,7 @@ export function loadScans() {
     const tl = new THREE.TextureLoader();
     const ts = await Promise.all(keys.map((k) => scanTextures(tl, k)));
     MATS = Object.fromEntries(keys.map((k, i) => [k, scanMaterial(ts[i])]));
-    if (MATS.rp_nvprops) addNearFade(MATS.rp_nvprops, { near: [0.8, 2.8, 3.5, 6.0, 0.35, 0.5] }); // 술청·벽이 카메라 앞에서 비워질 때 그 위 그릇만 떠 있지 않게(planks와 같은 값)
+    for (const k of ['rp_nvprops', 'rp_yellow_onion', 'rp_food_pears_asian_01', 'rp_sweet_potato']) if (MATS[k]) addNearFade(MATS[k], { near: [0.8, 2.8, 3.5, 6.0, 0.35, 0.5] }); // 술청·벽이 카메라 앞에서 비워질 때 그 위 그릇만 떠 있지 않게(planks와 같은 값)
     for (const [k, v] of models) MODELS.set(k, v);
     return MODELS.size;
   })().catch((e) => {

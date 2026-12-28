@@ -5214,6 +5214,23 @@ test('바깥 불과 밤 풍경(v3.93): 불마다 불길이 붙고, 빛나지 않
   ok(read('../client/game/mobs-view.js').includes('GFX.uDay.value'), '공격 예고 빛은 밤에 줄인다');
 });
 
+test('좌판 먹거리(v3.94): 빚은 채소는 정해진 모양이고, 스캔 이름은 자료에 있다', () => {
+  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  const greens = read('../client/game/models/greens.js');
+  ok(!greens.includes('Math.random'), '모양은 늘 같다(정해진 난수)');
+  const names = new Set();
+  for (const f of ['scans', 'nvprops']) {
+    const b = readFileSync(new URL(`../client/assets/real/${f}.glb`, import.meta.url));
+    for (const n of JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')).nodes) names.add(n.name);
+  }
+  const town = read('../client/game/models/town.js');
+  for (const m of town.matchAll(/'(nv_\w+)'/g)) ok(names.has(m[1]), `스캔 ${m[1]}`);
+  for (const m of town.match(/const FOOD = \{.*\};/)[0].matchAll(/, '(\w+)'/g)) ok(names.has(m[1]), `스캔 ${m[1]}`);
+  // 관의 굵기 수가 점 수와 다르면 NaN이 섞여 그 재질 전체의 경계가 깨진다(v3.93 망루 무쇠 팔에서 났다)
+  for (const f of ['town', 'greens']) for (const m of read(`../client/game/models/${f}.js`).matchAll(/taperTube\(\[((?:V\([^()]*(?:\([^()]*\)[^()]*)*\)(?:, )?)+)\], \[([^\]]*)\]/g)) eq(m[2].split(',').length, (m[1].match(/V\(/g) || []).length, `관 ${m[0].slice(0, 60)}`);
+  ok(/veg: plainMaterial\(/.test(read('../client/game/gfx/materials.js')) && read('../client/game/gfx/materials.js').includes("'clay', 'veg', 'soup']"), '채소 재질도 카메라 앞에서 비운다');
+});
+
 test('마을 키트(v3.53): village.glb 모듈·재질 열쇠·질감, 집·내부 모형이 부르는 모듈, 크기 한도', () => {
   const dir = new URL('../client/assets/village/', import.meta.url);
   const buf = readFileSync(new URL('village.glb', dir));

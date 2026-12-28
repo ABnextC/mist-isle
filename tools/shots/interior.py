@@ -1,6 +1,6 @@
 """건물 안 촬영: python3 tools/shots/interior.py OUT PORT [장면,장면…]
 마을 공용 건물(data/housing.json buildings)이나 그 안의 지역 좌표에 카메라를 두고 찍는다. 정적 서버가 켜져 있어야 한다.
-환경 변수: GFX(기본 high), W·H(기본 1280×760), SCALE(그리기 배율, 기본 1), EXTRA(주소 뒤에 붙일 것)
+환경 변수: GFX(기본 high), W·H(기본 1280×760), SCALE(그리기 배율, 기본 1), EXTRA(주소 뒤에 붙일 것), T(게임 시각 초, 기본 300 = 한낮)
 """
 import asyncio, base64, os, sys
 from playwright.async_api import async_playwright
@@ -14,13 +14,16 @@ SHOTS = {
     'inn_counter': ('inn_lighthouse', 0, [4.6, 3.2], [-1.2, 1.75, 1.0], [-2.7, 1.05, -1.6], 50),
     'inn_table': ('inn_lighthouse', 0, [-1, 3.2], [2.55, 1.45, 2.15], [1.55, 0.8, 0.95], 45),
     'inn_kitchen': ('inn_lighthouse', 0, [4.6, 3.2], [0.1, 1.75, -0.7], [-0.2, 1.2, -3.6], 62),
+    'inn_fire': ('inn_lighthouse', 0, [4.6, 3.2], [2.2, 1.15, -1.55], [1.8, 0.72, -3.4], 45),
+    'inn_window': ('inn_lighthouse', 0, [-1, 3.2], [2.6, 1.6, -1.6], [3.45, 1.42, -3.8], 50),
+    'inn_outside': ('inn_lighthouse', 0, [1.5, -6.6], [4.6, 1.9, -8.6], [2.6, 1.9, -3.8], 55),
     'inn_hearth': ('inn_lighthouse', 0, [4.6, 3.2], [3.0, 1.6, -0.6], [1.5, 0.9, -3.4], 58),
     'tavern': ('tavern_lighthouse', 0, [4.6, 3.2], [4.9, 2.5, 3.5], [-1.2, 0.8, -1.6], 62),
     'tavern_bar': ('tavern_lighthouse', 0, [4.6, 3.2], [1.6, 1.75, 0.2], [-0.6, 1.0, -2.2], 55),
     'shop': ('shop_lighthouse', 0, [4.6, 3.2], [4.9, 2.4, 3.6], [-0.6, 0.8, -1.4], 62),
     'shop_table': ('shop_lighthouse', 0, [-1, 3.2], [1.9, 1.7, 3.4], [0.7, 0.85, 2.1], 50),
 }
-JS = """async ([bld, floor, me, cam, look, fov, scale]) => {
+JS = """async ([bld, floor, me, cam, look, fov, T]) => {
   const m = window.__mist, a = m.game.state.actors.p1, b = m.game.interior(bld), v = m.gfx.view;
   const G = (await import(new URL('client/game/gfx/materials.js', document.baseURI).href)).G;
   const c = Math.cos(b.rot), s = Math.sin(b.rot);
@@ -32,7 +35,7 @@ JS = """async ([bld, floor, me, cam, look, fov, scale]) => {
     const o = m.cam.update; m.cam.update = (...q) => { const r = o.apply(m.cam, q); m.camHook?.(v.camera); return r; }; }
   const P = w([cam[0], cam[2]]), L = w([look[0], look[2]]);
   m.camHook = (k) => { k.position.set(P[0], by + cam[1], P[1]); k.fov = fov; k.near = 0.05; k.updateProjectionMatrix(); k.lookAt(L[0], by + look[1], L[1]); k.updateMatrixWorld(); };
-  m.game.state.tick = Math.round(300 * m.game.data.config.time.hz); m.game.state.t = 300;
+  m.game.state.tick = Math.round(T * m.game.data.config.time.hz); m.game.state.t = T;
   return { by, keys: Object.keys(b) };
 }"""
 
@@ -50,7 +53,7 @@ async def main():
         for n, (bld, *rest) in SHOTS.items():
             if ONLY and n not in ONLY:
                 continue
-            r = await pg.evaluate(JS, [bld, *rest, 1])
+            r = await pg.evaluate(JS, [bld, *rest, float(E('T', '300'))])
             await pg.wait_for_timeout(int(E('WAIT', '6000')))
             await pg.screenshot(path=f'{OUT}_{n}.jpg', type='jpeg', quality=92, timeout=120000)
             i = await pg.evaluate('(()=>{const i=window.__mist.gfx.view.renderer.info;return [i.render.calls,i.render.triangles,i.memory.textures]})()')

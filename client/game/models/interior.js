@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { addScan, scanReady } from './realkit.js';
 import { P, xf, prep } from './build.js';
 import { addVk, vkReady } from './vkit.js';
+import { addRock, realRocks } from './rockkit.js';
 
 const box = (w, h, d, t = {}, c = 0xffffff) => P(new THREE.BoxGeometry(w, h, d), c, t);
 const cyl = (rt, rb, h, seg, t = {}, c = 0xffffff) => P(new THREE.CylinderGeometry(rt, rb, h, seg), c, t);
@@ -21,6 +22,8 @@ const WIN = {
   tavern: [['Window_Wide_Flat1', 'Window_Thin_Round1'], 0.62],
   shop: [['Window_Wide_Flat1', 'Window_Thin_Round1'], 0.62],
 };
+// 유리 [반너비, 아래, 위] (모형 좌표)
+const GLASS = { Window_Thin_Flat1: [0.272, 1.128, 2.392], Window_Wide_Flat1: [0.505, 1.097, 2.355], Window_Wide_Round1: [0.544, 1.065, 2.619], Window_Thin_Round1: [0.279, 1.088, 2.479] };
 const GC = { Window_Thin_Flat1: 1.76, Window_Wide_Flat1: 1.73, Window_Wide_Round1: 1.84, Window_Thin_Round1: 1.785 };
 const HALFW = { Window_Thin_Flat1: 0.41, Window_Wide_Flat1: 0.8, Window_Wide_Round1: 0.68, Window_Thin_Round1: 0.44 };
 const SHUTW = { Window_Thin_Flat1: 0.69, Window_Wide_Flat1: 1.24, Window_Thin_Round1: 0.82 }; // 덧문을 연 너비의 반
@@ -30,12 +33,33 @@ const RIDGE = { hut: 1.7, house: 2.4, manor: 2.9, inn: 2.7, tavern: 2.7, shop: 2
 
 function kit() {
   const parts = {};
-  const fx = { fires: [], smokes: [], lights: [], glows: [] };
-  return { parts, fx, add: (m, g) => ((parts[m] ||= []).push(g), g) };
+  const fx = { fires: [], smokes: [], lights: [], glows: [], candles: [], hearths: [] };
+  const add = (m, g) => ((parts[m] ||= []).push(g), g);
+  add.fx = fx; // lay()가 놓은 초마다 불꽃 자리를 여기에 적는다(v3.91)
+  return { parts, fx, add };
 }
 
 export function topOf(def, tier) {
   return tier === 'hut' ? def.floorH + 1.5 : def.floorH * 2;
+}
+
+// 창 구멍을 낸 회벽 한 장. 상자를 이어 붙이면 깎인 모서리마다 줄이 보여서 한 덩이로 뽑는다(v3.91)
+function holedWall(a, b, y0, y1, holes, alongX, at, col) {
+  const k = alongX ? 1 : -1; // 옆벽은 90도 돌리므로 좌우를 뒤집어 그린다
+  const sh = new THREE.Shape([[a, y0], [b, y0], [b, y1], [a, y1]].map(([x, y]) => new THREE.Vector2(x * k, y)));
+  for (const q of holes) sh.holes.push(new THREE.Path([[-1, 0], [-1, 1], [1, 1], [1, 0]].map(([sx, top]) => new THREE.Vector2((q.c + sx * q.hw) * k, top ? q.y1 : q.y0))));
+  const g = prep(new THREE.ExtrudeGeometry(sh, { depth: TH, bevelEnabled: false }), col);
+  return xf(g, alongX ? { z: at - TH / 2 } : { ry: Math.PI / 2, x: at - TH / 2 });
+}
+// 안쪽 창틀: 옆 기둥 둘, 윗틀, 튀어나온 창턱(살은 바깥 창 모듈에 있다)
+function innerFrame(add, q, alongX, at, s) {
+  const face = at + s * (TH / 2);
+  const bar = (w, h, d, c, y, o) => add('planksDark', alongX ? box(w, h, d, { x: c, y, z: o }) : box(d, h, w, { x: o, y, z: c }));
+  const H = q.y1 - q.y0;
+  const my = (q.y0 + q.y1) / 2;
+  for (const e of [-1, 1]) bar(0.08, H + 0.16, 0.06, q.c + e * (q.hw + 0.03), my, face + s * 0.015);
+  bar(q.hw * 2 + 0.2, 0.09, 0.07, q.c, q.y1 + 0.035, face + s * 0.02);
+  bar(q.hw * 2 + 0.26, 0.05, 0.2, q.c, q.y0 - 0.015, face + s * 0.03);
 }
 
 // 한 변의 한 층 벽. side: front/back/left/right. y0~y1 높이. door: 앞벽 1층 문 틈. low: 가려진 낮은 벽
@@ -55,9 +79,31 @@ function wall(tier, def, side, level, low) {
   let spans = [[-len / 2 - TH / 2, len / 2 + TH / 2]];
   const dg = def.doorW / 2;
   if (side === 'front' && level === 0) spans = [[-len / 2 - TH / 2, -dg], [dg, len / 2 + TH / 2]];
+  // 창 자리: 한 층에 둘~셋. 마을 키트가 있으면 유리 크기만큼 벽을 뚫는다(v3.91)
+  const vk = vkReady();
+  const [wmods, ws] = WIN[tier] || WIN.house;
+  const wm = wmods[level];
+  const wy = y0 + (level === 0 ? 1.45 : 1.25);
+  const cols = [];
+  if (!low && wy + 0.5 <= y1) {
+    const n = Math.max(1, Math.round(len / 3.2));
+    for (let i = 0; i < n; i++) {
+      const c = -len / 2 + (i + 0.5) * (len / n);
+      if (side === 'front' && level === 0 && Math.abs(c) < dg + 0.9) continue;
+      if (side === 'left' && level === 0 && Math.abs(c - def.stair.z0) < 3) continue;
+      cols.push(c);
+    }
+  }
+  const [gw, g0, g1] = GLASS[wm];
+  const holes = vk ? cols.map((c) => ({ c, hw: gw * ws, y0: wy + (g0 - GC[wm]) * ws, y1: wy + (g1 - GC[wm]) * ws })) : [];
   for (const [a, b] of spans) {
     const w = b - a;
     const c = (a + b) / 2;
+    const cut = holes.filter((q) => q.c > a && q.c < b);
+    if (cut.length) {
+      add('plaster', holedWall(a, b, y0, y1, cut, alongX, at, col));
+      continue;
+    }
     add('plaster', alongX ? box(w, h, TH, { x: c, y: y0 + h / 2, z: at }, col) : box(TH, h, w, { x: at, y: y0 + h / 2, z: c }, col));
   }
   // 아랫돌·허리띠(층 사이 가로대)·모서리 기둥
@@ -108,29 +154,24 @@ function wall(tier, def, side, level, low) {
       add('plaster', box(def.doorW, fh - dh - 0.16, TH, { y: dh + 0.16 + (fh - dh - 0.16) / 2, z: at }, col));
     }
   }
-  // 창: 한 층에 둘~셋. 안팎 모두 보이도록 얇은 판을 양쪽에 붙인다.
+  // 창: 마을 키트가 없으면 안팎에 얇은 판을 붙인다.
   // 마을 키트가 있으면(v3.53) 바깥쪽은 나무 창틀 모듈(유리·창턱·덧문)로 바꾼다
-  const vk = vkReady();
   const out = side === 'front' || side === 'right' ? 1 : -1; // 바깥 방향(벽의 법선 부호)
   const ry = side === 'front' ? 0 : side === 'back' ? Math.PI : side === 'right' ? Math.PI / 2 : -Math.PI / 2;
-  const [wmods, ws] = WIN[tier] || WIN.house;
-  const wm = wmods[level];
-  const cols = [];
-  if (!low) {
-    const n = Math.max(1, Math.round(len / 3.2));
-    for (let i = 0; i < n; i++) {
-      let c = -len / 2 + (i + 0.5) * (len / n);
-      if (side === 'front' && level === 0 && Math.abs(c) < dg + 0.9) continue;
-      if (side === 'left' && level === 0 && Math.abs(c - def.stair.z0) < 3) continue;
-      const wy = y0 + (level === 0 ? 1.45 : 1.25);
-      if (wy + 0.5 > y1) continue;
-      cols.push(c);
+  // 유리는 비치는 'pane'으로 바꿔 단다. 안쪽은 뚫린 구멍 둘레에 나무 틀·창턱을 댄다(v3.91)
+  const addWin = (k, g) => add(k === 'window' ? 'pane' : k, g);
+  {
+    for (const [i, c] of cols.entries()) {
       for (const s of [-1, 1]) {
         const o = at + s * (TH / 2 + 0.01);
-        if (vk && s === out) {
+        if (vk && s !== out) {
+          innerFrame(add, holes[i], alongX, at, s);
+          continue;
+        }
+        if (vk) {
           const o2 = at + out * (TH / 2 + 0.004);
           const p = alongX ? { x: c, z: o2 } : { x: o2, z: c };
-          addVk(add, wm, { ...p, y: wy - GC[wm] * ws, ry, s: ws });
+          addVk(addWin, wm, { ...p, y: wy - GC[wm] * ws, ry, s: ws });
           // 덧문: 1층 창 가운데 몇 개(등급·변·자리로 정해진다 — 난수를 안 쓴다)
           const sh = SHUT[wm];
           if (sh && (i + level * 2 + SIDES.indexOf(side) + tier.length) % 3 !== 1) addVk(add, sh, { ...p, y: wy - GC[wm] * ws, ry, s: ws });
@@ -308,10 +349,15 @@ export const bed = (add, x, y, z, ry = 0) => {
   add('plaster', box(0.7, 0.14, 0.4, { x: x + Math.sin(ry) * 0.7, y: y + 0.55, z: z + Math.cos(ry) * 0.7, ry }, 0xf3eddd));
 };
 // 음식·부엌 소품(v3.90, nv_*): [이름, x, z, ry, y, 크기, 먼저 할 변환] 목록을 (ox,oy,oz) 자리에 ry만큼 돌려 놓는다. 자료가 없으면 아무것도 놓지 않는다
+const WICK = 0.292; // nv_candle 심지 높이
 function lay(add, ox, oy, oz, list, ry = 0) {
   const c = Math.cos(ry);
   const s = Math.sin(ry);
-  for (const [n, x, z, r = 0, y = 0, k = 1, pre = null] of list) addScan(add, `nv_${n}`, { x: ox + x * c + z * s, y: oy + y, z: oz - x * s + z * c, ry: ry + r, s: k }, pre);
+  for (const [n, x, z, r = 0, y = 0, k = 1, pre = null] of list) {
+    const px = ox + x * c + z * s;
+    const pz = oz - x * s + z * c;
+    if (addScan(add, `nv_${n}`, { x: px, y: oy + y, z: pz, ry: ry + r, s: k }, pre) && n === 'candle') add.fx?.candles.push(V(px, oy + y + WICK * k, pz));
+  }
 }
 // 식탁 차림 넷: 빵과 치즈 / 송어구이 / 냄비째 끓인 국 / 술과 소시지
 const LIE = { rx: Math.PI / 2 };
@@ -404,6 +450,21 @@ export const chest = (add, x, y, z, ry = 0) => {
   add('planks', box(0.92, 0.14, 0.57, { x, y: y + 0.55, z, ry }));
 };
 export const rug = (add, x, y, z, w, d, ry = 0) => add('clothRed', box(w, 0.025, d, { x, y: y + 0.02, z, ry }));
+// 숯불 자리(v3.91): 재를 깔고 숯덩이를 두 겹으로 쌓는다. 자리·크기는 순번으로 정한다(난수 없음)
+export function emberBed(add, x, y, z, w, d, round = false) {
+  add('ash', round ? cyl(w / 2, w / 2, 0.012, 20, { x, y: y + 0.004, z }) : box(w, 0.012, d, { x, y: y + 0.004, z }));
+  const step = 0.068;
+  const nx = Math.round(w / step);
+  const nz = Math.round(d / step);
+  for (let l = 0; l < 2; l++) for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+    const h = (i * 37 + j * 61 + l * 23) % 17;
+    const px = ((i + 0.5) / nx - 0.5) * w + ((h % 5) - 2) * 0.011;
+    const pz = ((j + 0.5) / nz - 0.5) * d + ((h % 7) - 3) * 0.009;
+    const e = Math.hypot(px / (w / 2), pz / (d / 2)); // 가운데로 갈수록 수북하다
+    if (e > (round ? 0.98 : 1.36) - l * 0.5) continue;
+    addRock(add, h % 2 ? 'peb_c' : 'peb_a', { x: x + px, y: y + 0.01 + l * 0.045 + Math.max(0, 1 - e) * 0.02, z: z + pz, ry: h * 1.7, rz: (h % 3 - 1) * 0.5, s: 0.047 + (h % 6) * 0.005, sy: 0.055 + (h % 4) * 0.008 }, 'ember');
+  }
+}
 function hearth(add, fx, def) {
   const x = def.w * 0.18;
   const z = -def.d / 2 + 0.55;
@@ -412,14 +473,17 @@ function hearth(add, fx, def) {
   add('stone', box(0.35, 1.5, 0.9, { x: x + 0.8, y: 0.75, z }));
   add('stone', box(1.9, 0.35, 0.9, { x, y: 1.5, z }));
   add('stone', box(1.2, 1.0, 0.5, { x, y: 2.2, z: z - 0.2 }));
-  add('coal', box(1.0, 0.1, 0.5, { x, y: 0.5, z: z + 0.05 }));
+  add('stone', box(1.3, 1.25, 0.08, { x, y: 1.0, z: z - 0.4 }, 0x5a5049)); // 그을린 뒷벽(v3.91): 예전에는 불 뒤로 방 벽판이 보였다
+  if (realRocks()) emberBed(add, x + 0.06, 0.45, z - 0.04, 0.92, 0.5);
+  else add('coal', box(1.0, 0.1, 0.5, { x, y: 0.5, z: z + 0.05 }));
   for (const a of [-0.2, 0.2]) add('barkDark', cyl(0.07, 0.07, 0.8, 6, { x: x + a, y: 0.55, z: z + 0.1, rz: Math.PI / 2, ry: a * 2 }));
   // 벽난로 둘레 살림(v3.90): 선반 위 그릇과 촛대, 불가의 냄비, 앞에 낮은 걸상
   lay(add, x, 1.675, z + 0.24, [['candle', -0.78, 0.05], ['pitcher', -0.52, 0, 0.6], ['cbowl', -0.18, 0.02, 0.4], ['mug', 0.08, 0.05, 2.5], ['pan', 0.42, 0.02, 0.33, 0, 0.8], ['candle', 0.76, 0.05]]);
   lay(add, x, 0.45, z, [['potcopper', -0.42, 0.24, 0.9, 0, 1.2]]);
   if (scanReady('nv_potcopper')) add('barkDark', cyl(0.135, 0.135, 0.02, 16, { x: x - 0.42, y: 0.572, z: z + 0.24 })); // 냄비 속 국: 숯불 판이 냄비 바닥을 뚫고 비치지 않게 덮는다
   lay(add, x, 0, z, [['bench', -0.75, 0.95, 1.2]]);
-  fx.fires.push({ p: V(x, 0.62, z + 0.05), s: 0.7, low: true });
+  fx.fires.push({ p: V(x, 0.62, z + 0.05), s: 0.7, low: true, fine: true });
+  fx.hearths.push({ p: V(x + 0.04, 0.53, z - 0.02), s: 1 });
   fx.lights.push({ p: V(x, 1.1, z + 0.5), kind: 'torch', pri: 1 }); // 벽난로 빛은 점광원 풀에서 먼저 뽑힌다
 }
 

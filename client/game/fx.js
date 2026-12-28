@@ -131,7 +131,7 @@ function gull() {
   return { g, L, R };
 }
 
-export function createFx(scene, { textures, hf, town, terrain, region }) {
+export function createFx(scene, { textures, hf, town, terrain, region, inside = null }) {
   const ring = new THREE.Mesh(
     new THREE.RingGeometry(1.0, 1.18, 40),
     new THREE.MeshBasicMaterial({ color: 0x9ff0d8, transparent: true, opacity: 0.75, depthWrite: false, fog: false }),
@@ -232,7 +232,7 @@ export function createFx(scene, { textures, hf, town, terrain, region }) {
     ring.material.color.setHex(ok ? 0x9ff0d8 : 0xf0a090);
   }
 
-  function update(dt, t, { night = 0, day = 1, player = null, sunColor = null } = {}) {
+  function update(dt, t, { night = 0, day = 1, player = null, sunColor = null, movers = [] } = {}) {
     // 마을 사업으로 굴뚝이 새로 서면(v0.4) 연기 자리도 늘린다
     const sm = town?.smokes || [];
     for (let i = emit.length; i < sm.length; i++) emit.push({ p: sm[i], acc: i * 0.37, rate: 1.6 });
@@ -321,6 +321,7 @@ export function createFx(scene, { textures, hf, town, terrain, region }) {
       }
       if (Math.random() < dt * (low ? 2 : 5)) embers.push({ p: p.clone(), v: new THREE.Vector3((Math.random() - 0.5) * 0.6, 1.2 + Math.random() * 1.4, (Math.random() - 0.5) * 0.6), age: 0, life: 1 + Math.random() * 1.5 });
     }
+    for (const m of movers) if (Math.random() < dt * 1.6) embers.push({ p: m.p.clone(), v: new THREE.Vector3((Math.random() - 0.5) * 0.8, 0.9 + Math.random() * 1.3, (Math.random() - 0.5) * 0.8), age: 0, life: 0.8 + Math.random() * 1.2 });
     for (let i = embers.length - 1; i >= 0; i--) {
       const q = embers[i];
       q.age += dt;
@@ -335,7 +336,7 @@ export function createFx(scene, { textures, hf, town, terrain, region }) {
     }
     fire.end();
     sparks.end();
-    flames.update(dt, t, player, town);
+    flames.update(dt, t, player, { candles: town?.candles, hearths: town?.hearths, movers });
 
     // 창문 불빛(밤에만)
     glows.begin();
@@ -352,10 +353,11 @@ export function createFx(scene, { textures, hf, town, terrain, region }) {
           const d = 4 + Math.random() * 16;
           f.base.set(player.x + Math.cos(a) * d, 0, player.z + Math.sin(a) * d);
           f.base.y = hf.height(f.base.x, f.base.z) + 0.5 + Math.random() * 1.2;
+          f.in = !!inside?.(f.base.x, f.base.z); // 방 안에는 반딧불이 없다(v3.92)
         }
       }
       for (const f of fireflies) {
-        if (f.base.y < 1.6) continue;
+        if (f.base.y < 1.6 || f.in) continue;
         const ph = t * 0.6 + f.ph;
         const blink = Math.max(0, Math.sin(t * 2.2 + f.ph * 3));
         flies.push(f.base.x + Math.sin(ph) * 0.8, f.base.y + Math.sin(ph * 1.7) * 0.3, f.base.z + Math.cos(ph * 0.8) * 0.8, 0.22, blink * night, 0);

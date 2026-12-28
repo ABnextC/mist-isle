@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { REAL, REAL_OBJECTS } from './real.js';
 import { NOISE } from './glsl.js';
+import { crystalMaterial } from './crystal.js';
 
 export const G = { uTime: { value: 0 }, uWind: { value: 1 }, uDay: { value: 1 }, uSeason: { value: new THREE.Vector4(1, 1, 1, 0) }, uFrost: { value: 0 }, uRecolor: { value: 0 }, uNearFade: { value: new THREE.Vector4(3.5, 6.0, 1.6, 3.2) }, uFocus: { value: new THREE.Vector4(0, 0, 0, 0) } };
 // 계절 색(v1.8): 초록빛을 계절 색으로 옮긴다. green=1이면 초록 여부를 묻지 않고 다 옮긴다(땅 풀빛)
@@ -454,6 +455,7 @@ export function makeMaterials(tex, ctex) {
     window: plainMaterial(0x1d2228, { roughness: 0.2, emissive: 0xffb050, emissiveIntensity: 0.0 }),
     pane: paneMaterial(),
     ember: emberMaterial(),
+    crystal: crystalMaterial({ glow: 1.15 }),
     paper: plainMaterial(0xe3dac0, { roughness: 0.9 }),
     ash: plainMaterial(0x2a2724, { roughness: 1 }),
     waterTop: plainMaterial(0x16262a, { roughness: 0.05 }),

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { G } from './materials.js';
 
-const MAX = 72;
+const MAX = 110;
 const FAR = 22; // m. 이보다 먼 불꽃은 그리지 않는다
 const TONGUES = [[-0.26, 0.0, 0.72], [0.02, -0.1, 1.0], [0.25, 0.02, 0.8], [-0.08, 0.12, 0.62]]; // 벽난로 불길 갈래 [옆, 앞뒤, 크기]
 
@@ -90,18 +90,26 @@ export function createFlames(scene) {
   scene.add(mesh);
   let wait = 0;
   // 불꽃 자리는 움직이지 않으므로 0.25초마다만 다시 고른다
-  function update(dt, t, focus, { candles = [], hearths = [] } = {}) {
+  // movers = [{ p, s, id }]: 움직이는 몸에 붙은 불길(불 파수꾼의 갈기, v3.92). 매번 맨 뒤에 다시 적는다
+  let n = 0;
+  let fixed = 0;
+  function update(dt, t, focus, { candles = [], hearths = [], movers = [] } = {}) {
     mat.uniforms.uTime.value = t;
     wait -= dt;
-    if (wait > 0 || !focus) return;
-    wait = 0.25;
-    let n = 0;
+    if (!focus || (wait > 0 && !movers.length && n === fixed)) return;
     const put = (x, y, z, s, k, seed) => {
       if (n >= MAX) return;
       pos.setXYZW(n, x, y, z, s);
       kind.setXY(n, k, seed);
       n++;
     };
+    if (wait > 0) {
+      n = fixed;
+      for (const m of movers) put(m.p.x, m.p.y + m.s * 0.42, m.p.z, m.s, 1, m.id);
+      return flush();
+    }
+    wait = 0.25;
+    n = 0;
     const near = (p) => (p.x - focus.x) ** 2 + (p.z - focus.z) ** 2 < FAR * FAR;
     for (const h of hearths) {
       if (!near(h.p)) continue;
@@ -112,7 +120,12 @@ export function createFlames(scene) {
         put(h.p.x + (a * c + b * s) * h.s, h.p.y + size * 0.47, h.p.z + (b * c - a * s) * h.s, size, 1, ((h.p.x + i * 1.37) * 0.171) % 1);
       });
     }
-    for (const c of candles) if (near(c.p)) put(c.p.x, c.p.y, c.p.z, 0.3, 0, Math.abs((c.p.x * 1.71 + c.p.z * 2.93) % 1));
+    for (const c of candles) if (near(c.p) && (!c.show || c.show())) put(c.p.x, c.p.y, c.p.z, 0.3, 0, Math.abs((c.p.x * 1.71 + c.p.z * 2.93) % 1));
+    fixed = n;
+    for (const m of movers) put(m.p.x, m.p.y + m.s * 0.42, m.p.z, m.s, 1, m.id);
+    flush();
+  }
+  function flush() {
     geo.instanceCount = n;
     pos.needsUpdate = true;
     kind.needsUpdate = true;

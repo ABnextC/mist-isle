@@ -7,6 +7,7 @@ import { addProp } from './props.js';
 import { addRock, realRocks } from './rockkit.js';
 import { addScan, addCrates } from './realkit.js';
 import { addVk, vkReady } from './vkit.js';
+import { crystalGeo } from '../gfx/crystal.js';
 import { realWreck, realShip, realBoat } from './realship.js';
 import { REAL } from '../gfx/real.js';
 
@@ -1336,24 +1337,47 @@ export function bake(model) {
 }
 
 // 안개의 심장(v1.3): 땅에서 솟은 푸른 결정 다발. 가운데 큰 결정이 숨 쉬듯 빛난다
+// v3.92: 팔면체 대신 육각 수정 다발. 바닥은 갈라져 들린 바위, 둘레로 수정이 땅을 가르며 뻗는다
 export function heartCrystal() {
   const { parts, fx, add } = kit();
-  add('rockBare', P(new THREE.CylinderGeometry(2.4, 2.9, 0.6, 12), 0xffffff, { y: 0.2 }));
-  add('spirit', P(new THREE.OctahedronGeometry(1.0, 0), 0xffffff, { y: 2.6, sy: 2.0 }));
   const R = rng(77);
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * Math.PI * 2 + R() * 0.3;
-    const d = 1.2 + R() * 0.9;
-    const h = 0.6 + R() * 1.2;
-    add(i % 3 === 0 ? 'spirit' : 'spiritDim', P(new THREE.OctahedronGeometry(0.32 + R() * 0.2, 0), 0xffffff,
-      { x: Math.cos(a) * d, z: Math.sin(a) * d, y: 0.6 + h * 0.6, sy: 1.6 + h, rz: (R() - 0.5) * 0.6, rx: (R() - 0.5) * 0.6 }));
+  const shard = (x, z, r, h, lean, dir, glow, y = 0) => add('crystal', xf(prep(crystalGeo(r, h, R, glow)), { x, y, z, rx: Math.cos(dir) * lean, rz: -Math.sin(dir) * lean }));
+  // 가운데 큰 자루 셋이 한 뿌리에서 갈라진다
+  shard(0, 0, 0.86, 5.4, 0.04, 1.0, 1.25, -0.1);
+  shard(0.62, 0.28, 0.5, 3.9, 0.24, 1.15, 1.05);
+  shard(-0.55, -0.3, 0.46, 3.4, 0.3, 4.2, 1.0);
+  for (let i = 0; i < 26; i++) {
+    const a = (i / 26) * Math.PI * 2 + R() * 0.35;
+    const d = 0.75 + (i % 3) * 0.45 + R() * 0.3;
+    const h = (2.5 - d * 0.75) * (0.55 + R() * 0.75);
+    shard(Math.sin(a) * d, Math.cos(a) * d, 0.1 + h * 0.085 + R() * 0.05, h, 0.2 + d * 0.26 + R() * 0.15, a, 0.6 + R() * 0.45, 0.1);
   }
-  // 땅 밑으로 뻗는 영맥 줄기
+  // 뿌리를 문 바위: 스캔 바위가 있으면 둘러 쌓고, 없으면 예전 받침
+  if (realRocks()) {
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2 + R() * 0.3;
+      const d = 1.65 + (i % 3) * 0.42 + R() * 0.2;
+      addRock(add, i % 3 ? 'stone_a' : 'rock_b', { x: Math.sin(a) * d, y: -0.1, z: Math.cos(a) * d, ry: R() * 6.3, rx: (R() - 0.5) * 0.4, s: 0.35 + R() * R() * 0.7 }, i % 3 ? 'coalRock' : 'wetRock');
+    }
+  } else add('rockBare', P(new THREE.CylinderGeometry(2.2, 2.9, 0.4, 12), 0xffffff, { y: 0.1 }));
+  // 땅을 가르며 뻗는 영맥: 굽은 금 하나에 잔 수정이 줄지어 돋는다
   for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
-    add('spiritDim', box(0.18, 0.05, 3.2, { x: Math.cos(a) * 3.2, z: Math.sin(a) * 3.2, y: 0.03, ry: -a + Math.PI / 2 }));
+    let a = (i / 6) * Math.PI * 2 + (R() - 0.5) * 0.3;
+    let x = Math.sin(a) * 2.2;
+    let z = Math.cos(a) * 2.2;
+    for (let k = 0; k < 17; k++) {
+      a += (R() - 0.5) * 0.75;
+      x += Math.sin(a) * 0.24;
+      z += Math.cos(a) * 0.24;
+      const s = 1 - k / 20;
+      const n = 1 + Math.floor(R() * 2.6);
+      for (let q = 0; q < n; q++) {
+        const h = (0.12 + R() * 0.42) * s;
+        shard(x + (R() - 0.5) * 0.22, z + (R() - 0.5) * 0.22, 0.025 + h * 0.13, h + 0.06, 0.25 + R() * 0.5, R() * 6.3, 0.55 + R() * 0.5, -0.06);
+      }
+    }
   }
-  fx.glows.push(V(0, 2.6, 0));
+  fx.lights.push({ p: V(0, 2.4, 3.0), kind: 'crystal' }, { p: V(0, 2.4, -3.0), kind: 'crystal' });
   return { parts, fx };
 }
 

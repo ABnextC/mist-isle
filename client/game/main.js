@@ -216,6 +216,7 @@ async function boot() {
   const rivalLabels = createRivalLabels(floaters, game, actorsView.positionOf, PID);
   const siegeView = createSiegeView(view.scene, game, ground.hf);
   window.__mist.mobsView = mobsView;
+  mobsView.shareLights(townView.moving);
   const shotsView = createShotsView(view.scene, game, ground.hf);
   const npcLabels = createNpcLabels(floaters, game, actorsView.positionOf);
   // 떠오르는 숫자(준 피해·받은 피해·회피)
@@ -339,7 +340,7 @@ async function boot() {
   game.on('combat.guardbreak', (ev) => {
     if (ev.actor === PID) hud.toast('🛡️ 기력이 바닥나 막기가 풀렸다', 'warn');
   });
-  const fx = createFx(view.scene, { textures: ctex, hf: ground.hf, town: townView, terrain: game.terrain, region });
+  const fx = createFx(view.scene, { textures: ctex, hf: ground.hf, town: townView, terrain: game.terrain, region, inside: (x, z) => !!game.interiorAt(x, z) });
   const guide = createGuide(view.scene, ground.hf);
   let questNow = null;
   let lastQuest = -1e9;
@@ -1430,6 +1431,7 @@ async function boot() {
   let firstFrame = true;
   let booted = false;
   const focusVec = new THREE.Vector3();
+  let roomsAt = -1e9; // 집 자리를 눈·꽃잎에 알린 때
   if (TRIAL) Object.assign(cam.st, { yaw: TRIAL_SPOT.yaw, pitch: TRIAL_SPOT.pitch, dist: TRIAL_SPOT.dist });
 
   function frame(now, silent = false) {
@@ -1598,6 +1600,7 @@ async function boot() {
       G.uFrost.value = seasonNow.frost;
       const cp = view.camera.position;
       particles.mesh.visible = hud.settings.particles !== false;
+      if (now - roomsAt > 500) { roomsAt = now; particles.setRooms(townView.roomsNear(cp.x, cp.z)); }
       particles.update(sn.id, nightK0(sky), cp, ground.hf.height(cp.x, cp.z), sec, dt, view.renderer.domElement.height);
     }
     const nightK = sky.night;
@@ -1614,7 +1617,7 @@ async function boot() {
     ui.target = a.ai?.on ? null : findTarget(a);
     const tg = ui.target;
     fx.setTarget(tg ? tg.x : null, tg ? ground.hf.height(tg.x, tg.z) : 0, tg?.z, tg && !tg.why && !tg.idle, tg?.radius);
-    fx.update(dt, sec, { night: nightK, day: sky.day, player: focusVec });
+    fx.update(dt, sec, { night: nightK, day: sky.day, player: focusVec, movers: mobsView.flames });
     // 개척 일지 목표와 길잡이(0.3초마다 가장 가까운 목표를 다시 고른다)
     if (now - lastQuest > 300) {
       questNow = currentQuest(game, a);

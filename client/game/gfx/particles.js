@@ -12,6 +12,8 @@ const KINDS = {
   winter: { col: [0.96, 0.98, 1.0], col2: [0.88, 0.93, 1.0], size: 0.075, fall: 1.1, sway: 0.4, flat: 1.0, glow: 0, add: false, alpha: 0.9 },
 };
 
+const ROOMS = 4; // 눈·꽃잎을 막는 지붕 수(v3.92). 가까운 집부터
+
 export function createParticles(scene, { count = 700, box = 34 } = {}) {
   const g = new THREE.BufferGeometry();
   const seed = new Float32Array(count * 4);
@@ -26,6 +28,7 @@ export function createParticles(scene, { count = 700, box = 34 } = {}) {
     uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uBox: { value: box }, uGround: { value: 0 },
     uCol: { value: new THREE.Color() }, uCol2: { value: new THREE.Color() }, uSize: { value: 0.1 }, uFall: { value: 0.5 }, uSway: { value: 1 },
     uFlat: { value: 1 }, uGlow: { value: 0 }, uAlpha: { value: 0 }, uScale: { value: 600 }, uDensity: { value: 1 },
+    uRoomA: { value: Array.from({ length: ROOMS }, () => new THREE.Vector4()) }, uRoomB: { value: Array.from({ length: ROOMS }, () => new THREE.Vector4()) },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms: U, transparent: true, depthWrite: false,
@@ -33,6 +36,8 @@ export function createParticles(scene, { count = 700, box = 34 } = {}) {
       attribute vec4 aSeed;
       uniform float uTime, uBox, uGround, uSize, uFall, uSway, uScale, uGlow, uDensity;
       uniform vec3 uCam;
+      uniform vec4 uRoomA[${ROOMS}]; // 가운데 x·z, 돌린 각의 cos·sin
+      uniform vec4 uRoomB[${ROOMS}]; // 반너비, 반깊이, 처마 높이
       varying vec4 vS;
       varying float vFade;
       void main() {
@@ -50,7 +55,13 @@ export function createParticles(scene, { count = 700, box = 34 } = {}) {
         vec4 mv = modelViewMatrix * vec4(w, 1.0);
         gl_Position = projectionMatrix * mv;
         float far = 1.0 - smoothstep(uBox * 0.55, uBox, length(r.xz));
-        vFade = far * step(aSeed.w, uDensity);
+        vFade = far * step(aSeed.w, uDensity) * smoothstep(0.7, 2.2, -mv.z); // 눈앞을 스치는 것은 큰 얼룩이 되니 지운다
+        // 집 안에는 내리지 않는다(들어가면 지붕을 감추므로 방 안에 눈발이 보였다)
+        for (int i = 0; i < ${ROOMS}; i++) {
+          vec2 d = w.xz - uRoomA[i].xy;
+          vec2 l = abs(vec2(d.x * uRoomA[i].z - d.y * uRoomA[i].w, d.x * uRoomA[i].w + d.y * uRoomA[i].z));
+          if (l.x < uRoomB[i].x && l.y < uRoomB[i].y && w.y < uRoomB[i].z) vFade = 0.0;
+        }
         gl_PointSize = uSize * (0.7 + 0.6 * aSeed.z) * uScale / max(-mv.z, 0.1);
       }`,
     fragmentShader: `
@@ -104,6 +115,14 @@ export function createParticles(scene, { count = 700, box = 34 } = {}) {
       U.uCam.value.copy(cam);
       U.uGround.value = ground;
       U.uScale.value = h * 0.9;
+    },
+    // 가까운 집 넷의 자리. list = [{ x, z, rot, hw, hd, top }]
+    setRooms(list) {
+      for (let i = 0; i < ROOMS; i++) {
+        const r = list[i];
+        U.uRoomA.value[i].set(r?.x || 0, r?.z || 0, Math.cos(r?.rot || 0), Math.sin(r?.rot || 0));
+        U.uRoomB.value[i].set(r?.hw || 0, r?.hd || 0, r?.top || 0, 0);
+      }
     },
     setDensity(k) { U.uDensity.value = k; },
     get mesh() { return pts; },

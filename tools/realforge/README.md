@@ -33,3 +33,10 @@ celandine_01, dandelion_01, shrub_sorrel_01, grass_medium_01, dry_branches_mediu
    자료는 npm `ara3d-data@1.4.0`의 package/assets(MakeHuman, CC0 1.0, 묶음 안 LICENSE.txt). `npm pack ara3d-data@1.4.0`으로 받아 빈 폴더에 푼다.
    필요한 파이썬 묶음: numpy, scipy, Pillow, opencv-python-headless. 줄 세워 보기는 tools/charforge/heads.html.
    표정 모프는 heads.py의 EXPR, 이는 teeth_base다. 이 그림 ht_teeth.webp는 textures/teeth_teeth_base.png를 512로 줄인 것이다.
+
+## 음식·부엌 소품(v3.90, NVIDIA SimReady, CC BY 4.0)
+10. `pip install usd-core` 뒤 `python3 tools/realforge/nvprops.py` → client/assets/real/nvprops.glb, rp_nvprops(·N·O).webp. 받기 약 3분, 굽기 약 40초.
+   소품을 더하려면 PROPS 표에 한 줄 적고 interior.js의 lay() 목록에 놓는다. 그림 칸은 4096 한 장에 256 단위로 들어가고 지금 212/256칸을 썼다.
+   CC BY라 출처 표시를 지우면 안 된다(설정 창 「자료 출처」, README). 다른 곳의 SimReady 자료는 라이선스가 다를 수 있어 스크립트가 CC-BY-4.0인지 확인한다.
+   함정: 로그인 없이 많이 받으면 429가 오고, 오류 글이 파일로 저장될 수 있다. get()이 응답 번호를 보고 다시 받는다.
+- 실내 사진: `python3 tools/shots/interior.py OUT PORT [inn,tavern_bar,…]`

@@ -231,6 +231,7 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
     root.position.set(b.x, b.base, b.z);
     root.rotation.y = b.rot;
     scene.add(root);
+    const small = [];
     const grp = (model) => {
       const g = new THREE.Group();
       for (const [mat, geo] of Object.entries(bake(model))) {
@@ -238,12 +239,13 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
         m.castShadow = mat !== 'glass' && mat !== 'window' && mat !== 'vkVine';
         m.receiveShadow = true;
         m.userData.mat = m.material;
+        if (mat === 'rp_nvprops') small.push(m); // 음식·그릇(v3.90): 멀면 그리지 않는다
         g.add(m);
       }
       root.add(g);
       return g;
     };
-    const H = { b, root, base: grp(kitSet.base), roof: grp(kitSet.roof), slab: grp(kitSet.slab), stairs: grp(kitSet.stairs), decor0: grp(kitSet.decor0), decor1: grp(kitSet.decor1), walls: {}, fires: [], spots: [] };
+    const H = { b, small, root, base: grp(kitSet.base), roof: grp(kitSet.roof), slab: grp(kitSet.slab), stairs: grp(kitSet.stairs), decor0: grp(kitSet.decor0), decor1: grp(kitSet.decor1), walls: {}, fires: [], spots: [] };
     for (const [side, w] of Object.entries(kitSet.walls)) H.walls[side] = { w0: grp(w.w0), w0low: grp(w.w0low), w1: grp(w.w1), w1low: grp(w.w1low) };
     root.updateMatrixWorld(true);
     for (const model of [kitSet.base, kitSet.decor0]) {
@@ -361,6 +363,7 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
   // 안에 들어가면 지붕·위층을 감추고, 카메라 쪽 벽은 낮춘다(밖에서는 통째로 보인다)
   const _cp = new THREE.Vector3();
   let indoorK = 0;
+  const SMALL_FAR = 24; // m. 창·문 너머로 접시가 보이는 한계쯤
   function updateHomes() {
     const a = me?.();
     const inside = a ? game.interiorAt(a.x, a.z) : null;
@@ -369,6 +372,11 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
       const H = h.H;
       if (!H) continue;
       const mine = inside && inside === game.interior(H.b.plot);
+      const near = !!mine || (!!a && Math.hypot(a.x - H.b.x, a.z - H.b.z) < SMALL_FAR);
+      if (H.near !== near) {
+        H.near = near;
+        for (const m of H.small) m.visible = near;
+      }
       const fl = mine ? a.floor || 0 : -1;
       let lo = { front: 0, back: 0, left: 0, right: 0 };
       if (mine && camera) {
@@ -426,7 +434,7 @@ export function createTownView(scene, game, hf, { mats, terrain, region, me = nu
     place(lampPost(), lx, lz, Math.atan2(sx - t.x, sz - t.z));
   }
   place(fence(8), t.x + 14, t.z + 20, -0.5);
-  place(fence(6.4), t.x - 26, t.z + 6, 1.4);
+  place(fence(6.4), t.x - 28.6, t.z + 3, 1.4); // 여관 뒤뜰(v3.90 전에는 여관 안을 가로질렀다)
 
   // 마을마다 가로등 고리(v3.5): 반지름의 0.62쯤에 건물·작업대를 피해 둥글게 세운다. 밤에 불이 켜진다
   for (const s of region.settlements) {

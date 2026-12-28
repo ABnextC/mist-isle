@@ -19,7 +19,7 @@ import { openProjects, projectOpen, needLeft, silverLeft, projectProgress, shipF
 import { zoneAt, regionAt } from '../../core/terrain.js';
 import { ENGINE_VERSION } from '../../core/state.js';
 // 화면 판(v3.63): 그래픽 패치는 규칙(엔진 판)을 바꾸지 않아 메뉴에 옛 엔진 판만 보였다. 패치노트 번호를 함께 보인다
-const CLIENT_VERSION = '3.89';
+const CLIENT_VERSION = '3.90';
 import { giverNow, strandedQuests, stepText, talkDue, talkReady, boardOffers, available, TALK_RANGE, takeMet, takeProgress, stepSay, npcOffers, npcShown } from '../../core/systems/quests.js';
 import { factionOf, rankOf, tasksOf, taskDone } from '../../core/systems/factions.js';
 import { comfortOf, restValue } from '../../core/systems/housing.js';
@@ -1667,6 +1667,7 @@ export function createHud(root, game, { touch, onAct }) {
       <div class="row"><button data-act="playlog-export">📄 내려받기</button><button data-act="playlog-copy">📋 복사</button><button data-act="playlog-clear">지우기</button></div>
       <p class="muted">기록은 이 기기에만 남고 어디로도 보내지 않는다. 내려받은 파일을 개발자에게 건네면 막힌 곳을 고치는 데 쓴다.</p>
       <h3>조작</h3><p class="muted">${touch ? '왼쪽 엄지로 이동, 오른쪽을 끌어 시점, 두 손가락으로 거리. 손 단추로 상호작용.' : 'WASD 이동 · 마우스 끌기 시점 · 휠 거리 · E 상호작용 · H 귀환 · V 탈것 · I 가방 · C 제작 · K 스킬 · L 기록 · Esc 닫기'}</p>
+      <h3>자료 출처</h3><p class="muted">음식·부엌 소품: <a href="https://huggingface.co/datasets/nvidia/simready-assets" target="_blank" rel="noopener">SimReady Assets</a>, NVIDIA. 갑옷: <a href="https://sketchfab.com/3d-models/medieval-armour-4dde0658a7f04d91b92b64a33901ceb5" target="_blank" rel="noopener">Medieval Armour</a>, NE14ABJ. 둘 다 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>이며, 모양을 가볍게 줄이고 크기와 그림을 고쳐 썼다. 나무·바위·가구 스캔은 Poly Haven(CC0) 자료다.</p>
       <div class="row"><a href="patchnotes.html">패치노트</a><a href="debug.html">엔진 점검판</a><span class="muted">v${CLIENT_VERSION} · 규칙 ${ENGINE_VERSION}</span></div>`;
   }
 

@@ -8,6 +8,7 @@ import { addRock, realRocks } from './rockkit.js';
 import { addScan, addCrates } from './realkit.js';
 import { addVk, vkReady } from './vkit.js';
 import { crystalGeo } from '../gfx/crystal.js';
+import { emberBed } from './interior.js';
 import { realWreck, realShip, realBoat } from './realship.js';
 import { REAL } from '../gfx/real.js';
 
@@ -329,7 +330,8 @@ export function campfire() {
     const g = taperTube([V(Math.cos(a) * 0.42, 0.02, Math.sin(a) * 0.42), V(Math.cos(a) * 0.05, 0.62, Math.sin(a) * 0.05)], [0.06, 0.045], { radial: 6, vScale: 1, cap: true });
     add('barkDark', g);
   }
-  fx.fires.push({ p: V(0, 0.18, 0), s: 1.0 });
+  if (realRocks()) emberBed(add, 0, 0.05, 0, 0.72, 0.72, true); // 모닥불 밑의 숯(v3.93)
+  fx.fires.push({ p: V(0, 0.14, 0), s: 1.0 });
   fx.lights.push({ kind: 'fire', p: V(0, 0.9, 0) });
   fx.smokes.push(V(0, 1.1, 0));
   return { parts, fx };
@@ -537,7 +539,8 @@ function forge() {
 function smelter() {
   const { parts, fx, add } = kit();
   add('stone', lathe([[0, 0], [0.95, 0], [0.9, 0.8], [0.7, 1.6], [0.5, 2.25], [0.42, 2.45], [0.3, 2.45], [0.3, 2.2], [0, 2.2]], 14));
-  add('coal', box(0.45, 0.32, 0.12, { y: 0.32, z: 0.86 }));
+  add(realRocks() ? 'ash' : 'coal', box(0.45, 0.32, 0.12, { y: 0.32, z: 0.86 }));
+  if (realRocks()) emberBed(add, 0, 0.17, 0.99, 0.5, 0.2);
   add('stone', box(0.7, 0.12, 0.3, { y: 0.55, z: 0.9 }));
   // 도가니(v0.4.9): 돌턱 위에서 쇳물을 젓는다
   add('clay', lathe([[0, 0], [0.1, 0], [0.13, 0.08], [0.14, 0.17], [0.12, 0.17], [0.11, 0.1], [0, 0.1]], 12).translate(0, 0.61, 0.9));
@@ -672,7 +675,8 @@ function kitchen() {
     add('fishSilver', P(new THREE.SphereGeometry(0.07, 8, 6), 0xffffff, { x, y: 1.22, z: -1.2, sy: 2.4, sx: 0.45 }));
   }
   jars(add, RV, -0.4, -0.75, 3);
-  fx.fires.push({ p: V(0, 0.16, 0), s: 0.75 });
+  if (realRocks()) emberBed(add, 0, 0.05, 0, 0.6, 0.6, true);
+  fx.fires.push({ p: V(0, 0.13, 0), s: 0.75 });
   fx.smokes.push(V(0, 1.15, 0));
   return { parts, fx };
 }
@@ -1011,8 +1015,9 @@ export function pennant(n = 2) {
 export function torch() {
   const { parts, fx, add } = kit();
   add('barkDark', taperTube([V(0, -0.25, 0), V(0, 1.9, 0)], [0.07, 0.06], { radial: 7, vScale: 1.2, cap: true }));
-  add('iron', lathe([[0, 0], [0.14, 0.02], [0.17, 0.16], [0.15, 0.18], [0, 0.12]], 10).translate(0, 1.9, 0));
-  add('coal', P(new THREE.SphereGeometry(0.11, 8, 6), 0xffffff, { y: 2.02, sy: 0.6 }));
+  add('iron', lathe([[0, 0], [0.14, 0.02], [0.17, 0.16], [0.15, 0.18], [0, 0.12]], REAL ? 28 : 10).translate(0, 1.9, 0));
+  if (realRocks()) emberBed(add, 0, 2.02, 0, 0.27, 0.27, true);
+  else add('coal', P(new THREE.SphereGeometry(0.11, 8, 6), 0xffffff, { y: 2.02, sy: 0.6 }));
   fx.fires.push({ p: V(0, 2.08, 0), s: 0.45, low: true });
   fx.lights.push({ kind: 'torch', p: V(0, 2.3, 0) });
   return { parts, fx };
@@ -1103,9 +1108,16 @@ export function watchtower() {
   add('sailBlack', box(w * 2.2, 0.03, w * 2.2, { y: H + 1.25, rx: 0.08 }));
   const b = banner(7);
   for (const [mat, list] of Object.entries(b.parts)) for (const g of list) add(mat, xf(g, { x: -w * 0.9, y: H - 0.2, z: -w * 0.9, sx: 0.6, sy: 0.6, sz: 0.6 }));
-  fx.fires.push({ p: V(w * 0.9, H + 1.35, w * 0.9), s: 0.4, low: true });
-  fx.lights.push({ kind: 'torch', p: V(w * 0.9, H + 1.5, w * 0.9) });
-  add('iron', lathe([[0, 0], [0.12, 0.02], [0.15, 0.14], [0.13, 0.16], [0, 0.1]], 10).translate(w * 0.9, H + 1.2, w * 0.9));
+  // 불 그릇: 실사에서는 천에서 떨어지게 기둥 밖으로 무쇠 팔을 내어 건다(v3.93)
+  const [fx0, fy0] = realRocks() ? [w * 1.32, H + 0.82] : [w * 0.9, H + 1.2];
+  const R0 = realRocks() ? 1.45 : 1;
+  fx.fires.push({ p: V(fx0, fy0 + 0.15 * R0, fx0), s: realRocks() ? 0.6 : 0.4, low: true });
+  fx.lights.push({ kind: 'torch', p: V(fx0, fy0 + 0.35, fx0) });
+  add('iron', lathe([[0, 0], [0.12, 0.02], [0.15, 0.14], [0.13, 0.16], [0, 0.1]].map(([r, y]) => [r * R0, y * R0]), REAL ? 28 : 10).translate(fx0, fy0, fx0));
+  if (realRocks()) {
+    emberBed(add, fx0, fy0 + 0.13, fx0, 0.32, 0.32, true);
+    add('iron', taperTube([V(w * 0.92, fy0 - 0.3, w * 0.92), V(w * 1.15, fy0 - 0.12, w * 1.15), V(fx0, fy0 + 0.02, fx0)], [0.025, 0.02], { radial: 7, vScale: 1 }));
+  }
   return { parts, fx };
 }
 
@@ -1316,12 +1328,13 @@ export function brazier(lit = false) {
   const { parts, fx, add } = kit();
   add('rock', box(0.62, 0.34, 0.62, { y: 0.17 }));
   add('stone', cyl(0.15, 0.2, 0.46, 8, { y: 0.57 }));
-  add('iron', lathe([[0, 0], [0.12, 0], [0.34, 0.12], [0.44, 0.3], [0.42, 0.32], [0.3, 0.18], [0, 0.16]], 12).translate(0, 0.8, 0));
+  add('iron', lathe([[0, 0], [0.12, 0], [0.34, 0.12], [0.44, 0.3], [0.42, 0.32], [0.3, 0.18], [0, 0.16]], REAL ? 40 : 12).translate(0, 0.8, 0));
   for (let i = 0; i < 3; i++) {
     const a = i * 2.094 + 0.5;
     add('iron', box(0.04, 0.32, 0.04, { x: Math.sin(a) * 0.3, y: 0.92, z: Math.cos(a) * 0.3, rx: Math.cos(a) * 0.45, rz: -Math.sin(a) * 0.45 }));
   }
-  add(lit ? 'coal' : 'ash', P(new THREE.SphereGeometry(0.3, 10, 6), 0xffffff, { y: 0.98, sy: 0.32 }));
+  if (realRocks()) emberBed(add, 0, 1.0, 0, 0.62, 0.62, true, lit ? 'ember' : 'coalRock');
+  else add(lit ? 'coal' : 'ash', P(new THREE.SphereGeometry(0.3, 10, 6), 0xffffff, { y: 0.98, sy: 0.32 }));
   if (lit) {
     fx.fires.push({ p: V(0, 1.04, 0), s: 0.75 });
     fx.lights.push({ kind: 'torch', p: V(0, 1.5, 0) });

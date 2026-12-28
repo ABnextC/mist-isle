@@ -1,5 +1,5 @@
 // 촛불과 벽난로 불길(v3.91): 카메라 쪽으로 도는 세로 판 하나에 불꽃을 식으로 그린다. 모두 한 번에 그린다.
-// town.candles = [{ p }], town.hearths = [{ p, s, ry }]. 가까운 것만 채운다(멀면 화소 하나도 안 된다).
+// town.candles = [{ p }], town.hearths = [{ p, s, ry, k 크기 배율, w 벌어짐, far 보이는 거리, off 꺼짐 }]. 가까운 것만 채운다(멀면 화소 하나도 안 된다).
 import * as THREE from 'three';
 import { G } from './materials.js';
 
@@ -110,14 +110,16 @@ export function createFlames(scene) {
     }
     wait = 0.25;
     n = 0;
-    const near = (p) => (p.x - focus.x) ** 2 + (p.z - focus.z) ** 2 < FAR * FAR;
+    const near = (p, far = FAR) => (p.x - focus.x) ** 2 + (p.z - focus.z) ** 2 < far * far;
     for (const h of hearths) {
-      if (!near(h.p)) continue;
+      if (h.off || !near(h.p, h.far)) continue;
+      const S = h.s * (h.k || 1);
+      const W = S * (h.w || 1); // 갈래가 벌어지는 폭: 모닥불은 가운데로 모인다
       const c = Math.cos(h.ry || 0);
       const s = Math.sin(h.ry || 0);
       TONGUES.forEach(([a, b, k], i) => {
-        const size = 0.62 * h.s * k;
-        put(h.p.x + (a * c + b * s) * h.s, h.p.y + size * 0.47, h.p.z + (b * c - a * s) * h.s, size, 1, ((h.p.x + i * 1.37) * 0.171) % 1);
+        const size = 0.62 * S * k;
+        put(h.p.x + (a * c + b * s) * W, h.p.y + size * 0.47, h.p.z + (b * c - a * s) * W, size, 1, ((h.p.x + i * 1.37) * 0.171) % 1);
       });
     }
     for (const c of candles) if (near(c.p) && (!c.show || c.show())) put(c.p.x, c.p.y, c.p.z, 0.3, 0, Math.abs((c.p.x * 1.71 + c.p.z * 2.93) % 1));

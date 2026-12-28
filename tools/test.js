@@ -5199,6 +5199,21 @@ test('수정·파수꾼·촛불(v3.92): 재질과 불빛이 이어져 있고, �
   ok(tv.includes('roomsNear') && read('../client/game/main.js').includes('particles.setRooms(townView.roomsNear('), '지붕 자리를 눈에 알린다');
 });
 
+test('바깥 불과 밤 풍경(v3.93): 불마다 불길이 붙고, 빛나지 않는 꽃잎은 밤에 어둡다', () => {
+  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  const tv = read('../client/game/town-view.js');
+  ok(/if \(REAL && !f\.fine\) hearths\.push\(Object\.assign\(e,/.test(tv), '화로가 꺼지면(off) 불길도 함께 꺼지도록 같은 물건을 넘긴다');
+  const fl = read('../client/game/gfx/flames.js');
+  ok(fl.includes('h.off ||') && fl.includes('near(h.p, h.far)'), '꺼진 불은 빼고, 바깥 불은 멀리서도 그린다');
+  const town = read('../client/game/models/town.js');
+  for (const f of ['campfire', 'smelter', 'kitchen', 'torch', 'watchtower', 'brazier']) {
+    const i = Math.max(town.indexOf(`export function ${f}(`), town.indexOf(`\nfunction ${f}(`));
+    ok(i >= 0 && town.slice(i, town.indexOf('\n}\n', i)).includes('emberBed('), `${f} 숯`);
+  }
+  ok(/uLit\.value = K\.glow \? 1 : 1 - /.test(read('../client/game/gfx/particles.js')), '밤 꽃잎');
+  ok(read('../client/game/mobs-view.js').includes('GFX.uDay.value'), '공격 예고 빛은 밤에 줄인다');
+});
+
 test('마을 키트(v3.53): village.glb 모듈·재질 열쇠·질감, 집·내부 모형이 부르는 모듈, 크기 한도', () => {
   const dir = new URL('../client/assets/village/', import.meta.url);
   const buf = readFileSync(new URL('village.glb', dir));

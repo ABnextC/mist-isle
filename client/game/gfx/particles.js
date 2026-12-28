@@ -27,7 +27,7 @@ export function createParticles(scene, { count = 700, box = 34 } = {}) {
   const U = {
     uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uBox: { value: box }, uGround: { value: 0 },
     uCol: { value: new THREE.Color() }, uCol2: { value: new THREE.Color() }, uSize: { value: 0.1 }, uFall: { value: 0.5 }, uSway: { value: 1 },
-    uFlat: { value: 1 }, uGlow: { value: 0 }, uAlpha: { value: 0 }, uScale: { value: 600 }, uDensity: { value: 1 },
+    uFlat: { value: 1 }, uGlow: { value: 0 }, uAlpha: { value: 0 }, uScale: { value: 600 }, uDensity: { value: 1 }, uLit: { value: 1 },
     uRoomA: { value: Array.from({ length: ROOMS }, () => new THREE.Vector4()) }, uRoomB: { value: Array.from({ length: ROOMS }, () => new THREE.Vector4()) },
   };
   const mat = new THREE.ShaderMaterial({
@@ -55,7 +55,7 @@ export function createParticles(scene, { count = 700, box = 34 } = {}) {
         vec4 mv = modelViewMatrix * vec4(w, 1.0);
         gl_Position = projectionMatrix * mv;
         float far = 1.0 - smoothstep(uBox * 0.55, uBox, length(r.xz));
-        vFade = far * step(aSeed.w, uDensity) * smoothstep(0.7, 2.2, -mv.z); // 눈앞을 스치는 것은 큰 얼룩이 되니 지운다
+        vFade = far * step(aSeed.w, uDensity) * smoothstep(0.7 + uGlow * 0.8, 2.2 + uGlow * 1.8, -mv.z); // 눈앞을 스치는 것은 큰 얼룩이 되니 지운다
         // 집 안에는 내리지 않는다(들어가면 지붕을 감추므로 방 안에 눈발이 보였다)
         for (int i = 0; i < ${ROOMS}; i++) {
           vec2 d = w.xz - uRoomA[i].xy;
@@ -66,7 +66,7 @@ export function createParticles(scene, { count = 700, box = 34 } = {}) {
       }`,
     fragmentShader: `
       uniform vec3 uCol, uCol2;
-      uniform float uFlat, uGlow, uAlpha, uTime;
+      uniform float uFlat, uGlow, uAlpha, uTime, uLit;
       varying vec4 vS;
       varying float vFade;
       void main() {
@@ -76,10 +76,10 @@ export function createParticles(scene, { count = 700, box = 34 } = {}) {
         q = mat2(cos(a), -sin(a), sin(a), cos(a)) * q;
         q.y /= max(uFlat, 0.2);
         float d = length(q) * 2.0;
-        float m = uGlow > 0.5 ? exp(-d * d * 3.5) * (0.55 + 0.45 * sin(uTime * 2.3 + vS.z * 40.0)) : smoothstep(1.0, 0.7, d);
+        float m = uGlow > 0.5 ? exp(-d * d * 5.0) * smoothstep(1.0, 0.55, d) * (0.55 + 0.45 * sin(uTime * 2.3 + vS.z * 40.0)) : smoothstep(1.0, 0.7, d);
         float al = m * uAlpha * vFade;
         if (al < 0.01) discard;
-        gl_FragColor = vec4(mix(uCol, uCol2, vS.y), al);
+        gl_FragColor = vec4(mix(uCol, uCol2, vS.y) * uLit, al);
       }`,
   });
   const pts = new THREE.Points(g, mat);
@@ -111,6 +111,7 @@ export function createParticles(scene, { count = 700, box = 34 } = {}) {
       } else level = Math.min(1, level + dt * 0.8);
       const K = KINDS[kind];
       U.uAlpha.value = K.alpha * level;
+      U.uLit.value = K.glow ? 1 : 1 - 0.86 * night; // 스스로 빛나지 않는 것은 밤에 어두워진다(v3.93): 꽃잎이 밤에 흰 점으로 떴다
       U.uTime.value = t;
       U.uCam.value.copy(cam);
       U.uGround.value = ground;

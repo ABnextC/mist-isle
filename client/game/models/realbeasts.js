@@ -257,7 +257,7 @@ const GUARD = {
   float lay = rbN(vec3(vRP.x * 5.0, vRP.y * 34.0, vRP.z * 5.0));
   float open = 1.0 - smoothstep(0.006, 0.016 + 0.03 * brk, gap);
   h = (f * 0.012 + lay * 0.006 - open * 0.014 + g * 0.0013) * lod;
-  col = mix(vec3(0.05, 0.055, 0.075), vec3(0.2, 0.21, 0.26), f * 0.7 + lay * 0.25);
+  col = mix(vec3(0.055, 0.055, 0.062), vec3(0.2, 0.2, 0.22), f * 0.7 + lay * 0.25);
   col = mix(col, vec3(0.34, 0.35, 0.4), smoothstep(0.66, 0.8, lay) * 0.35);
   col = mix(col, vec3(0.06, 0.12, 0.11), smoothstep(0.5, 0.75, rbN(vRP * 6.0 + 4.0)) * smoothstep(0.1, 0.8, vRN.y) * 0.6);
   float run = pow(rbN(vRP * 2.3 - vec3(uTime * 0.5, uTime * 0.8, uTime * 0.35)), 3.0) * 4.0;
@@ -274,7 +274,7 @@ const guardMat = (kind) => {
 const SPINE = {
   fire: () => new THREE.MeshStandardMaterial({ color: 0x1c1817, roughness: 0.55 }),
   frost: () => crystalMaterial({ deep: 0x2a6c92, light: 0xd8f2ff, glow: 0.42, breath: 0.05 }),
-  storm: () => crystalMaterial({ deep: 0x1c2c9c, light: 0xa9bcff, glow: 0.95 }),
+  storm: () => crystalMaterial({ deep: 0x2c3c74, light: 0xb4c2ee, glow: 0.6 }),
 };
 function guardSpikes(kind, seed) {
   const list = { body: [], neck: [], tail: [] };
@@ -581,8 +581,50 @@ export function realImugi(seed) {
 
 // ── 망령 ───────────────────────────────────────────
 // 해진 수의와 두건, 속에 마른 해골. 자락은 구멍 나고 올이 풀려 허리 아래로 흩어진다
-function shroudMat() {
-  const m = detail({ roughness: 1, transparent: true, opacity: 0.8, side: THREE.DoubleSide, sheen: 0.4, sheenRoughness: 0.7, sheenColor: 0x9fb4c4 }, 'shroud1', `
+// 망령마다 다른 천(v3.95). rim(해진 가장자리)과 vein(올을 따라 난 금)에만 빛을 주고 천은 잿빛으로 둔다.
+// 온몸을 푸르게 물들이면 낮에 멀리서 파란 덩어리로 보인다
+const SHROUD = {
+  mist: '',
+  // 폭풍: 그을린 천에 번개가 달린다
+  storm: `
+    float run = pow(rbN(vRP * 2.6 - vec3(uTime * 0.6, uTime * 0.9, uTime * 0.4)), 3.0) * 4.0;
+    col = mix(col, vec3(0.03, 0.032, 0.038), smoothstep(0.42, 0.62, rbF(vRP * 3.4 + 11.0)) * 0.6);
+    gEm = mix(vec3(0.2, 0.27, 1.0), vec3(0.6, 0.75, 1.0), clamp(run - 0.6, 0.0, 1.0)) * vein * min(run, 1.6) * 1.5 + vec3(0.12, 0.17, 0.6) * rim * 0.35;`,
+  // 달무리: 젖은 명주. 은빛 물결이 위로 흐른다
+  moon: `
+    float wave = pow(0.5 + 0.5 * sin(vRP.y * 9.0 - uTime * 0.9 + rbF(vRP * 4.0) * 6.0), 6.0);
+    gRo = 0.55;
+    gEm = vec3(0.4, 0.5, 0.6) * (wave * 0.12 + rim * 0.4 + vein * wave * 0.5);`,
+  // 심장부: 영맥의 푸른 금이 천에 번졌다. 자락 끝부터 수정이 된다
+  core: `
+    float pulse = 0.55 + 0.45 * sin(uTime * 1.3 + vRP.y * 4.0);
+    float ice = smoothstep(0.75, 0.2, hem);
+    col = mix(col, vec3(0.16, 0.3, 0.38), ice * 0.6);
+    gRo = mix(1.0, 0.35, ice);
+    gEm = vec3(0.07, 0.42, 0.75) * (vein * pulse * 1.1 + rim * 0.55);`,
+  // 여왕: 물에 불은 천에 진주와 거품
+  queen: `
+    vec3 pq = vRP * 26.0; vec3 pi = floor(pq);
+    float pearl = step(0.86, rbH(pi + 5.0)) * (1.0 - smoothstep(0.2, 0.27, length(fract(pq) - 0.5)));
+    col = mix(col * vec3(0.72, 0.95, 0.92), vec3(0.85, 0.83, 0.78), pearl);
+    col = mix(col, vec3(0.75, 0.84, 0.86), rim * 0.7);
+    h += pearl * 0.006;
+    gRo = mix(0.42, 0.12, pearl);
+    gEm = vec3(0.05, 0.3, 0.32) * (vein * 0.5 + rim * 0.25);`,
+  // 등지기: 타다 남은 수의. 구멍 가장자리에 불씨가 산다
+  keeper: `
+    float live = smoothstep(0.35, 0.75, rbN(vRP * 5.0 - vec3(0.0, uTime * 0.25, 0.0)));
+    col = mix(col, vec3(0.018, 0.015, 0.013), clamp(rim * 1.4 + smoothstep(0.5, 0.7, rbF(vRP * 4.0 + 2.0)) * 0.55, 0.0, 1.0));
+    gEm = mix(vec3(0.85, 0.09, 0.01), vec3(1.0, 0.5, 0.12), live) * (rim * (0.35 + live) + vein * live * 0.45) * 1.5;`,
+  // 여강: 물이끼가 앉고 진흙이 말랐다
+  river: `
+    col = mix(col, vec3(0.045, 0.075, 0.025), smoothstep(0.38, 0.56, rbF(vRP * vec3(6.0, 2.2, 6.0) + 5.0)) * 0.85);
+    col = mix(col, vec3(0.13, 0.1, 0.07), smoothstep(0.7, 0.25, hem) * 0.6);
+    gRo = 0.7;
+    gEm = vec3(0.16, 0.3, 0.12) * rim * 0.12;`,
+};
+function shroudMat(kind = 'mist') {
+  const m = detail({ roughness: 1, transparent: true, opacity: 0.8, side: THREE.DoubleSide, sheen: 0.4, sheenRoughness: 0.7, sheenColor: 0x9fb4c4 }, 'shroud2-' + kind, `
     float wv = sin(vRP.x * 900.0 + vRP.z * 500.0) * sin(vRP.y * 1000.0);
     float f = rbF(vRP * vec3(9.0, 3.0, 9.0));
     h = (wv * 0.0004 + rbN(vRP * vec3(60.0, 18.0, 60.0)) * 0.004) * lod;
@@ -591,7 +633,10 @@ function shroudMat() {
     float hem = diffuseColor.a;
     float hole = rbF(vRP * vec3(21.0, 7.0, 21.0) + 3.0);
     if (hole < (1.0 - hem) * 0.95 - 0.1) discard;
-    if (rbN(vRP * 34.0 + 21.0) > 0.93) discard;`);
+    if (rbN(vRP * 34.0 + 21.0) > 0.93) discard;
+    float rim = (1.0 - smoothstep(0.0, 0.09, hole - (1.0 - hem) * 0.95 + 0.1)) * smoothstep(0.98, 0.6, hem);
+    float vein = (1.0 - smoothstep(0.004, 0.022, abs(rbF(vRP * vec3(5.5, 2.4, 5.5) + 13.0) - 0.5))) * smoothstep(0.35, 0.6, rbN(vRP * 3.0 + 17.0));
+    ${SHROUD[kind]}`, { uniforms: { uTime: G.uTime, uHeat: { value: 1 } } });
   return m;
 }
 const rgba = (g, fn) => {
@@ -631,9 +676,9 @@ function drape(prof, { rows = 44, cols = 96, folds = 9, deep = 0.12, seed = 0, c
   return g;
 }
 const lerp = THREE.MathUtils.lerp;
-export function realWraith(seed) {
+export function realWraith(seed, kind = 'mist') {
   const R = rng(seed);
-  const m = shroudMat();
+  const m = shroudMat(kind);
   const root = new THREE.Group();
   const torso = group(root, 0, 1.05, 0);
   const cloth = (g) => new THREE.Mesh(g, m);
@@ -689,7 +734,7 @@ export function realWraith(seed) {
   }
   const tail = group(torso, 0, -0.9, 0);
   tail.add(cloth(once('wr-tail', () => drape((t) => [0.2 - t * 0.06, 0.15 - t * 0.04, 0.35 - t * 0.75], { rows: 30, folds: 7, deep: 0.3, seed: 11, color: 0x6c7780, fade: (t) => 0.75 * (1 - t) }))));
-  return { m, root, torso, legs: [], neck: null, head, tail, arms, glow, face, R, float: true, alpha: 0.8, emis: [0.1, 0.14, 0.18], L: 0.6 };
+  return { m, root, torso, legs: [], neck: null, head, tail, arms, glow, face, R, float: true, tele: 0.12, alpha: 0.8, emis: [0.1, 0.14, 0.18], L: 0.6 };
 }
 
 // ── 탈것 ───────────────────────────────────────────

@@ -283,7 +283,7 @@ export function createMobsView(scene, game, hf, overlay, { posOf = null, wakeHin
       // 번쩍임: 맞으면 흰빛, 준비 동작이면 붉은빛이 깜빡인다
       v.flash = Math.max(0, v.flash - dt * 7);
       // 키트 짐승은 밝은 털이라 붉은빛이 몸 전체를 분홍으로 덮는다(v3.60): 절반 세기로
-      const tele = (winding ? 0.35 + 0.35 * Math.sin(t * 40) : 0) * (q.heat ? 0.14 : q.kit ? 0.5 : 1); // 파수꾼(v3.92)은 금의 빛으로 알린다. 온몸을 붉게 덮으면 돌이 분홍 플라스틱처럼 보인다
+      const tele = (winding ? 0.35 + 0.35 * Math.sin(t * 40) : 0) * (q.heat ? 0.14 : q.tele ?? (q.kit ? 0.5 : 1)); // 망령(tele, v3.95)은 눈이 붉게 타올라 알린다. // 파수꾼(v3.92)은 금의 빛으로 알린다. 온몸을 붉게 덮으면 돌이 분홍 플라스틱처럼 보인다
       const e0 = q.emis || ZERO3;
       const lit = 0.3 + 0.7 * GFX.uDay.value; // 밤에는 같은 붉은빛도 온몸을 형광색으로 덮는다(v3.93)
       q.m.emissive.setRGB(e0[0] + (v.flash * 0.16 + tele * 0.34) * lit, e0[1] + (v.flash * 0.15 + tele * 0.03) * lit, e0[2] + (v.flash * 0.13 + tele * 0.02) * lit);

@@ -351,6 +351,12 @@ function paneMaterial() {
   m.customProgramCacheKey = () => 'pane';
   return m;
 }
+// 증류기·약병 유리(v3.95): 투명하고 스스로 빛나지 않는다. 등롱의 'glass'를 같이 쓰면 밤에 하얗게 탄다
+function flaskMaterial() {
+  const m = new THREE.MeshPhysicalMaterial({ color: 0xa9bfb4, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, clearcoat: 1, clearcoatRoughness: 0.05, specularIntensity: 1 });
+  m.forceSinglePass = true;
+  return m;
+}
 // 숯불(v3.91): 검은 숯덩이 틈새가 벌겋게 달아올라 숨 쉬듯 밝아졌다 어두워진다. 무늬는 자리(지역 좌표)로 정한다
 function emberMaterial() {
   const m = new THREE.MeshStandardMaterial({ color: 0x15110f, roughness: 0.95, metalness: 0, vertexColors: true });
@@ -448,6 +454,7 @@ export function makeMaterials(tex, ctex) {
     rope: plainMaterial(0x9d8460, { roughness: 0.95, vertexColors: true }),
     cloth: plainMaterial(0xd8cfb8, { roughness: 0.95, side: THREE.DoubleSide }),
     painted: plainMaterial(0xffffff, { roughness: 0.6, vertexColors: true }),
+    flask: flaskMaterial(),
     berry: plainMaterial(0xffffff, { roughness: 0.28, vertexColors: true }),
     veg: plainMaterial(0xffffff, { roughness: 0.62, vertexColors: true, side: THREE.DoubleSide }), // 채소·고추·버들 바구니(v3.94)
     mushroom: plainMaterial(0xffffff, { roughness: 0.62, vertexColors: true }),

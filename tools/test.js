@@ -5231,6 +5231,19 @@ test('좌판 먹거리(v3.94): 빚은 채소는 정해진 모양이고, 스캔 �
   ok(/veg: plainMaterial\(/.test(read('../client/game/gfx/materials.js')) && read('../client/game/gfx/materials.js').includes("'clay', 'veg', 'soup']"), '채소 재질도 카메라 앞에서 비운다');
 });
 
+test('망령의 천(v3.95): 망령마다 천이 있고, 증류기 유리는 등롱 재질을 쓰지 않는다', () => {
+  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  const beasts = read('../client/game/models/realbeasts.js');
+  const shroud = beasts.slice(beasts.indexOf('const SHROUD = {'), beasts.indexOf('function shroudMat'));
+  const c = read('../client/game/models/creatures.js');
+  const used = [...c.matchAll(/ghost\(seed, '(\w+)'/g)].map((m) => m[1]);
+  eq(used.length, 5, '망령 다섯');
+  for (const k of [...used, 'river', 'mist']) ok(new RegExp(`\\n  ${k}: `).test(shroud), `천 ${k}`);
+  const town = read('../client/game/models/town.js');
+  const al = town.slice(town.indexOf('function alembic()'), town.indexOf('// 석공대'));
+  ok(!/add\('glass'/.test(al) && al.includes("'flask'"), '밤에 켜지는 등롱 유리를 플라스크에 쓰면 하얗게 탄다');
+});
+
 test('마을 키트(v3.53): village.glb 모듈·재질 열쇠·질감, 집·내부 모형이 부르는 모듈, 크기 한도', () => {
   const dir = new URL('../client/assets/village/', import.meta.url);
   const buf = readFileSync(new URL('village.glb', dir));
@@ -5667,7 +5680,7 @@ test('실사 짐승(2026-12-27): 털 층·곰·멧돼지는 실사에서만, 뼈
 test('빚은 짐승(2026-12-27): 게·해태·이무기·망령 겉면이 묶음에 있고 크기가 맞다', () => {
   const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
   const cr = read('../client/game/models/creatures.js');
-  for (const n of ['Crab', 'Haetae', 'Imugi', 'Wraith']) ok(cr.includes(`if (REAL) return real${n}(seed);`), `${n}은 실사에서만`);
+  for (const n of ['Crab', 'Haetae', 'Imugi', 'Wraith']) ok(new RegExp(`if \\(REAL\\) return real${n}\\(seed(, kind)?\\);`).test(cr), `${n}은 실사에서만`);
   const meta = JSON.parse(read('../client/assets/real/sculpts.json'));
   const bin = gunzipSync(readFileSync(new URL('../client/assets/real/sculpts.bin.gz', import.meta.url)));
   for (const [k, d] of Object.entries(meta)) {

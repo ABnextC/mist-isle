@@ -213,8 +213,8 @@ function withAlpha(geo, fn) {
   geo.setAttribute('color', new THREE.BufferAttribute(arr, 4));
   return geo;
 }
-function wraith(seed) {
-  if (REAL) return realWraith(seed);
+function wraith(seed, kind) {
+  if (REAL) return realWraith(seed, kind);
   const R = rng(seed);
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, emissive: 0x000000, transparent: true, opacity: 0.8, depthWrite: false });
   const pale = C(0xbac7d0).lerp(C(0xa3b4c0), R() * 0.5);
@@ -451,9 +451,9 @@ function imugi(seed) {
 const MAKERS = { crab, deer, boar, wolf, mist_wolf: mistWolf, mist_wraith: wraith, stone_haetae: haetae, imugi,
   // 여강의 망령(v0.6.1): 큰 망령
   yeogang_wraith: (seed) => {
-    const q = wraith(seed);
+    const q = wraith(seed, 'river');
     q.root.scale.setScalar(1.3);
-    q.emis = [0.18, 0.16, 0.1];
+    q.emis = REAL ? [0.012, 0.014, 0.01] : [0.18, 0.16, 0.1];
     return q;
   },
   // 불과 서리 능선(v0.9): 기존 몸에 색을 입힌다(재질 색 × 꼭짓점 색)
@@ -462,29 +462,31 @@ const MAKERS = { crab, deer, boar, wolf, mist_wolf: mistWolf, mist_wraith: wrait
   fire_guardian: (seed) => guardian(seed, 'fire', 0x9a7466, 0x5a1a04, 1.12),
   frost_guardian: (seed) => guardian(seed, 'frost', 0xd8e6f2, 0x123048, 1.12),
   // 안개의 심장(v1.3)
-  storm_wraith: (seed) => tint(wraith(seed), 0x8a90c8, 0x1a2a58, 1.12),
+  storm_wraith: (seed) => ghost(seed, 'storm', 0x8a90c8, 0x1a2a58, 1.12, 0x74777e),
   storm_wolf: (seed) => tint(mistWolf(seed), 0x7a7ca0, 0x101a3a, 1.1),
   gate_warden: (seed) => guardian(seed, 'storm', 0x9aa4c8, 0x1e3070, 1.2),
   // 달무리 만(v3.6): 기존 몸에 푸른 달빛 색을 입힌다
   tide_wolf: (seed) => tint(mistWolf(seed), 0x9fb6c8, 0x0c2a3a, 1.08),
-  moon_wraith: (seed) => tint(wraith(seed), 0xc8d8f0, 0x2a4a78, 1.15),
+  moon_wraith: (seed) => ghost(seed, 'moon', 0xc8d8f0, 0x2a4a78, 1.15, 0xd6d9da),
   tide_crab: (seed) => tint(crab(seed), 0x6a8aa0, 0x0a1a28, 1.5),
   moon_stag: (seed) => tint(deer(seed), 0xd8e4f0, 0x1a3a5a, 1.25),
   // 콘텐츠 깊이(v3.9): 곰·멧돼지는 멧돼지 몸에 색과 덩치를 입힌다
   frost_bear: (seed) => tint(boar(seed), 0xdfe8f2, 0x1a2c44, 1.6),
-  core_wraith: (seed) => tint(wraith(seed), 0x8ab4ff, 0x16306a, 1.2),
+  core_wraith: (seed) => ghost(seed, 'core', 0x8ab4ff, 0x16306a, 1.2, 0x8d959a),
   ash_bear: (seed) => tint(boar(seed), 0x5a4a40, 0x2a1408, 1.55),
   mist_boar: (seed) => tint(boar(seed), 0x8a90a8, 0x141c34, 1.3),
-  ex_tide_queen: (seed) => tint(wraith(seed), 0xe6f0ff, 0x3a6aa8, 1.9),
-  first_keeper: (seed) => {
-    const q = tint(wraith(seed), 0xf2e2b0, 0x6a5010, 1.7);
-    return q;
-  },
+  ex_tide_queen: (seed) => ghost(seed, 'queen', 0xe6f0ff, 0x3a6aa8, 1.9, 0xcdd6d4),
+  first_keeper: (seed) => ghost(seed, 'keeper', 0xf2e2b0, 0x6a5010, 1.7, 0xb8a283),
 };
 
 // 파수꾼(v3.92): 실사에서는 돌 자체가 다르고(realbeasts.js guardMat), 예전 그래픽에서는 해태에 색을 입힌다
 function guardian(seed, kind, color, emissive, scale) {
   return REAL ? tint(haetae(seed, kind), 0xffffff, 0x000000, scale) : tint(haetae(seed), color, emissive, scale);
+}
+
+// 망령(v3.95): 실사에서는 천마다 무늬와 빛이 다르고(realbeasts.js SHROUD) 온몸에 입히던 빛은 거둔다
+function ghost(seed, kind, color, emissive, scale, realColor) {
+  return REAL ? tint(wraith(seed, kind), realColor, 0x040506, scale) : tint(wraith(seed), color, emissive, scale);
 }
 
 function tint(q, color, emissive, scale) {

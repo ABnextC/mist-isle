@@ -51,7 +51,9 @@ export function recordError(s, cmdType, error) {
   s.errors[k] = (s.errors[k] || 0) + 1;
 }
 
-export function recordFps(s, fps) {
+// at: { region, x, z, tier } — 가장 느렸던 30초가 어디였고 화질이 무엇이었는지
+export function recordFps(s, fps, at = null) {
+  if (at && (!s.fpsLow || fps < s.fpsLow.fps)) s.fpsLow = { fps: Math.round(fps), ...at };
   s.fps.push(Math.round(fps));
   cap(s.fps, MAX_FPS);
 }
@@ -71,10 +73,11 @@ const top = (obj, n) => Object.entries(obj).sort((a, b) => b[1] - a[1]).slice(0,
 // 여러 세션을 한눈에: 어디서 죽고, 무엇이 거절되고, 어디서 멈췄는지
 export function summarize(log) {
   const S = log.sessions || [];
-  const out = { sessions: S.length, minutes: 0, byRegion: {}, deathsBySpecies: {}, deathsByRegion: {}, errors: {}, questsDone: 0, questsStarted: 0, crafts: 0, gathers: 0, fpsAvg: null, fpsMin: null, stuck: [], lastEnd: null };
+  const out = { sessions: S.length, minutes: 0, byRegion: {}, deathsBySpecies: {}, deathsByRegion: {}, errors: {}, questsDone: 0, questsStarted: 0, crafts: 0, gathers: 0, fpsAvg: null, fpsMin: null, fpsLow: null, gpu: null, stuck: [], lastEnd: null };
   const open = new Map(); // 접속을 건너 이어지는 열린 의뢰(시작·단계 뒤 끝났다는 기록이 없는 것)
   let fpsN = 0;
   let fpsSum = 0;
+  const clean = S.some((s) => s.fpsV === 2 && s.fps.length); // 로딩이 섞인 옛 기록은 새 기록이 생기면 뺀다
   for (const s of S) {
     out.minutes += s.secs / 60;
     for (const [r, v] of Object.entries(s.byRegion)) out.byRegion[r] = (out.byRegion[r] || 0) + v / 60;
@@ -86,7 +89,9 @@ export function summarize(log) {
     for (const q of s.quests) { if (q.ev === 'done') out.questsDone++; if (q.ev === 'start') out.questsStarted++; }
     out.crafts += s.crafts;
     out.gathers += s.gathers;
-    for (const f of s.fps) { fpsSum += f; fpsN++; out.fpsMin = out.fpsMin == null ? f : Math.min(out.fpsMin, f); }
+    if (s.device?.gpu) out.gpu = s.device.gpu;
+    if (s.fpsLow && (!out.fpsLow || s.fpsLow.fps < out.fpsLow.fps)) out.fpsLow = s.fpsLow;
+    if (!clean || s.fpsV === 2) for (const f of s.fps) { fpsSum += f; fpsN++; out.fpsMin = out.fpsMin == null ? f : Math.min(out.fpsMin, f); }
     for (const q of s.quests) {
       if (q.ev === 'start' || q.ev === 'step') open.set(q.id, { ...q, session: s.id, endSec: Math.round(s.secs) });
       if (q.ev === 'done' || q.ev === 'fail') open.delete(q.id);
@@ -109,6 +114,10 @@ export function lines(sum, names = {}) {
   L.push(`쓰러짐: ${Object.values(sum.deathsBySpecies).reduce((a, b) => a + b, 0)}번${d.length ? ` (${d.join(', ')})` : ''}`);
   const e = top(sum.errors, 3).map(([k, v]) => `${k} ${v}`);
   if (e.length) L.push(`자주 거절된 명령: ${e.join(', ')}`);
-  if (sum.fpsAvg != null) L.push(`화면 평균 ${sum.fpsAvg}fps (가장 낮은 30초 ${sum.fpsMin})`);
+  if (sum.fpsAvg != null) {
+    const w = sum.fpsLow;
+    L.push(`화면 평균 ${sum.fpsAvg}fps (가장 낮은 30초 ${sum.fpsMin}${w ? ` · ${nm(w.region)} ${w.x}, ${w.z} · ${w.tier || '?'} 화질` : ''})`);
+  }
+  if (sum.gpu) L.push(`그래픽카드: ${sum.gpu}`);
   return L;
 }

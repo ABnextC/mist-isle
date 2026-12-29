@@ -13,6 +13,8 @@ export const TIERS = {
     post: true, ao: true, aoSamples: 16, bloom: true, aa: 'smaa',
     grass: 180000, grassR: 95, terrainN: 720, water: 300, flora: 1.25, nearCrown: 140, fullCrown: 45, envSize: 512, texTerrain: 2048, texObject: 2048, charNear: 60, farForest: 6,
   },
+  // 최고에서 그리는 점 수만 줄인 단계(v3.97). 풀·숲·질감은 그대로다. 설정에는 없고 자동 조절이 먼저 들른다. 아래에서 채운다
+  ultraLite: null,
   high: {
     id: 'high', rank: 2, label: '높음', maxDpr: 2, maxPx: 3.7e6, shadow: 4096, shadowRange: 70, shadowRadius: 2,
     post: true, ao: true, aoSamples: 12, bloom: true, aa: 'smaa',
@@ -29,7 +31,9 @@ export const TIERS = {
     grass: 8000, grassR: 24, terrainN: 280, water: 110, flora: 0.5, nearCrown: 40, envSize: 64, texTerrain: 512, texObject: 256, charNear: 12,
   },
 };
-const ORDER = ['ultra', 'high', 'medium', 'low'];
+TIERS.ultraLite = { ...TIERS.ultra, key: 'ultraLite', label: '최고(해상도 낮춤)', ssaa: 0, maxPx: 3.7e6 };
+const ORDER = ['ultra', 'ultraLite', 'high', 'medium', 'low'];
+const keyOf = (t) => t.key || t.id;
 
 // 창 크기·화면 배율을 보고 실제로 그릴 배율을 정한다
 export function pixelRatioFor(t, w = window.innerWidth, h = window.innerHeight) {
@@ -71,7 +75,7 @@ export function startTier(touch) {
 }
 
 // fps(와 잴 수 있으면 GPU 시간)를 보고 단계를 바꾼다. 처음 몇 초는 셰이더 준비로 느리니 건너뛴다.
-// 내리기: 5초 평균 42fps 아래. 올리기(높음→최고, 한 번만): 100fps 넘게 나오거나, GPU가 한 장에 5.5ms도 안 쓰면서 55fps 이상.
+// 내리기: 5초 평균이 최고에서 50fps, 그 아래에서 42fps 밑일 때. 최고에서는 해상도부터 낮춘다(v3.97). 올리기(높음→최고, 한 번만): 100fps 넘게 나오거나, GPU가 한 장에 5.5ms도 안 쓰면서 55fps 이상.
 export function createAutoTuner(onChange) {
   let t = 0;
   let frames = 0;
@@ -90,7 +94,7 @@ export function createAutoTuner(onChange) {
       }
     },
     tick(dt, tier) {
-      if (chosenTier() !== 'auto' || drops >= 2) return;
+      if (chosenTier() !== 'auto' || drops >= 3) return;
       if (dt > 0.2) return; // 탭을 잠시 떠났다 온 프레임은 세지 않는다
       t += dt;
       if (t < WARM) return;
@@ -103,11 +107,11 @@ export function createAutoTuner(onChange) {
       acc = 0;
       gpuAcc = 0;
       gpuN = 0;
-      const i = ORDER.indexOf(tier.id);
+      const i = ORDER.indexOf(keyOf(tier));
       if (fps < (tier.id === 'ultra' ? 50 : 42) && i < ORDER.length - 1) {
         drops++;
         const next = TIERS[ORDER[i + 1]];
-        write(AUTO_KEY, next.id);
+        write(AUTO_KEY, keyOf(next));
         onChange(next, fps, 'down');
       } else if (tier.id === 'high' && ups === 0 && drops === 0 && (fps >= 100 || (gpu !== null && gpu < 5.5 && fps >= 55))) {
         ups++;

@@ -40,6 +40,7 @@ import { createFx } from './fx.js';
 import { NODE_CHIP } from './models/nodes.js';
 import { createCamera } from './camera.js';
 import { createInput } from './input.js';
+import { createActQueue } from './act-queue.js';
 import { createHud, BULK_KEEP } from './hud.js';
 import { refPrice, npcPrice, bestBid, bookOf, entryStar as marketStar } from '../../core/market.js';
 import { createMinimap } from './minimap.js';
@@ -428,6 +429,7 @@ async function boot() {
   }
 
   // 공격 방향: 카메라가 보는 쪽 ±60° 안에서 가장 가까운 짐승 쪽으로(조준 보조)
+  const actQueue = createActQueue();
   function aimYaw() {
     const a = me();
     const [fx, fz] = cam.toWorld(0, 1);
@@ -613,10 +615,12 @@ async function boot() {
       case 'heavy':
         stopBot();
         ui.gather = null;
+        if (actQueue.hold(act, me(), game.state.t, performance.now() / 1000)) break;
         game.dispatch({ type: 'ATTACK', actor: PID, kind: act === 'heavy' ? 'heavy' : 'light', yaw: aimYaw() });
         break;
       case 'dodge': {
         stopBot();
+        actQueue.clear();
         ui.gather = null;
         const L = ui.last;
         const [fx, fz] = cam.toWorld(0, 1);
@@ -626,6 +630,7 @@ async function boot() {
       }
       case 'block-on':
         stopBot();
+        actQueue.clear();
         ui.gather = null;
         game.dispatch({ type: 'BLOCK', actor: PID, on: true, yaw: aimYaw() });
         break;
@@ -735,6 +740,7 @@ async function boot() {
       case 'skill2': {
         stopBot();
         ui.gather = null;
+        if (actQueue.hold(act, me(), game.state.t, performance.now() / 1000)) break;
         game.dispatch({ type: 'ABILITY', actor: PID, slot: +act.slice(5), yaw: aimYaw() });
         break;
       }
@@ -941,6 +947,7 @@ async function boot() {
   });
   const perf = createPerf(view.renderer, { tierLabel: () => `${liveTier.label} 화질`, onGpu: (ms) => tuner.gpu(ms) });
   window.__mist.perf = perf;
+  playlog.setScreen(() => ({ gpu: perf.gpuName, tier: liveTier.label }));
   trialPanel(perf);
   const input = createInput(canvas, { joyEl: hud.joyEl, knobEl: hud.knobEl });
   const minimap = createMinimap(hud.minimapCanvas, game, game.terrain);
@@ -1473,6 +1480,9 @@ async function boot() {
       Object.assign(L, { x: wx, z: wz, moving });
     }
     for (const act of inp.acts) onAct(act);
+    if (a.ai?.on || hud.panel) actQueue.clear();
+    const heldAct = actQueue.take(a, game.state.t, now / 1000);
+    if (heldAct) onAct(heldAct);
 
     // 2) 이어서 캐기 — 도구가 닿는 거리(nodes.json work)로 먼저 걸어간다(v0.4.9)
     if (moving) ui.skin = null;
@@ -1664,6 +1674,7 @@ async function boot() {
     if (!booted) {
       booted = true;
       firstFrame = false;
+      playlog.ready();
       bootEl.classList.add('gone');
       setTimeout(() => bootEl.remove(), 900);
       if (game.state.t < 2) {

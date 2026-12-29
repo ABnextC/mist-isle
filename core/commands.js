@@ -381,6 +381,7 @@ const STORE = {
     if (!s) return 'not_in_town';
     if (c.key && !findEntry(a.bag, c.key)) return 'no_item';
     if (!c.key && !c.all) return 'bad_args';
+    if (c.qty && !okQty(c.qty)) return 'bad_qty'; // 음수로 맡기면 가방 물건이 늘었다(2026-12-29)
     return { store: storeOf(a, s.id), at: s.id };
   },
   execute(ctx, a, c, p) {
@@ -409,6 +410,7 @@ const TAKE = {
     if (!store) return 'not_in_town';
     const e = findEntry(store, c.key);
     if (!e) return 'no_item';
+    if (c.qty && !okQty(c.qty)) return 'bad_qty';
     const q = Math.min(c.qty || qtyOf(e), qtyOf(e));
     const probe = e.uid ? e : { ...e, qty: q };
     if (a.bag.length + slotsNeeded(a.bag, [probe]) > ctx.cfg.bag.slots) return 'bag_full';
@@ -856,6 +858,7 @@ const SHIP = {
     if (c.to === s.id) return 'same_town';
     if (ctx.state.settlements[c.to].region !== s.region) return 'other_island';
     const from = storeOf(a, s.id);
+    if ((c.items && !Array.isArray(c.items)) || (c.keys && !Array.isArray(c.keys)) || c.items?.some((w) => !w)) return 'bad_args';
     const want = c.items || (c.keys ? c.keys.map((key) => ({ key })) : [{ key: c.key, qty: c.qty }]);
     const picks = [];
     for (const w of want) {

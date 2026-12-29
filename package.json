@@ -17,11 +17,13 @@
     "deadcode": "knip --no-progress --no-exit-code",
     "glbcheck": "node tools/dev/glbcheck.js",
     "lint:py": "bash tools/dev/pylint.sh",
-    "meshcheck": "uv run --quiet tools/dev/meshcheck.py"
+    "meshcheck": "uv run --quiet tools/dev/meshcheck.py",
+    "fuzz": "node tools/dev/fuzz.js"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.16.0",
+    "fast-check": "^5.0.1",
     "globals": "^17.15.0",
     "gltf-validator": "^2.0.0-dev.3.10",
     "knip": "^6.55.0",

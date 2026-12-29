@@ -68,6 +68,9 @@ export function sanitizeCmd(cmd, pid) {
   const s = JSON.stringify(cmd);
   if (s.length > 2000) return null;
   const out = JSON.parse(s);
+  // 'constructor'처럼 모든 객체가 물려받은 이름은 표(recipes[id])에서 엉뚱한 함수를 꺼내 예외를 낸다.
+  // 예외 하나면 서버 틱이 죽어 섬 전체가 멈추므로 여기서 막는다(2026-12-29, npm run fuzz가 찾음)
+  if (Object.values(out).some((v) => typeof v === 'string' && v in Object.prototype)) return null;
   out.actor = pid;
   return out;
 }

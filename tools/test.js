@@ -3545,6 +3545,26 @@ test('록스텝: 같은 틱 묶음을 같은 순서로 적용하면 서버와 �
   eq(client.hash(), server.hash(), '다시 맞았다');
   eq(sanitizeCmd({ type: 'MOVE_INPUT', actor: 'p2', dx: 1 }, 'p1').actor, 'p1', '남의 명령인 척은 내 것으로 바뀐다');
   eq(sanitizeCmd({ type: 'bad type!' }, 'p1'), null);
+  for (const id of ['constructor', '__proto__', 'toString']) eq(sanitizeCmd({ type: 'CRAFT', recipe: id }, 'p1'), null, `물려받은 이름 ${id}는 막는다`);
+});
+
+test('망가진 명령(음수 수량·목록이 아닌 목록)은 예외도 물건 늘리기도 없이 거절된다', () => {
+  const g = createGame({ data, seed: 3 });
+  const a = g.state.actors.p1;
+  const s = g.state.settlements.s_lighthouse || Object.values(g.state.settlements)[0];
+  const at = g.data.settlements.s_lighthouse;
+  Object.assign(a, { x: at.x, z: at.z, unlockAll: true });
+  ok(s, '마을이 있다');
+  a.bag.push({ item: 'stone', lot: null, bonus: null, qty: 5 });
+  const key = keyOf(a.bag.at(-1));
+  const have = () => countItem([a.bag, ...Object.values(a.storages || {})], 'stone');
+  const n = have();
+  eq(g.dispatch({ type: 'STORE', actor: 'p1', key, qty: -3 }).error, 'bad_qty');
+  ok(g.dispatch({ type: 'STORE', actor: 'p1', key, qty: 2 }).ok, '제대로 된 수량은 맡긴다');
+  eq(g.dispatch({ type: 'TAKE', actor: 'p1', key, qty: -3 }).error, 'bad_qty');
+  ok(g.dispatch({ type: 'TAKE', actor: 'p1', key, qty: 2 }).ok, '제대로 된 수량은 찾는다');
+  eq(have(), n, '물건 수가 그대로다');
+  for (const bad of [{ items: -1 }, { items: [null] }, { keys: 'abc' }]) eq(g.dispatch({ type: 'SHIP', actor: 'p1', to: 's_forest', ...bad }).error, 'bad_args');
 });
 
 test('WebSocket 프레임: 가린(손님) 프레임을 풀고, 큰 프레임 길이(16·64비트)를 읽는다', () => {

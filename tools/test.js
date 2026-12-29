@@ -17,6 +17,7 @@ import { fitsHabitat, regionAt, makeTerrain, makeWorld } from '../core/terrain.j
 import { deserialize, serialize } from '../core/save.js';
 const serializeOf = (g) => serialize(g.state);
 import * as L from '../client/game/playlog-core.js';
+import { createActQueue } from '../client/game/act-queue.js';
 import { pickReal, REAL } from '../client/game/gfx/real.js';
 import { fracOf } from '../core/systems/salvage.js';
 import { allOrders, bookOf } from '../core/market.js';
@@ -5262,6 +5263,57 @@ test('척박한 땅(v3.96): 영맥 식이 땅 셰이더와 같고, 수정은 캐
   ok(call.includes('nearNode(') && call.includes('g.path') && call.includes('towns.some'), '캐는 자리·길·마을을 비킨다');
   ok(f.includes('REAL && natReady() ? createBarrens'), '예전 그래픽은 그대로');
   ok(read('../client/game/gfx/crystal.js').includes('modelMatrix * instanceMatrix'), '여러 벌 수정의 시선');
+});
+
+test('이어 치기(v3.97): 휘두르는 중의 공격은 하나만 기억했다가 끝나면 낸다', () => {
+  const q = createActQueue();
+  const a = { cb: { act: { endAt: 10 } } };
+  ok(q.hold('attack', a, 9.5, 0), '휘두르는 중이면 예약');
+  ok(q.hold('heavy', a, 9.6, 0.1), '마지막에 누른 것이 이긴다');
+  eq(q.take(a, 9.9, 0.2), null, '끝나기 전에는 안 낸다');
+  eq(q.take(a, 10, 0.3), 'heavy');
+  eq(q.take(a, 10, 0.3), null, '한 번만');
+  ok(!q.hold('attack', a, 10, 0.4), '쉬는 중이면 바로 낸다');
+  ok(q.hold('attack', { cb: { dodge: {} } }, 0, 1), '구르는 중에도 예약');
+  eq(q.take({ cb: {} }, 0, 9), null, '오래 묵으면 버린다');
+  q.hold('attack', a, 9, 0); q.clear();
+  eq(q.take(a, 10, 0.1), null, '구르기·막기는 예약을 지운다');
+  // 진짜 전투: 20분의 1초마다 눌러도 busy가 나오지 않고 휘두르기가 이어진다
+  const g = createGame({ data, seed: 5 });
+  const me = () => g.state.actors.p1;
+  const Q = createActQueue();
+  let busy = 0;
+  let swings = 0;
+  g.on('combat.swing', (e) => { if (e.actor === 'p1') swings++; });
+  const press = (act, t) => { if (Q.hold(act, me(), g.state.t, t)) return; if (g.dispatch({ type: 'ATTACK', actor: 'p1', kind: 'light', yaw: 0 }).error === 'busy') busy++; };
+  for (let i = 0; i < 100; i++) {
+    const t = i * 0.05;
+    if (i % 4 === 0) press('attack', t);
+    const h = Q.take(me(), g.state.t, t);
+    if (h) press(h, t);
+    g.advance(0.05);
+  }
+  eq(busy, 0, '헛눌림');
+  ok(swings >= 5, `5초 동안 ${swings}번`);
+});
+
+test('느려진 까닭(v3.97): 먼 짐승은 안 그리고, 로딩은 fps에서 빼고, 해상도부터 낮춘다', () => {
+  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  const mv = read('../client/game/mobs-view.js');
+  ok(/away > \(type\.boss \? FAR_BOSS : FAR_MOB\)/.test(mv) && mv.includes('intersectsSphere(ball)'), '먼 짐승·화면 밖 짐승 가리기');
+  ok(read('../client/game/actors-view.js').includes('a.id !== game.pid && (Math.abs(a.x - cx) > FAR_M'), '다른 섬의 경쟁자');
+  ok(read('../client/game/main.js').includes('playlog.ready();'), '섬이 열린 뒤부터 잰다');
+  const old = L.newSession({ id: 'o', start: 0 }); L.recordFps(old, 20);
+  eq(L.summarize({ sessions: [old] }).fpsMin, 20, '새 기록이 없으면 옛것을 보인다');
+  const s = L.newSession({ id: 'n', start: 1 }); s.fpsV = 2; s.device.gpu = '시험 카드';
+  L.recordFps(s, 60, { region: 'wreck_coast', x: 1, z: 2, tier: '최고' });
+  L.recordFps(s, 41, { region: 'wreck_coast', x: 9, z: 8, tier: '최고' });
+  const sum = L.summarize({ sessions: [old, s] });
+  eq(sum.fpsMin, 41, '로딩이 섞인 옛 기록은 뺀다'); eq(sum.fpsLow.x, 9);
+  const txt = L.lines(sum, { wreck_coast: '해안' }).join('|');
+  ok(txt.includes('해안 9, 8 · 최고 화질') && txt.includes('시험 카드'), '느린 자리·화질·그래픽카드를 보인다');
+  const q = read('../client/game/gfx/quality.js');
+  ok(q.includes("ORDER = ['ultra', 'ultraLite', 'high', 'medium', 'low']"), '최고 다음은 해상도만 낮춘 최고');
 });
 
 test('마을 키트(v3.53): village.glb 모듈·재질 열쇠·질감, 집·내부 모형이 부르는 모듈, 크기 한도', () => {

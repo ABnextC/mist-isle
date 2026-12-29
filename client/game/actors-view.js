@@ -815,10 +815,20 @@ export function createActorsView(scene, game, hf, camera = null) {
   function cast() {
     const { state, data } = game;
     listBuf.length = 0;
-    for (const a of Object.values(state.actors)) listBuf.push(a);
-    const me = state.actors.p1 || listBuf[0];
+    const me = state.actors.p1 || Object.values(state.actors)[0];
     const cx = camera ? camera.position.x : me?.x ?? 0;
     const cz = camera ? camera.position.z : me?.z ?? 0;
+    // 다른 섬의 경쟁자까지 그리지 않는다(v3.97). 나는 큰 지도로 멀리 볼 때도 늘 남긴다
+    for (const a of Object.values(state.actors)) {
+      const far = a !== me && a.id !== game.pid && (Math.abs(a.x - cx) > FAR_M || Math.abs(a.z - cz) > FAR_M);
+      const v = views.get(a.id);
+      if (v) {
+        v.m.root.visible = !far;
+        if (v.mount) v.mount.root.visible = !far;
+        if (far) v.tk = undefined;
+      }
+      if (!far) listBuf.push(a);
+    }
     for (const m of Object.values(state.mobs)) {
       const type = data.creatures[m.type];
       if (!type.body) continue;

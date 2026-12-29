@@ -54,17 +54,31 @@ export function createPlaylog({ game, data, pid, ver, device, regionAt }) {
   // 30초마다 평균 프레임
   let frames = 0;
   let last = performance.now();
+  let screen = null; // () => { gpu, tier }
+  let hid = false; // 30초 안에 화면을 가린 적이 있으면 그 구간은 버린다
   const loop = () => { frames++; requestAnimationFrame(loop); };
-  requestAnimationFrame(loop);
-  setInterval(() => {
-    const now = performance.now();
-    if (document.visibilityState === 'visible') recordFps(s, (frames * 1000) / Math.max(1, now - last));
-    frames = 0;
-    last = now;
-  }, 30000);
+  // 섬이 다 열린 뒤부터 잰다(v3.97). 그 전에는 셰이더를 준비하느라 멈춘 로딩 시간이 첫 30초에 섞여 실제보다 느리게 적혔다
+  let started = false;
+  const ready = () => {
+    if (started) return;
+    started = true;
+    s.fpsV = 2;
+    last = performance.now();
+    requestAnimationFrame(loop);
+    setInterval(() => {
+      const now = performance.now();
+      const a = me();
+      const sc = screen?.() || {};
+      if (sc.gpu) s.device.gpu = sc.gpu;
+      if (!hid && document.visibilityState === 'visible') recordFps(s, (frames * 1000) / Math.max(1, now - last), a ? { region: region(), x: Math.round(a.x), z: Math.round(a.z), tier: sc.tier } : null);
+      hid = document.visibilityState !== 'visible';
+      frames = 0;
+      last = now;
+    }, 30000);
+  };
   setInterval(save, 15000);
   addEventListener('pagehide', save);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { hid = true; save(); } });
   save();
 
   const names = () => {
@@ -74,6 +88,8 @@ export function createPlaylog({ game, data, pid, ver, device, regionAt }) {
     return o;
   };
   return {
+    ready,
+    setScreen(f) { screen = f; },
     summary: () => summarize(log),
     lines: () => lines(summarize(log), names()),
     json() {

@@ -52,9 +52,16 @@ const lerp = (a, b, k) => a + (b - a) * k;
 
 const STONE_EYE = [0.58, 0.92, 1];
 
+const FAR_MOB = 170; // m. 이보다 먼 짐승은 그리지 않는다(1m 짐승이 화면에서 7점 남짓)
+const FAR_BOSS = 280;
+const NEAR_KEEP = 35; // m. 이 안은 화면 밖이어도 그림자 때문에 남긴다
+
 export function createMobsView(scene, game, hf, overlay, { posOf = null, wakeHint = null, hides = null } = {}) {
   const views = new Map();
   const tmp = new THREE.Vector3();
+  const frustum = new THREE.Frustum();
+  const viewProj = new THREE.Matrix4();
+  const ball = new THREE.Sphere();
   const bars = new Map();
 
   function make(m) {
@@ -95,6 +102,8 @@ export function createMobsView(scene, game, hf, overlay, { posOf = null, wakeHin
     const seen = new Set();
     flames.length = 0;
     if (lights) lights.length = 0;
+    camera.updateMatrixWorld();
+    frustum.setFromProjectionMatrix(viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     for (const m of Object.values(state.mobs)) {
       const type = data.creatures[m.type];
       // 사람 모양 적(v0.5)은 actors-view가 그린다. 여기서는 체력 막대와 이름만
@@ -114,6 +123,15 @@ export function createMobsView(scene, game, hf, overlay, { posOf = null, wakeHin
       // 망령은 쓰러지면 곧 흩어진다
       const gone = m.mode === 'away' || hides?.(m) || (dead && (q0.float ? v.fall >= 1 : m.skinned || t > m.deadAt + data.config.combat.corpseSec));
       v.fade = gone ? Math.max(0, v.fade - dt * 1.5) : dead ? v.fade : Math.min(1, v.fade + dt * 2);
+      // 먼 짐승은 그리지도 움직이지도 않는다(v3.97). 그 전에는 다른 섬의 짐승까지 매 장면 그렸다
+      const away = Math.max(Math.abs(m.x - camera.position.x), Math.abs(m.z - camera.position.z), camera.position.y - 40);
+      if (away > (type.boss ? FAR_BOSS : FAR_MOB)) {
+        v.q.root.visible = false;
+        v.pos.set(m.x, hf.height(m.x, m.z), m.z);
+        v.tk = undefined;
+        bars.get(m.id)?.classList.remove('on');
+        continue;
+      }
       v.q.root.visible = v.fade > 0.02;
       if (!dead && v.fall > 0 && v.fade < 0.1) v.fall = 0;
       if (!v.q.root.visible) {
@@ -135,6 +153,12 @@ export function createMobsView(scene, game, hf, overlay, { posOf = null, wakeHin
       q.root.position.copy(v.pos);
       if (q.fur) q.fur.visible = v.pos.distanceTo(camera.position) < 32; // 털 층은 가까이서만(실사)
       q.root.rotation.set(0, v.yaw, 0);
+      // 뼈대 짐승은 three의 화면 밖 가리기를 끄고 있어 여기서 가린다. 가까우면 그림자가 화면에 들 수 있어 남긴다
+      if (away > NEAR_KEEP) {
+        ball.center.copy(v.pos);
+        ball.radius = type.boss ? 14 : 6;
+        if (!frustum.intersectsSphere(ball)) q.root.visible = false;
+      }
       const winding = m.mode === 'windup';
       const charging = m.mode === 'charge';
       // 준비 동작 길이: 공격마다 다르고(v0.5.1) 두목은 성나면 빨라지므로, 시작할 때 남은 시간을 잰다

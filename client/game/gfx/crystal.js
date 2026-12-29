@@ -45,7 +45,11 @@ export function crystalMaterial({ deep = 0x0c4a78, light = 0xa8e8ff, glow = 1, b
       .replace('#include <common>', '#include <common>\nattribute vec3 color;\nvarying vec3 vCP;\nvarying vec3 vCN;\nvarying vec3 vCam;\nvarying vec3 vCI;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vCP = position; vCN = normal; vCI = color;
-        vCam = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;`);
+        #ifdef USE_INSTANCING
+        vCam = (inverse(modelMatrix * instanceMatrix) * vec4(cameraPosition, 1.0)).xyz;
+        #else
+        vCam = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;
+        #endif`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vCP;

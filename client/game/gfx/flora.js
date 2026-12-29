@@ -10,7 +10,8 @@ import { rng, xf, merge, prep, taperTube, bentPath, rockGeo, leafCard, n3 } from
 import { rockModel } from '../models/rockkit.js';
 import { AREA } from './terrain.js';
 import { natReady, natModel, natMaterials, realReady } from './natkit.js';
-import { REAL_LOD } from './real.js';
+import { REAL, REAL_LOD } from './real.js';
+import { createBarrens } from './barrens.js';
 import { realMushrooms } from '../models/realnodes.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -423,6 +424,8 @@ export function createFlora(scene, { hf, paths, ground, region, tier, mats, ctex
   // 본섬 밖 구역 꾸밈(v3.58): 맨땅·드문 숲 구역에 마른 나무·쓰러진 나무·바위·잔돌·풀을 더한다(지역 id 씨앗)
   const dressGrass = [[], []];
   const dressRock = {};
+  // 비탈에서 아래쪽이 뜨지 않게, 둘레 네 곳 가운데 낮은 쪽에 맞춰 묻는다(v3.96)
+  const seat = (x, z, r) => Math.min(hf.height(x - r, z), hf.height(x + r, z), hf.height(x, z - r), hf.height(x, z + r));
   if (natReady()) {
     const RD = rng(hashStr(region.id) + 4100);
     const ds = 6 / Math.sqrt(k);
@@ -452,7 +455,7 @@ export function createFlora(scene, { hf, paths, ground, region, tier, mats, ctex
           const keys = DRESS_ROCK[zid];
           const key = keys[Math.floor(RD() * keys.length)];
           const s = 0.45 + RD() * 0.6; // 부딪힘이 없으니 무릎~허리 높이까지만(v3.58)
-          (dressRock[key] ||= []).push({ x: px, y: g.h - s * 0.15, z: pz, ry, s });
+          (dressRock[key] ||= []).push({ x: px, y: seat(px, pz, s * 0.4) - s * 0.15, z: pz, ry, s });
         } else if (pick('peb')) {
           const n = 2 + Math.floor(RD() * 3);
           for (let i = 0; i < n; i++) {
@@ -472,6 +475,18 @@ export function createFlora(scene, { hf, paths, ground, region, tier, mats, ctex
       }
     }
   }
+  // 척박한 구역의 마른 풀과 영맥 수정(v3.96)
+  const barrens = REAL && natReady() ? createBarrens(scene, {
+    region, hf, tier,
+    zoneId: (z) => forestMix(region.id, zoneAt(z)?.id, true),
+    rockList: (key) => (dressRock[key] ||= []),
+    free: (x, z, r) => {
+      const g = groundAt(hf, paths, x, z);
+      if (g.path > 0.12 || g.river > 0.05 || g.h < 0.6 || g.rock > 0.6 || hf.slope(x, z) > 0.75) return null;
+      if (towns.some((t) => Math.hypot(x - t.x, z - t.z) < t.radius + r) || nearNode(x, z, 0.8 + r)) return null;
+      return g;
+    },
+  }) : null;
   // 마을 나무·집 둘레 덤불(v3.66): 따로 씨앗(앞 자리들이 바뀌지 않게). 건물·작업대·NPC 서는 자리·노드·길 한가운데를 피한다
   {
     const RT = rng(hashStr(region.id) + 6600);
@@ -596,6 +611,7 @@ export function createFlora(scene, { hf, paths, ground, region, tier, mats, ctex
     let rz = 1e9;
     const update = (px, pz) => {
       upd(px, pz);
+      barrens?.update(px, pz);
       if (Math.hypot(px - rx, pz - rz) < 8) return;
       rx = px;
       rz = pz;
@@ -691,10 +707,10 @@ const FOREST = {
 // bush 덤불, tall 키 큰 풀, wisp 마른 풀. 초록 덤불·풀은 눈·재 땅에 두지 않는다
 const DRESS = {
   swamp: { snag: 0.05, log: 0.07, tall: 0.3, rock: 0.02, peb: 0.04 },
-  ash: { snag: 0.04, rock: 0.08, peb: 0.14, log: 0.02 },
-  snow: { snag: 0.02, rock: 0.07, peb: 0.1 },
-  storm: { snag: 0.035, log: 0.02, rock: 0.05, peb: 0.08, wisp: 0.18 },
-  core: { snag: 0.02, rock: 0.07, peb: 0.12 },
+  ash: { snag: 0.05, rock: 0.09, peb: 0.16, log: 0.035 },
+  snow: { snag: 0.025, rock: 0.08, peb: 0.14, log: 0.012 },
+  storm: { snag: 0.05, log: 0.03, rock: 0.08, peb: 0.1, wisp: 0.12 },
+  core: { snag: 0.03, rock: 0.08, peb: 0.1 },
   moonlit: { bush: 0.05, tall: 0.14, rock: 0.035, peb: 0.05, log: 0.01 },
 };
 const DRESS_ROCK = { swamp: ['moss_a', 'moss_b'], ash: ['boulder_b', 'rock_b', 'stone_a'], snow: ['boulder_a', 'rock_a'], storm: ['boulder_b', 'rock_b', 'moss_c'], core: ['boulder_a', 'stone_a', 'rock_b'], moonlit: ['boulder_a', 'moss_b', 'coast_a'] };

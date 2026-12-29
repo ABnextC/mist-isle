@@ -5244,6 +5244,26 @@ test('망령의 천(v3.95): 망령마다 천이 있고, 증류기 유리는 등�
   ok(!/add\('glass'/.test(al) && al.includes("'flask'"), '밤에 켜지는 등롱 유리를 플라스크에 쓰면 하얗게 탄다');
 });
 
+test('척박한 땅(v3.96): 영맥 식이 땅 셰이더와 같고, 수정은 캐는 자리와 길을 비킨다', () => {
+  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  const b = read('../client/game/gfx/barrens.js');
+  const t = read('../client/game/gfx/terrain.js');
+  // 땅의 금(GLSL)과 수정 자리(JS)는 같은 수를 써야 어긋나지 않는다
+  for (const n of ['0.045', '3.1', '0.21', '5.7', '1.3', '9.3', '0.035', '0.11', '2.3', '0.38']) {
+    ok(b.slice(b.indexOf('function veinAt'), b.indexOf('export const BARREN')).includes(n), `수정 자리 ${n}`);
+    ok(t.includes(n), `땅 ${n}`);
+  }
+  const g = read('../client/game/gfx/glsl.js');
+  for (const n of ['0.1031', '33.33', '2.03', '7.1', '4.11', '3.7']) ok(g.includes(n) && b.includes(n), `잡음 ${n}`);
+  for (const z of ['ash', 'snow', 'storm', 'core']) ok(new RegExp(`\\n  ${z}: \\{ grass`).test(b), `마른 풀 ${z}`);
+  ok(!b.includes('Math.random'), '같은 씨앗이면 같은 땅');
+  const f = read('../client/game/gfx/flora.js');
+  const call = f.slice(f.indexOf('createBarrens(scene'), f.indexOf('// 마을 나무·집 둘레 덤불'));
+  ok(call.includes('nearNode(') && call.includes('g.path') && call.includes('towns.some'), '캐는 자리·길·마을을 비킨다');
+  ok(f.includes('REAL && natReady() ? createBarrens'), '예전 그래픽은 그대로');
+  ok(read('../client/game/gfx/crystal.js').includes('modelMatrix * instanceMatrix'), '여러 벌 수정의 시선');
+});
+
 test('마을 키트(v3.53): village.glb 모듈·재질 열쇠·질감, 집·내부 모형이 부르는 모듈, 크기 한도', () => {
   const dir = new URL('../client/assets/village/', import.meta.url);
   const buf = readFileSync(new URL('village.glb', dir));
